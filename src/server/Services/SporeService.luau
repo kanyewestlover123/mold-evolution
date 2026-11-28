@@ -40,8 +40,9 @@ local function near(player: Player, model: Model, slack: number): boolean
 		<= GameConfig.interactDistance * slack
 end
 
---- Hatch `count` eggs. Returns false if nothing was hatched.
-local function hatch(player: Player, eggIndex: number, count: number): boolean
+--- Hatch `count` eggs. Returns false if nothing was hatched. `quiet` skips
+--- the "costs X coins" message (auto-hatch reports its own stop instead).
+local function hatch(player: Player, eggIndex: number, count: number, quiet: boolean?): boolean
 	local d = DataService.get(player)
 	local egg = Balance.eggs[eggIndex]
 	if not d or not egg then
@@ -55,7 +56,9 @@ local function hatch(player: Player, eggIndex: number, count: number): boolean
 	end
 	local cost = egg.price * count
 	if d.coins < cost then
-		PlayerService.notify(player, `Egg {eggIndex} costs {WorldService.short(cost)} coins.`)
+		if not quiet then
+			PlayerService.notify(player, `Egg {eggIndex} costs {WorldService.short(cost)} coins.`)
+		end
 		return false
 	end
 	d.coins -= cost
@@ -179,9 +182,16 @@ function SporeService.start()
 			for player, eggIndex in autoHatch do
 				local d = DataService.get(player)
 				local count = if d and d.purchases.hatch3x then GameConfig.hatch.multiCount else 1
-				if not hatch(player, eggIndex, count) and not hatch(player, eggIndex, 1) then
+				-- With the 3x pass, fall back to a single egg when 3 are not
+				-- affordable. Both tries are quiet so nothing repeats every tick.
+				local ok = hatch(player, eggIndex, count, true)
+					or (count ~= 1 and hatch(player, eggIndex, 1, true))
+				if not ok then
 					autoHatch[player] = nil
-					PlayerService.notify(player, "Auto-hatch stopped.")
+					PlayerService.notify(
+						player,
+						"Auto-hatch stopped (not enough coins, or too far from the egg)."
+					)
 				end
 			end
 		end
