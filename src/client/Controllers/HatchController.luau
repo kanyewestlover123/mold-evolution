@@ -106,6 +106,18 @@ function HatchController.start()
 		end
 	end)
 
+	-- The server says when auto-hatch really runs or stops (out of coins,
+	-- walked away), so the button never shows a stale "ON".
+	local auto = Net.client("AutoHatch")
+	if auto then
+		auto.OnClientEvent:Connect(function(egg: number?)
+			autoOn = egg ~= nil
+			if panel.Visible then
+				renderButtons()
+			end
+		end)
+	end
+
 	local hatched = Net.client("Hatched")
 	if hatched then
 		hatched.OnClientEvent:Connect(function(list: { any })

@@ -33,6 +33,7 @@ export type EventName =
 	| "FightEvent" -- (kind, data) infected / hit / disinfected / cleared
 	| "FightEnd" -- ()
 	| "Hatched" -- (results[])
+	| "AutoHatch" -- (eggIndex: number | nil) auto-hatch is running on that egg, or stopped
 	| "Notify" -- (text) short message for the player
 
 local ALL: { EventName } = {
@@ -52,6 +53,7 @@ local ALL: { EventName } = {
 	"FightEvent",
 	"FightEnd",
 	"Hatched",
+	"AutoHatch",
 	"Notify",
 }
 

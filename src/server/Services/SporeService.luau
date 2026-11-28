@@ -31,6 +31,13 @@ end
 
 local autoHatch: { [Player]: number } = {} -- player -> egg index
 
+-- Start (egg index) or stop (nil) auto-hatch, and tell the client so its
+-- button always shows the server's real state.
+local function setAutoHatch(player: Player, eggIndex: number?)
+	autoHatch[player] = eggIndex
+	Net.server("AutoHatch"):FireClient(player, eggIndex)
+end
+
 local function near(player: Player, model: Model, slack: number): boolean
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
@@ -52,6 +59,9 @@ local function hatch(player: Player, eggIndex: number, count: number, quiet: boo
 		return false
 	end
 	if not near(player, WorldService.eggStands[eggIndex], 1.5) then
+		if not quiet then
+			PlayerService.notify(player, `Walk up to Egg {eggIndex} to hatch it.`)
+		end
 		return false
 	end
 	local cost = egg.price * count
@@ -120,6 +130,10 @@ local function fuse(player: Player, id: unknown, variant: unknown)
 		PlayerService.notify(player, "Fuse at the Fuse Station in the hub.")
 		return
 	end
+	if variant == "rainbow" then
+		PlayerService.notify(player, "Rainbow is the top version; it cannot be fused.")
+		return
+	end
 	local result = Inventory.fuse(
 		d.spores,
 		d.equippedSpores,
@@ -135,6 +149,9 @@ local function fuse(player: Player, id: unknown, variant: unknown)
 	if root then
 		Assets.playEffect("fx_fuse", root)
 	end
+	local name = PlayerService.sporeById[id].name
+	local to = if result == "gold" then "Gold" else "Rainbow"
+	PlayerService.notify(player, `Fused {GameConfig.hatch.fuseCost} {name} into 1 {to} {name}!`)
 	DataService.changed(player)
 end
 
@@ -159,13 +176,14 @@ function SporeService.start()
 			return
 		end
 		if eggIndex == nil then
-			autoHatch[player] = nil
+			setAutoHatch(player, nil)
 		elseif typeof(eggIndex) == "number" and Balance.eggs[eggIndex] then
 			if not d.purchases.autoHatch then
 				PlayerService.notify(player, "Auto-hatch is a gamepass.")
+				setAutoHatch(player, nil)
 				return
 			end
-			autoHatch[player] = eggIndex
+			setAutoHatch(player, eggIndex)
 		end
 	end)
 	Net.onServer("EquipSpore", 0.1, equip)
@@ -187,7 +205,7 @@ function SporeService.start()
 				local ok = hatch(player, eggIndex, count, true)
 					or (count ~= 1 and hatch(player, eggIndex, 1, true))
 				if not ok then
-					autoHatch[player] = nil
+					setAutoHatch(player, nil)
 					PlayerService.notify(
 						player,
 						"Auto-hatch stopped (not enough coins, or too far from the egg)."
