@@ -149,7 +149,7 @@ local function open(fuse: boolean)
 end
 
 function InventoryController.start()
-	panel = Ui.panel("ui_inventory", UDim2.new(0.5, -220, 0.5, -200), UDim2.fromOffset(440, 400))
+	panel = Ui.screen("ui_inventory", UDim2.new(0.5, -220, 0.5, -200), UDim2.fromOffset(440, 400))
 	panel.Visible = false
 	title = Ui.text(panel, "Title", "", UDim2.fromOffset(0, 14), UDim2.new(1, 0, 0, 26))
 	list = Ui.list(panel, UDim2.fromOffset(4, 80), UDim2.new(1, -8, 1, -84))
@@ -182,10 +182,10 @@ function InventoryController.start()
 
 	HudController.registerScreen("inventory", function()
 		open(false)
-	end)
+	end, panel)
 	HudController.registerScreen("ui_fuse", function()
 		open(true)
-	end)
+	end, panel)
 	ClientState.onChange(function()
 		render()
 	end)

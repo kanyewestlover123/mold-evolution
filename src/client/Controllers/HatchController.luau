@@ -82,7 +82,7 @@ local function reveal(rarity: string, name: string)
 end
 
 function HatchController.start()
-	panel = Ui.panel("ui_egg_hatch", UDim2.new(1, -330, 0.5, -110), UDim2.fromOffset(320, 220))
+	panel = Ui.screen("ui_egg_hatch", UDim2.new(1, -330, 0.5, -110), UDim2.fromOffset(320, 220))
 	panel.Visible = false
 	buttons = Instance.new("Frame")
 	buttons.Name = "Buttons"
@@ -99,7 +99,7 @@ function HatchController.start()
 	HudController.registerScreen("ui_egg_hatch", function()
 		panel.Visible = true
 		renderButtons()
-	end)
+	end, panel)
 	ClientState.onChange(function()
 		if panel.Visible then
 			renderButtons()

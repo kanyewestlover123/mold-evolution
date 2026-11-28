@@ -12,18 +12,29 @@ local ClientState = require(script.Parent.Parent.ClientState)
 
 local HudController = {}
 
-local openers: { [string]: () -> () } = {}
+type Screen = { open: () -> (), panel: GuiObject }
 
---- Other controllers register how to open their screen.
-function HudController.registerScreen(name: string, open: () -> ())
-	openers[name] = open
+local screens: { [string]: Screen } = {}
+
+--- Other controllers register how to open their screen and its panel.
+--- Several names may share one panel (inventory and fuse mode).
+function HudController.registerScreen(name: string, open: () -> (), panel: GuiObject)
+	screens[name] = { open = open, panel = panel }
 end
 
+--- Open one screen. Only one screen is open at a time, so every other
+--- screen's panel is closed first.
 function HudController.open(name: string)
-	local fn = openers[name]
-	if fn then
-		fn()
+	local screen = screens[name]
+	if not screen then
+		return
 	end
+	for _, other in screens do
+		if other.panel ~= screen.panel then
+			other.panel.Visible = false
+		end
+	end
+	screen.open()
 end
 
 function HudController.start()

@@ -35,6 +35,20 @@ function Ui.panel(id: string, pos: UDim2, size: UDim2, parent: Instance?): GuiOb
 	return f
 end
 
+--- A full screen (store, inventory, hatch): drawn above the HUD, and opaque
+--- while it is still a placeholder so HUD text does not bleed through. A real
+--- asset from the friend keeps its own transparency.
+local SCREEN_Z = 10
+
+function Ui.screen(id: string, pos: UDim2, size: UDim2): GuiObject
+	local f = Ui.panel(id, pos, size)
+	f.ZIndex = SCREEN_Z
+	if f:GetAttribute("IsPlaceholder") == true then
+		f.BackgroundTransparency = 0
+	end
+	return f
+end
+
 function Ui.text(parent: Instance, name: string, text: string, pos: UDim2, size: UDim2): TextLabel
 	local existing = parent:FindFirstChild(name)
 	if existing and existing:IsA("TextLabel") then

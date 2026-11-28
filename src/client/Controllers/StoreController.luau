@@ -98,7 +98,7 @@ local function render()
 end
 
 function StoreController.start()
-	panel = Ui.panel("ui_store", UDim2.new(0.5, -240, 0.5, -170), UDim2.fromOffset(480, 340))
+	panel = Ui.screen("ui_store", UDim2.new(0.5, -240, 0.5, -170), UDim2.fromOffset(480, 340))
 	panel.Visible = false
 	Ui.text(
 		panel,
@@ -114,7 +114,7 @@ function StoreController.start()
 	HudController.registerScreen("store", function()
 		panel.Visible = true
 		render()
-	end)
+	end, panel)
 	ClientState.onChange(function()
 		render()
 	end)
