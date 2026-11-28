@@ -23,6 +23,13 @@ function Economy.canBuyBoostStep(stepsOwned: number, step: number, maxSteps: num
 	return step == stepsOwned + 1 and step <= maxSteps
 end
 
+--- Steps owned after one more paid boost purchase. Every purchase adds +1x,
+--- even if two prompts for the same step were open at once, so a second
+--- payment is never swallowed. Capped at maxSteps.
+function Economy.addBoostStep(stepsOwned: number, maxSteps: number): number
+	return math.min(math.max(0, stepsOwned) + 1, maxSteps)
+end
+
 --- Equip slots: start + VIP bonus + purchased fill, never above the cap.
 function Economy.slotCount(isVip: boolean, filledToCap: boolean, rules: SlotRules): number
 	if filledToCap then

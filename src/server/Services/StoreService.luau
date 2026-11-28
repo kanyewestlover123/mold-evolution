@@ -50,6 +50,18 @@ end
 
 local passKinds = { "vip", "hatch3x", "autoHatch" }
 
+-- One developer-product purchase in flight per player. Set when we prompt,
+-- cleared when the prompt closes without a purchase or when the receipt is
+-- processed. Stops a second prompt for the same step being bought before the
+-- first one is granted (double charge). Expires so it can never stick.
+local PENDING_PROMPT_SECONDS = 60 -- technical timeout, not a balance number
+local pendingPrompt: { [Player]: number } = {}
+
+local function hasPendingPrompt(player: Player): boolean
+	local at = pendingPrompt[player]
+	return at ~= nil and os.clock() - at < PENDING_PROMPT_SECONDS
+end
+
 local function grantPass(player: Player, kind: string)
 	local d = DataService.get(player)
 	if not d then
@@ -80,9 +92,11 @@ local function applyProduct(player: Player, grant: Grant)
 	if grant.kind == "slotFill" then
 		d.purchases.slotsFilled = true
 	elseif grant.kind == "trainingBoost" then
-		d.purchases.trainingBoostSteps = math.max(d.purchases.trainingBoostSteps, grant.step)
+		d.purchases.trainingBoostSteps =
+			Economy.addBoostStep(d.purchases.trainingBoostSteps, GameConfig.boosts.maxSteps)
 	elseif grant.kind == "coinBoost" then
-		d.purchases.coinBoostSteps = math.max(d.purchases.coinBoostSteps, grant.step)
+		d.purchases.coinBoostSteps =
+			Economy.addBoostStep(d.purchases.coinBoostSteps, GameConfig.boosts.maxSteps)
 	end
 	Assets.playSound("sfx_purchase")
 	DataService.changed(player)
@@ -109,6 +123,7 @@ local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDeci
 	end
 	applyProduct(player, grant)
 	Profile.rememberReceipt(d, purchaseId)
+	pendingPrompt[player] = nil
 	if not DataService.saveNow(player) then
 		-- Roblox will retry; the remembered receipt stops a double grant.
 		return Enum.ProductPurchaseDecision.NotProcessedYet
@@ -203,6 +218,11 @@ local function buy(player: Player, kind: unknown)
 		end
 		return
 	end
+	if hasPendingPrompt(player) then
+		PlayerService.notify(player, "Finishing your last purchase, try again in a moment.")
+		return
+	end
+	pendingPrompt[player] = os.clock()
 	MarketplaceService:PromptProductPurchase(player, id)
 end
 
@@ -218,6 +238,19 @@ function StoreService.start()
 				grantPass(player, kind)
 			end
 		end
+	end)
+
+	-- Closed without buying: allow a new prompt now. If it was bought, keep the
+	-- guard until ProcessReceipt has granted it (or the guard expires).
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, _productId, purchased)
+		local player = Players:GetPlayerByUserId(userId)
+		if player and not purchased then
+			pendingPrompt[player] = nil
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player)
+		pendingPrompt[player] = nil
 	end)
 
 	-- Passes bought outside the game (website) are picked up on join.

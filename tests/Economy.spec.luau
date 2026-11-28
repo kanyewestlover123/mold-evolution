@@ -24,6 +24,12 @@ return {
 		assert(not Economy.canBuyBoostStep(5, 6, 5), "no step past 6x")
 	end,
 
+	["each boost purchase adds one step, never past the cap"] = function()
+		assert(Economy.addBoostStep(0, 5) == 1)
+		assert(Economy.addBoostStep(1, 5) == 2, "a duplicate step-1 payment still counts")
+		assert(Economy.addBoostStep(5, 5) == 5)
+	end,
+
 	["slots: 3 to start, VIP 4, filled 6, never above 6"] = function()
 		assert(Economy.slotCount(false, false, slots) == 3)
 		assert(Economy.slotCount(true, false, slots) == 4)
