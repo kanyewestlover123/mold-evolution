@@ -1,0 +1,146 @@
+# CLAUDE.md — +1 Mold Evolution (Roblox)
+
+Name: **+1 Mold Evolution**. A +1-style Roblox simulator. You are a mold that takes over 20 small zones by infecting moving disinfectants, trains to get stronger, buys bigger molds, hatches spores, and rebirths often.
+
+Two people build it:
+
+- **Lord: mechanics.** Code, systems, balance numbers. This is the person you work for.
+- **Friend: designs.** All art, UI, models, animations, effects and sounds.
+
+Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Never treat a number here as final.
+
+## Ground rules
+
+1. **You build mechanics only.** Never make final art. Every visual or audio asset is a **placeholder** under a fixed ID from `design/asset_manifest.csv`. The friend replaces the placeholder under the same ID, so no code changes when art lands.
+2. **Numbers live in `balance/balance.xlsx`.** Export its tabs to CSV or Luau tables under `src/shared/Config/` and read them from there. Do not hard-code tunable numbers anywhere else.
+3. **The lists are contracts:** 20 zones, 20 molds, 23 spores, 10 training objects plus 1 VIP object, 3 eggs. To change a list, update the design doc first, then `design/asset_manifest.csv`, then the code, and tell Lord.
+4. **Server-authoritative.** The client sends intent only. The server validates and owns coins, strength, health, hatch rolls, purchases and zone state. Never trust a client number.
+5. **Never touch the friend's art folders** except to add a missing placeholder. Never delete a placeholder until its manifest status is `final`.
+6. Use strict Luau, ModuleScripts (no `_G`), Rojo project layout, and Roblox-dev skills if they are installed (architecture, security, datastores, performance, UI, testing).
+7. Commit small and often, with clear messages, and push after each change.
+
+## Placeholder convention
+
+- For every manifest ID, create a placeholder named **exactly the ID**: a colored `Part` or `Model` with a `BillboardGui` text label showing the ID. Colors by category: molds green, spores yellow, units red, hub blue, zones purple.
+- Put them in `ReplicatedStorage/Assets/<category>/<ID>`.
+- Load every asset through one function, `Assets.get(id)`, that returns the real asset if present and the placeholder otherwise.
+- UI placeholders are plain labeled frames. Sounds and effects are no-ops that log the ID.
+- When the friend delivers an asset, they replace the placeholder with the same name and set `status` in the manifest. Do not rename IDs.
+
+## Core fight rules (the only skill is weaving)
+
+- Each zone is a small arena with **7 units: 4 small, 2 medium, 1 boss**. Units are moving disinfectants that follow a per-zone attack pattern.
+- The player has a fixed-size **aura**. While a unit is inside the aura, the server drains that unit's health bar at **Infection Strength (IS) per second**. An empty bar means the unit is infected.
+- **Touching a unit is collision damage** to the player's **health bar**. Damage is a % of the bar, set per unit. Short invulnerability window after each touch.
+- Everyone has the **same health bar**, the **same movement speed**, and the **same aura size**. None of these are upgradable.
+- **No regeneration during a zone.** Health refills only when the zone is cleared or the player respawns after being disinfected. Units never heal during an attempt.
+- When health empties the player is **disinfected** and respawns at the zone entrance with a full bar. Fully infected units stay infected, partial progress resets.
+- Infecting the boss clears the zone and opens the portal to the next one. **Any mold can enter any zone** once the previous zone is cleared.
+- Each portal shows **Recommended IS** (zone total health divided by the target clear time). Training is recommended, never required.
+- Boss collision damage is a bigger share of the bar than normal units.
+- **Decided:** players in the same zone can **see each other**, but every player has **their own NPC units**. Units, their health bars and their attack patterns are per player (spawned and simulated per player on the server, shown only to that player). Other players are visible but never interact with your units or damage you.
+
+## Strength, XP, rebirth
+
+```
+IS = Trained x MoldMultiplier x (1 + SporePower) x (1 + 0.01 x Level) x (1 + 0.02 x Rebirths) x VIP
+```
+
+- `Trained` grows by repeating actions on training objects. Gain per rep = tier multiplier x training boost. Total IS is shown to the player.
+- `MoldMultiplier` is the multiplier of the mold the player wears. Mold multipliers are visible in the shop and inventory.
+- `SporePower` is the sum of equipped spores' power, including Gold (x2) and Rainbow (x4) versions.
+- `Level` comes from XP earned by infecting units. +1% IS per level, max Level 100.
+- `Rebirths` give +2% IS each. `VIP` is x1.25 for VIP owners, otherwise x1.
+- **Rebirth** needs Level 100 only. It resets `Trained` and level. It keeps coins, molds, spores, zone unlocks and the rebirth count. XP needed per rebirth rises slowly with rebirth count (see the `Rebirth` tab). Rebirths are meant to be frequent, about 5 to 10 minutes early on.
+- Rebirths gate training tiers. They do **not** add pet slots.
+
+## Training objects (placeholders in the `Training` tab)
+
+| Tier | Object | Rebirths needed | Strength per rep |
+| --- | --- | --- | --- |
+| 1 | Petri Dish | 0 | x1 |
+| 2 | Wet Sponge | 2 | x2 |
+| 3 | Compost Heap | 8 | x4 |
+| 4 | Rotten Log | 20 | x8 |
+| 5 | Sewer Grate | 40 | x15 |
+| 6 | Toxic Barrel | 70 | x30 |
+| 7 | Glowing Spore Pod | 110 | x55 |
+| 8 | Crystal Cave Vent | 170 | x100 |
+| 9 | Lava Vent | 250 | x180 |
+| 10 | Cosmic Spore Reactor | 500 | x300 |
+| VIP | VIP Spore Altar | 0 (available from the start to VIP owners) | x350 |
+
+## Coins, molds, eggs, spores
+
+- **Coins** come from infecting units and are spent **only on molds and spore eggs**.
+- **Molds:** 20, laid out in the hub in order with price and multiplier visible. Nothing is locked, so any mold can be bought if affordable. The player wears one at a time and can switch freely among owned molds. Mold 1 (Bread) is free. VIP gives a small discount (placeholder 10%). Exact numbers are in the `Molds` tab.
+- **Eggs:** 3, all in the hub, none locked. They hatch **spores** (not molds). Spore rarities: Common, Uncommon, Rare, Epic, Legendary, Mythic, Secret.
+
+| Egg | Rarities | Odds, lowest to highest |
+| --- | --- | --- |
+| Egg 1 | Common to Legendary | 50 / 28 / 14 / 6 / 2 % |
+| Egg 2 | Uncommon to Mythic | 50 / 28 / 14 / 6 / 2 % |
+| Egg 3 | Rare to Secret | 50 / 28 / 14 / 7 / 1 % |
+
+- **Spores:** 23, listed in the manifest. The player starts with **3 equip slots**, and the cap is **always 6**. Duplicates stack freely. Rolls happen on the server only.
+- **Fusing** is free: 5 identical spores become 1 Gold (x2 power), and 5 Golds become 1 Rainbow (x4 power).
+- **Hatching:** 1x is free. 3x hatch and auto-hatch are paid gamepasses. Legendary and above get a reveal animation.
+
+## Monetization (Robux)
+
+| Product | What it gives | Price |
+| --- | --- | --- |
+| Fill pet slots to max | Fills missing slots up to 6 | 199 for 1 missing, 299 for 2, 399 for 3 |
+| VIP gamepass | x1.25 IS, coins and XP; +1 slot; mold discount; VIP Spore Altar | 599 |
+| Training boost | Stackable, +1x per purchase, up to 6x | 3, 8, 15, 30, 90 |
+| Coin boost | Stackable, +1x per purchase, up to 6x | 3, 8, 15, 30, 90 |
+| 3x hatch, auto-hatch | One-time gamepasses | To be set |
+
+All Robux prices are **placeholders**. Final prices will be decided late, so keep them in one config table, never inline.
+
+- The slot cap of 6 is always enforced server-side. Never sell a slot the player cannot use. The slot product price depends on how many slots are missing.
+- VIP's x1.25 multiplies on top of the training and coin boosts.
+- Boosts stack **additively** (confirmed): each purchase adds +1x, so 3 purchases = 4x total.
+- Stepped prices need one product per step, so build the boosts as separate products or passes.
+
+## Zones
+
+20 zones in order, each with a disinfectant and an attack pattern. All damage is collision damage.
+
+| # | Zone | Disinfectant | Attack pattern |
+| --- | --- | --- | --- |
+| 1 | Bread Box | Dish Soap | Soap bars slide in straight lines |
+| 2 | Fridge | Vinegar Spray | Spray cones sweep side to side |
+| 3 | Bathroom | Bleach | Bottles lob splash arcs |
+| 4 | Laundry Room | Hot-Wash Detergent | Steam jets pulse on a rhythm |
+| 5 | Basement | Borax Powder | Powder clouds drift toward you |
+| 6 | Attic | Hydrogen Peroxide | Bubbles rise and pop into rings |
+| 7 | Garage | Pressure Washer | Water beams sweep in lines |
+| 8 | Garden | Fungicide Spray | Rotating sprinklers |
+| 9 | Backyard Pond | Copper Sulfate | Crystals fall and spread ripples |
+| 10 | Street | Ammonia Cleaner | Street sweepers cross in lanes |
+| 11 | School Cafeteria | Sanitizer Foam | Foam blobs split into smaller ones |
+| 12 | Supermarket | UV Lamps | Rotating light beams |
+| 13 | Cheese Factory | Steam Pasteurizer | Conveyor-carried steam bursts |
+| 14 | Subway Tunnels | Ozone Machines | Ozone waves pulse down the tunnel |
+| 15 | Greenhouse | Chlorine Mist | Mist banks expand and drift |
+| 16 | Skyscraper | Cleaning Drones | Drones dive in straight lines |
+| 17 | Arctic Lab | Cryo Blasters | Ice shards drop in volleys |
+| 18 | Volcano | Flame Jets | Vents erupt on timers |
+| 19 | Moon Base | Radiation Sterilizer | Rotating radiation rings |
+| 20 | Cosmic Sterilizer HQ | Mega Sterilizer | All earlier patterns combined |
+
+## Data to save per player
+
+Use safe persistence: retry with backoff, session locking, autosave, save on leave and shutdown, and a schema version with migrations.
+
+- `coins`, `trainedIS`, `xp`, `level`, `rebirths`
+- `ownedMolds` (set), `equippedMold`
+- `spores` (counts by spore ID and variant: normal, gold, rainbow), `equippedSpores` (up to the slot cap)
+- `zonesCleared` (highest cleared zone)
+- purchases: VIP, boost steps owned, hatch passes, slot count
+- `schemaVersion`
+
+## Still open (ask Lord, do not guess)
+
+- Egg prices, spore base power, and all Robux prices are placeholders, to be decided late.
