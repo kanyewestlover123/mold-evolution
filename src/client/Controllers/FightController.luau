@@ -35,6 +35,7 @@ type View = {
 	units: { UnitView },
 	folder: Folder,
 	aura: BasePart?,
+	auraFx: Instance?, -- the real fx_infect_aura on the character, if delivered
 }
 
 local current: View? = nil
@@ -77,6 +78,10 @@ end
 local function clear()
 	if current then
 		current.folder:Destroy()
+		-- The real aura effect lives on the character, not in the folder.
+		if current.auraFx then
+			current.auraFx:Destroy()
+		end
 		current = nil
 	end
 	healthPanel.Visible = false
@@ -107,16 +112,18 @@ local function enemyBar(model: Model): Frame
 	return fill
 end
 
-local function makeAura(radius: number, parent: Instance): BasePart?
+--- Returns the placeholder disc, or the real effect instance (owned by the
+--- caller, destroyed in clear()).
+local function makeAura(radius: number, parent: Instance): (BasePart?, Instance?)
 	-- fx_infect_aura is the friend's effect. Until it exists, draw a flat
 	-- translucent disc so the aura's reach is visible: you cannot weave
 	-- without seeing it.
 	if Assets.isReal("fx_infect_aura") then
 		local r = root()
 		if r then
-			Assets.playEffect("fx_infect_aura", r, 1e9)
+			return nil, Assets.playEffect("fx_infect_aura", r, 1e9)
 		end
-		return nil
+		return nil, nil
 	end
 	local disc = Instance.new("Part")
 	disc.Name = "AuraPlaceholder"
@@ -130,7 +137,7 @@ local function makeAura(radius: number, parent: Instance): BasePart?
 	disc.Color = Color3.fromRGB(110, 220, 120)
 	disc.Material = Enum.Material.Neon
 	disc.Parent = parent
-	return disc
+	return disc, nil
 end
 
 local function onStart(info: any)
@@ -138,7 +145,7 @@ local function onStart(info: any)
 	local folder = Instance.new("Folder")
 	folder.Name = "MyUnits"
 	folder.Parent = workspace
-	local view: View = { info = info, units = {}, folder = folder, aura = nil }
+	local view: View = { info = info, units = {}, folder = folder, aura = nil, auraFx = nil }
 	for i, u in info.units do
 		local model = Assets.get(u.id)
 		model.Name = `{u.id}_{i}`
@@ -162,7 +169,7 @@ local function onStart(info: any)
 			infected = false,
 		}
 	end
-	view.aura = makeAura(info.auraRadius, folder)
+	view.aura, view.auraFx = makeAura(info.auraRadius, folder)
 	current = view
 	healthPanel.Visible = true
 	healthFill.Size = UDim2.fromScale(1, 1)

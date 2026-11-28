@@ -286,13 +286,16 @@ end
 
 --- Play an effect at a part or attachment. A real effect is any Instance; its
 --- ParticleEmitters are emitted once and it is cleaned up after `life` seconds.
---- Cosmetic: never errors.
-function Assets.playEffect(id: string, at: Instance, life: number?)
+--- Cosmetic: never errors. Returns the spawned effect (nil for a placeholder)
+--- so a long-lived effect can be destroyed early by its owner.
+function Assets.playEffect(id: string, at: Instance, life: number?): Instance?
+	local spawned: Instance? = nil
 	local ok, err = pcall(function()
 		local inst = stored(id)
 		if inst and inst:GetAttribute(PLACEHOLDER_ATTR) ~= true then
 			local fx = inst:Clone()
 			fx.Parent = at
+			spawned = fx
 			for _, d in fx:GetDescendants() do
 				if d:IsA("ParticleEmitter") then
 					d:Emit(d:GetAttribute("EmitCount") or 20)
@@ -308,6 +311,7 @@ function Assets.playEffect(id: string, at: Instance, life: number?)
 	if not ok then
 		warn(`[Assets] effect {id} failed: {err}`)
 	end
+	return spawned
 end
 
 --- Server only: make sure every model-type manifest ID has something at
