@@ -95,12 +95,20 @@ local function shapeFor(e: Entry): Enum.PartType
 	return Enum.PartType.Block
 end
 
-local function label(text: string, parent: Instance, height: number)
+-- Placeholder ID label, sized in studs so it scales with the object and does
+-- not cover its neighbours. Width follows the object, capped so labels in a
+-- 10-stud row (molds, portals) never touch.
+local LABEL_HEIGHT_STUDS = 1
+local LABEL_MAX_WIDTH_STUDS = 9
+
+local function label(text: string, parent: BasePart)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "PlaceholderLabel"
-	gui.Size = UDim2.fromOffset(220, 28)
-	gui.StudsOffset = Vector3.new(0, height / 2 + 1.5, 0)
+	local width = math.min(math.max(parent.Size.X, 4) + 2, LABEL_MAX_WIDTH_STUDS)
+	gui.Size = UDim2.fromScale(width, LABEL_HEIGHT_STUDS)
+	gui.StudsOffset = Vector3.new(0, parent.Size.Y / 2 + 1.4, 0)
 	gui.AlwaysOnTop = false
+	gui.LightInfluence = 0
 	gui.MaxDistance = 120
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
@@ -139,7 +147,7 @@ function Assets.makePlaceholder(id: string): Model
 	part.Parent = model
 	model.PrimaryPart = part
 	if e.type ~= "zone_arena" and e.id ~= "hub_ground" then
-		label(id, part, part.Size.Y)
+		label(id, part)
 	end
 	return model
 end

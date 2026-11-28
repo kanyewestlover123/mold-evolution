@@ -91,9 +91,13 @@ local function enemyBar(model: Model): Frame
 	local part = model.PrimaryPart
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "EnemyBar"
-	gui.Size = UDim2.fromOffset(90, 12)
-	gui.StudsOffset = Vector3.new(0, (if part then part.Size.Y / 2 else 2) + 1, 0)
-	gui.AlwaysOnTop = true
+	-- Sized in studs (scale), so the bar matches the unit at any distance.
+	-- Not AlwaysOnTop: in playtest captures AlwaysOnTop bars did not render.
+	local width = if part then part.Size.X * 1.2 else 4
+	gui.Size = UDim2.fromScale(width, 0.5)
+	gui.StudsOffset = Vector3.new(0, (if part then part.Size.Y / 2 else 2) + 0.6, 0)
+	gui.AlwaysOnTop = false
+	gui.LightInfluence = 0
 	local frame = Assets.ui("ui_enemy_bar")
 	frame.Size = UDim2.fromScale(1, 1)
 	frame.Parent = gui

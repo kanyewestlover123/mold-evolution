@@ -79,16 +79,23 @@ function WorldService.prompt(
 	return p
 end
 
-local function sign(model: Model, lines: string, height: number?)
+-- Signs are sized in STUDS (UDim2 scale on a BillboardGui), so they shrink
+-- with distance like the stands do and never overlap their neighbours.
+-- `width` should stay below the spacing between stands in that row.
+local SIGN_LINE_STUDS = 1.2
+
+local function sign(model: Model, lines: string, height: number?, width: number?)
 	local part = model.PrimaryPart
 	if not part then
 		return
 	end
+	local _, newlines = lines:gsub("\n", "")
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "InfoSign"
-	gui.Size = UDim2.fromOffset(180, 54)
+	gui.Size = UDim2.fromScale(width or 9, (newlines + 1) * SIGN_LINE_STUDS)
 	gui.StudsOffset = Vector3.new(0, (height or part.Size.Y / 2) + 4, 0)
-	gui.MaxDistance = 80
+	gui.LightInfluence = 0
+	gui.MaxDistance = 150
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
@@ -223,19 +230,19 @@ local function buildHub()
 	for i, t in Balance.training do
 		local x = -90 + (i - 1) * 20
 		local stand = place(t.id, Vector3.new(x, W.groundY, -30), training)
-		sign(stand, `{t.name}\nx{t.perRep} per rep\n{t.rebirthsNeeded} rebirths`)
+		sign(stand, `{t.name}\nx{t.perRep} per rep\n{t.rebirthsNeeded} rebirths`, nil, 16)
 		WorldService.trainingStands[tostring(i)] = stand
 	end
 	local vip = Balance.vipTraining
 	local altar = place(vip.id, Vector3.new(90, W.groundY, 70), training)
-	sign(altar, `{vip.name}\nx{vip.perRep} per rep\nVIP only`)
+	sign(altar, `{vip.name}\nx{vip.perRep} per rep\nVIP only`, nil, 16)
 	WorldService.trainingStands.vip = altar
 
 	-- Eggs
 	place("hub_egg_area", Vector3.new(-70, W.groundY, 52), hub)
 	for i, e in Balance.eggs do
 		local stand = place(e.id, Vector3.new(-90 + (i - 1) * 20, W.groundY, 70), hub)
-		sign(stand, `Egg {i}\n{short(e.price)} coins`)
+		sign(stand, `Egg {i}\n{short(e.price)} coins`, nil, 12)
 		WorldService.eggStands[i] = stand
 	end
 
@@ -244,9 +251,9 @@ local function buildHub()
 	WorldService.stations.rebirth =
 		place("hub_rebirth_station", Vector3.new(20, W.groundY, 70), hub)
 	WorldService.stations.vip = place("hub_vip_area", Vector3.new(65, W.groundY, 70), hub)
-	sign(WorldService.stations.fuse, "Fuse spores\n5 = 1 Gold, 5 Gold = 1 Rainbow")
-	sign(WorldService.stations.rebirth, "Rebirth\nNeeds Level 100")
-	sign(WorldService.stations.vip, "VIP")
+	sign(WorldService.stations.fuse, "Fuse spores\n5 = 1 Gold, 5 Gold = 1 Rainbow", nil, 18)
+	sign(WorldService.stations.rebirth, "Rebirth\nNeeds Level 100", nil, 14)
+	sign(WorldService.stations.vip, "VIP", nil, 6)
 
 	-- Zone portals: one per zone, Recommended IS shown, unlock checked on touch
 	local portals = Instance.new("Folder")
@@ -305,7 +312,7 @@ local function buildArena(i: number)
 	pad.Parent = padModel
 	padModel.PrimaryPart = pad
 	padModel.Parent = folder
-	sign(padModel, "Back to hub", 1)
+	sign(padModel, "Back to hub", 1, 8)
 	onTouch(pad, function(player)
 		fireExit(player)
 	end)
@@ -314,7 +321,7 @@ local function buildArena(i: number)
 	if i < #Balance.zones then
 		local nextZone = Balance.zones[i + 1]
 		local portal = place(nextZone.portalId, c + Vector3.new(0, 0, -half + 3), folder)
-		sign(portal, `Next: {nextZone.name}\nRecommended IS {short(nextZone.recommendedIS)}`, 8)
+		sign(portal, `Next: {nextZone.name}\nRecommended IS {short(nextZone.recommendedIS)}`, 8, 16)
 		local trigger =
 			invisiblePart("Trigger", portal:GetExtentsSize(), portal:GetPivot(), false, portal)
 		onTouch(trigger, function(player)
