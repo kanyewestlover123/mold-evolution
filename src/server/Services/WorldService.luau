@@ -82,7 +82,8 @@ end
 -- Signs are sized in STUDS (UDim2 scale on a BillboardGui), so they shrink
 -- with distance like the stands do and never overlap their neighbours.
 -- `width` should stay below the spacing between stands in that row.
-local SIGN_LINE_STUDS = 1.2
+local SIGN_LINE_STUDS = 2
+local SIGN_NEAR_LIMIT_STUDS = 30
 
 local function sign(model: Model, lines: string, height: number?, width: number?)
 	local part = model.PrimaryPart
@@ -92,10 +93,14 @@ local function sign(model: Model, lines: string, height: number?, width: number?
 	local _, newlines = lines:gsub("\n", "")
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "InfoSign"
-	gui.Size = UDim2.fromScale(width or 9, (newlines + 1) * SIGN_LINE_STUDS)
-	gui.StudsOffset = Vector3.new(0, (height or part.Size.Y / 2) + 4, 0)
+	local signHeight = (newlines + 1) * SIGN_LINE_STUDS
+	gui.Size = UDim2.fromScale(width or 9, signHeight)
+	-- Bottom edge 2.2 studs above the top, clear of the placeholder ID label.
+	gui.StudsOffset = Vector3.new(0, (height or part.Size.Y / 2) + 2.2 + signHeight / 2, 0)
 	gui.LightInfluence = 0
 	gui.MaxDistance = 150
+	-- Up close, stop growing: standing at a stand must not fill the screen.
+	gui.DistanceLowerLimit = SIGN_NEAR_LIMIT_STUDS
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1

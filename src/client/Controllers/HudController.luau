@@ -41,7 +41,10 @@ function HudController.start()
 	local root = Ui.root()
 
 	local isPanel = Ui.panel("ui_is_display", UDim2.new(0.5, -160, 0, 8), UDim2.fromOffset(320, 56))
-	local coinsPanel = Ui.panel("ui_coins", UDim2.new(0, 8, 0.35, 0), UDim2.fromOffset(180, 40))
+	-- Coins, boosts and the VIP badge sit top-right: the chat owns the
+	-- top-left and the screen buttons the bottom-left, so nothing collides
+	-- on short (phone / small window) screens.
+	local coinsPanel = Ui.panel("ui_coins", UDim2.new(1, -188, 0, 8), UDim2.fromOffset(180, 40))
 	local xpPanel = Ui.panel("ui_xp_level", UDim2.new(0.5, -160, 0, 70), UDim2.fromOffset(320, 30))
 	local xpFill = Ui.bar(
 		xpPanel,
@@ -50,8 +53,8 @@ function HudController.start()
 		UDim2.new(1, -8, 0, 12),
 		Color3.fromRGB(90, 170, 255)
 	)
-	local boostPanel = Ui.panel("ui_boosts", UDim2.new(0, 8, 0.35, 46), UDim2.fromOffset(180, 74))
-	local vipBadge = Ui.panel("ui_vip_badge", UDim2.new(0, 8, 0.35, 126), UDim2.fromOffset(80, 28))
+	local boostPanel = Ui.panel("ui_boosts", UDim2.new(1, -188, 0, 54), UDim2.fromOffset(180, 74))
+	local vipBadge = Ui.panel("ui_vip_badge", UDim2.new(1, -88, 0, 134), UDim2.fromOffset(80, 28))
 	Ui.text(vipBadge, "Value", "VIP", UDim2.fromScale(0, 0.3), UDim2.fromScale(1, 0.7))
 	vipBadge.Visible = false
 
