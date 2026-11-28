@@ -11,6 +11,7 @@ local rules = {
 	auraRadius = 10,
 	bodyRadius = 1.5,
 	invulnerableSeconds = 1,
+	spawnProtectSeconds = 2,
 }
 
 -- All units parked far away except the ones listed, which sit at (x, 0).
@@ -105,6 +106,40 @@ return {
 			Fight.step(s, t * 0.1, 0.1, 0, 0, xs, zs, 0, rules)
 		end
 		assert(s.health == 50 and s.units[1].health == 40)
+	end,
+
+	["after being disinfected there is spawn protection, then hits land again"] = function()
+		local s = Fight.new(zone, counts, radii, 100)
+		s.health = 5
+		local xs, zs = layout({ [1] = 2 })
+		Fight.step(s, 10, 0.05, 0, 0, xs, zs, 0, rules)
+		assert(s.health == 100)
+		Fight.step(s, 11.9, 0.05, 0, 0, xs, zs, 0, rules)
+		assert(s.health == 100, "still protected")
+		Fight.step(s, 12, 0.05, 0, 0, xs, zs, 0, rules)
+		assert(s.health < 100, "protection ended")
+	end,
+
+	["no unit in any pattern can touch a player standing at the entrance"] = function()
+		-- Found in the first playtest: the entrance sat inside a unit lane.
+		local W = GameConfig.world
+		local half = W.arenaSize / 2
+		local unitHalf = half - W.unitMargin
+		local entranceZ = half - W.entranceInset
+		local biggest = math.max(radii.small, radii.medium, radii.boss)
+		local reach = biggest + GameConfig.player.bodyRadius
+		for _, name in Patterns.names do
+			for t = 0, 300, 0.25 do
+				for i = 1, 7 do
+					local x, z = Patterns.position(name, i, 7, t, 0.3)
+					local dx, dz = x * unitHalf, z * unitHalf - entranceZ
+					assert(
+						dx * dx + dz * dz > reach * reach,
+						`{name} unit {i} reaches the entrance at t={t}`
+					)
+				end
+			end
+		end
 	end,
 
 	["every pattern keeps every unit inside the arena for 10 minutes"] = function()

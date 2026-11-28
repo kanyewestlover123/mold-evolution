@@ -145,7 +145,7 @@ end
 function WorldService.arenaEntrance(zoneIndex: number): CFrame
 	local c = WorldService.arenaCenter(zoneIndex)
 	local half = W.arenaSize / 2
-	return CFrame.lookAt(c + Vector3.new(0, 4, half - 6), c + Vector3.new(0, 4, 0))
+	return CFrame.lookAt(c + Vector3.new(0, 4, half - W.entranceInset), c + Vector3.new(0, 4, 0))
 end
 
 function WorldService.onPortal(cb: (Player, number) -> ())

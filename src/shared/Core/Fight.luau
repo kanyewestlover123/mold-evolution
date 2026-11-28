@@ -60,6 +60,7 @@ export type Rules = {
 	auraRadius: number,
 	bodyRadius: number,
 	invulnerableSeconds: number,
+	spawnProtectSeconds: number, -- no hits right after being disinfected
 }
 
 local function makeUnit(kind: UnitKind, zone: ZoneDef, radii: Radii): Unit
@@ -176,6 +177,7 @@ function Fight.step(
 			table.insert(events, { kind = "hit", unit = worst, damage = damage })
 			if state.health <= 0 then
 				Fight.disinfect(state)
+				state.invulnerableUntil = now + rules.spawnProtectSeconds
 				table.insert(events, { kind = "disinfected" })
 			end
 		end

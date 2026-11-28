@@ -15,6 +15,7 @@ GameConfig.player = {
 	auraRadius = 10, -- studs, measured flat (XZ) from the character root
 	bodyRadius = 1.5, -- studs, for collision with units
 	invulnerableSeconds = 1.0, -- after each collision hit
+	spawnProtectSeconds = 2.0, -- after entering a zone and after being disinfected
 	-- Trained IS for a new player and after each rebirth. Must be above 0 or
 	-- the aura drains nothing ("training is recommended, never required").
 	startingTrained = 10,
@@ -31,6 +32,9 @@ GameConfig.world = {
 	hubSize = 220, -- studs, square
 	arenaSize = 90, -- studs, square, every zone
 	zoneSpacing = 160, -- studs between zone centres
+	-- Units stay this far inside the arena edge, so the entrance strip is safe.
+	unitMargin = 10,
+	entranceInset = 3, -- studs from the edge where players arrive
 	zoneOriginX = 300, -- X of zone 1 centre
 	groundY = 0,
 }

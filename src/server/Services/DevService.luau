@@ -1,0 +1,76 @@
+--!strict
+-- DevService: Studio-only QA hook. NEVER exists on a live server.
+--
+-- Creates ServerStorage/DevCommand (a BindableFunction). Clients cannot see
+-- ServerStorage, so no player can call it, and it is not created at all
+-- unless RunService:IsStudio(). Use it from the Studio command bar (server
+-- view) or MCP to set up test states quickly:
+--
+--   game.ServerStorage.DevCommand:Invoke("coins", 100000)
+--   game.ServerStorage.DevCommand:Invoke("xp", 99999)     -- jumps to Level 100
+--   game.ServerStorage.DevCommand:Invoke("trained", 5000)
+--   game.ServerStorage.DevCommand:Invoke("clear", 5)      -- zonesCleared = 5
+--   game.ServerStorage.DevCommand:Invoke("dump")          -- returns a summary
+--
+-- Applies to the first player in the server (Studio solo testing).
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local DataService = require(script.Parent.DataService)
+local PlayerService = require(script.Parent.PlayerService)
+
+local DevService = {}
+
+local function handle(cmd: string, amount: number?): any
+	local player = Players:GetPlayers()[1]
+	local d = player and DataService.get(player)
+	if not player or not d then
+		return "no loaded player"
+	end
+	local n = amount or 0
+	if cmd == "coins" then
+		d.coins += n
+	elseif cmd == "xp" then
+		PlayerService.addXp(player, n)
+	elseif cmd == "trained" then
+		d.trainedIS += n
+	elseif cmd == "clear" then
+		d.zonesCleared = math.clamp(math.floor(n), 0, 20)
+	elseif cmd ~= "dump" then
+		return `unknown command {cmd}`
+	end
+	DataService.changed(player)
+	local spores = 0
+	for _, byVariant in d.spores do
+		for _, c in byVariant do
+			spores += c
+		end
+	end
+	return {
+		coins = d.coins,
+		level = d.level,
+		xp = d.xp,
+		rebirths = d.rebirths,
+		trainedIS = d.trainedIS,
+		is = PlayerService.infectionStrength(player),
+		zonesCleared = d.zonesCleared,
+		spores = spores,
+		equipped = #d.equippedSpores,
+		mold = d.equippedMold,
+	}
+end
+
+function DevService.start()
+	if not RunService:IsStudio() then
+		return
+	end
+	local fn = Instance.new("BindableFunction")
+	fn.Name = "DevCommand"
+	fn.OnInvoke = handle
+	fn.Parent = ServerStorage
+	print("[DevService] Studio only: ServerStorage.DevCommand ready")
+end
+
+return DevService

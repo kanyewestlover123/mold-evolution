@@ -55,6 +55,7 @@ local rules = {
 	auraRadius = P.auraRadius,
 	bodyRadius = P.bodyRadius,
 	invulnerableSeconds = P.invulnerableSeconds,
+	spawnProtectSeconds = P.spawnProtectSeconds,
 }
 
 local function now(): number
@@ -73,7 +74,7 @@ local function sendStart(player: Player, a: Active)
 		name = z.name,
 		start = a.start,
 		center = a.center,
-		half = GameConfig.world.arenaSize / 2,
+		half = GameConfig.world.arenaSize / 2 - GameConfig.world.unitMargin, -- unit area
 		pattern = a.pattern,
 		units = units,
 		maxHealth = a.state.maxHealth,
@@ -86,6 +87,7 @@ local function newAttempt(a: Active)
 	local z = Balance.zones[a.zone]
 	a.state = Fight.new(z, counts, GameConfig.units.radius, P.maxHealth)
 	a.start = now()
+	a.state.invulnerableUntil = a.start + P.spawnProtectSeconds
 	a.pausedUntil = nil
 	local zp = GameConfig.zonePatterns[a.zone]
 	a.speeds = {}
@@ -173,12 +175,13 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 		return
 	end
 	local half = GameConfig.world.arenaSize / 2
+	local unitHalf = half - GameConfig.world.unitMargin
 	local n = #a.state.units
 	local elapsed = t - a.start
 	for i = 1, n do
 		local ux, uz = Patterns.position(a.pattern, i, n, elapsed, a.speeds[i])
-		xs[i] = ux * half
-		zs[i] = uz * half
+		xs[i] = ux * unitHalf
+		zs[i] = uz * unitHalf
 	end
 	local px = root.Position.X - a.center.X
 	local pz = root.Position.Z - a.center.Z

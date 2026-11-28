@@ -19,6 +19,7 @@ local order = {
 	"RebirthService",
 	"ZoneService",
 	"StoreService",
+	"DevService", -- Studio only, does nothing on live servers
 }
 
 for _, name in order do
