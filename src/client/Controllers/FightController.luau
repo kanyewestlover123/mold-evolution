@@ -1,0 +1,307 @@
+--!strict
+-- FightController: draws YOUR units, your health bar and your aura.
+--
+-- Units exist only on this client (other players never see them). Their
+-- positions come from Core/Patterns with the shared server clock, the same
+-- maths the server uses for collisions, so nothing is streamed. The server
+-- sends unit health and events; this file only displays them.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Assets = require(Shared.Assets)
+local Net = require(Shared.Net)
+local Patterns = require(Shared.Core.Patterns)
+
+local Ui = require(script.Parent.Parent.Ui)
+
+local FightController = {}
+
+local player = Players.LocalPlayer
+
+type UnitView = {
+	model: Model,
+	fill: Frame,
+	maxHealth: number,
+	speed: number,
+	height: number,
+	infected: boolean,
+}
+
+type View = {
+	info: any,
+	units: { UnitView },
+	folder: Folder,
+	aura: BasePart?,
+}
+
+local current: View? = nil
+local healthPanel: GuiObject
+local healthFill: Frame
+local overlay: GuiObject? = nil
+
+local function musicFor(zone: number?): string
+	if not zone then
+		return "music_hub"
+	elseif zone <= 7 then
+		return "music_zone_early"
+	elseif zone <= 14 then
+		return "music_zone_mid"
+	end
+	return "music_zone_late"
+end
+
+local function root(): BasePart?
+	local c = player.Character
+	local r = c and c:FindFirstChild("HumanoidRootPart")
+	return if r and r:IsA("BasePart") then r else nil
+end
+
+local function showOverlay(id: string, text: string, seconds: number)
+	if overlay then
+		overlay:Destroy()
+	end
+	local o = Ui.panel(id, UDim2.new(0.5, -200, 0.4, -50), UDim2.fromOffset(400, 100))
+	Ui.text(o, "Value", text, UDim2.fromScale(0, 0.2), UDim2.fromScale(1, 0.7))
+	overlay = o
+	task.delay(seconds, function()
+		if overlay == o then
+			o:Destroy()
+			overlay = nil
+		end
+	end)
+end
+
+local function clear()
+	if current then
+		current.folder:Destroy()
+		current = nil
+	end
+	healthPanel.Visible = false
+end
+
+local function enemyBar(model: Model): Frame
+	local part = model.PrimaryPart
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "EnemyBar"
+	gui.Size = UDim2.fromOffset(90, 12)
+	gui.StudsOffset = Vector3.new(0, (if part then part.Size.Y / 2 else 2) + 1, 0)
+	gui.AlwaysOnTop = true
+	local frame = Assets.ui("ui_enemy_bar")
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.Parent = gui
+	local tag = frame:FindFirstChild("IdTag")
+	if tag then
+		tag:Destroy() -- too small to read on a unit bar
+	end
+	local fill = Ui.bar(
+		frame,
+		"Bar",
+		UDim2.fromOffset(1, 1),
+		UDim2.new(1, -2, 1, -2),
+		Color3.fromRGB(230, 70, 70)
+	)
+	gui.Parent = part or model
+	return fill
+end
+
+local function makeAura(radius: number, parent: Instance): BasePart?
+	-- fx_infect_aura is the friend's effect. Until it exists, draw a flat
+	-- translucent disc so the aura's reach is visible: you cannot weave
+	-- without seeing it.
+	if Assets.isReal("fx_infect_aura") then
+		local r = root()
+		if r then
+			Assets.playEffect("fx_infect_aura", r, 1e9)
+		end
+		return nil
+	end
+	local disc = Instance.new("Part")
+	disc.Name = "AuraPlaceholder"
+	disc.Shape = Enum.PartType.Cylinder
+	disc.Size = Vector3.new(0.2, radius * 2, radius * 2)
+	disc.Anchored = true
+	disc.CanCollide = false
+	disc.CanTouch = false
+	disc.CanQuery = false
+	disc.Transparency = 0.75
+	disc.Color = Color3.fromRGB(110, 220, 120)
+	disc.Material = Enum.Material.Neon
+	disc.Parent = parent
+	return disc
+end
+
+local function onStart(info: any)
+	clear()
+	local folder = Instance.new("Folder")
+	folder.Name = "MyUnits"
+	folder.Parent = workspace
+	local view: View = { info = info, units = {}, folder = folder, aura = nil }
+	for i, u in info.units do
+		local model = Assets.get(u.id)
+		model.Name = `{u.id}_{i}`
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanTouch = false
+			end
+		end
+		model.Parent = folder
+		if model.PrimaryPart then
+			Assets.playEffect(info.attackFxId, model.PrimaryPart, 1e9)
+		end
+		view.units[i] = {
+			model = model,
+			fill = enemyBar(model),
+			maxHealth = u.maxHealth,
+			speed = u.speed,
+			height = model:GetExtentsSize().Y,
+			infected = false,
+		}
+	end
+	view.aura = makeAura(info.auraRadius, folder)
+	current = view
+	healthPanel.Visible = true
+	healthFill.Size = UDim2.fromScale(1, 1)
+	Ui.text(
+		healthPanel,
+		"Value",
+		`{info.zone}. {info.name}`,
+		UDim2.fromScale(0, 0),
+		UDim2.new(1, 0, 0, 14)
+	)
+	Assets.playMusic(musicFor(info.zone))
+end
+
+local function onUpdate(health: number, unitHealth: { number })
+	local v = current
+	if not v then
+		return
+	end
+	healthFill.Size = UDim2.fromScale(math.clamp(health / v.info.maxHealth, 0, 1), 1)
+	for i, hp in unitHealth do
+		local u = v.units[i]
+		if u then
+			u.fill.Size = UDim2.fromScale(math.clamp(hp / u.maxHealth, 0, 1), 1)
+		end
+	end
+end
+
+local function onEvent(kind: string, arg: any)
+	local v = current
+	if kind == "infected" and v then
+		local u = v.units[arg]
+		if u and not u.infected then
+			u.infected = true
+			if u.model.PrimaryPart then
+				Assets.playEffect("fx_unit_infected", u.model.PrimaryPart)
+			end
+			task.delay(0.2, function()
+				u.model.Parent = nil
+			end)
+		end
+	elseif kind == "hit" then
+		local r = root()
+		if r then
+			Assets.playEffect("fx_collision_hit", r)
+			Assets.playSound("sfx_hit", r)
+		end
+	elseif kind == "disinfected" then
+		showOverlay("ui_disinfected", "Disinfected! Back to the entrance.", 2)
+	elseif kind == "cleared" then
+		Assets.playSound("sfx_zone_clear")
+		showOverlay("ui_zone_cleared", `Zone {arg} cleared! The next portal is open.`, 3)
+	end
+end
+
+local lastTick = 0
+
+local function render()
+	local v = current
+	if not v then
+		return
+	end
+	local info = v.info
+	local t = workspace:GetServerTimeNow() - info.start
+	local n = #v.units
+	local center: Vector3 = info.center
+	local r = root()
+	local draining = false
+	for i, u in v.units do
+		if not u.infected then
+			local x, z = Patterns.position(info.pattern, i, n, t, u.speed)
+			local pos = Vector3.new(
+				center.X + x * info.half,
+				center.Y + u.height / 2,
+				center.Z + z * info.half
+			)
+			u.model:PivotTo(CFrame.new(pos))
+			if r then
+				local dx, dz = r.Position.X - pos.X, r.Position.Z - pos.Z
+				if dx * dx + dz * dz <= info.auraRadius * info.auraRadius then
+					draining = true
+				end
+			end
+		end
+	end
+	if v.aura and r then
+		v.aura.CFrame = CFrame.new(r.Position.X, center.Y + 0.15, r.Position.Z)
+			* CFrame.Angles(0, 0, math.pi / 2)
+	end
+	if draining and os.clock() - lastTick > 0.5 then
+		lastTick = os.clock()
+		Assets.playSound("sfx_infect_tick")
+	end
+end
+
+function FightController.start()
+	healthPanel =
+		Ui.panel("ui_health_bar", UDim2.new(0.5, -160, 1, -110), UDim2.fromOffset(320, 40))
+	healthFill = Ui.bar(
+		healthPanel,
+		"Bar",
+		UDim2.fromOffset(4, 16),
+		UDim2.new(1, -8, 0, 18),
+		Color3.fromRGB(90, 220, 110)
+	)
+	healthPanel.Visible = false
+
+	Ui.button(
+		healthPanel,
+		"Leave",
+		"Leave",
+		UDim2.new(1, 6, 0, 0),
+		UDim2.fromOffset(70, 40),
+		function()
+			Net.send("LeaveZone")
+		end
+	)
+
+	local s = Net.client("FightStart")
+	if s then
+		s.OnClientEvent:Connect(onStart)
+	end
+	local u = Net.client("FightUpdate")
+	if u then
+		u.OnClientEvent:Connect(onUpdate)
+	end
+	local e = Net.client("FightEvent")
+	if e then
+		e.OnClientEvent:Connect(onEvent)
+	end
+	local f = Net.client("FightEnd")
+	if f then
+		f.OnClientEvent:Connect(function()
+			clear()
+			Assets.playMusic(musicFor(nil))
+		end)
+	end
+
+	Assets.playMusic(musicFor(nil))
+	RunService.RenderStepped:Connect(render)
+end
+
+return FightController

@@ -1,0 +1,71 @@
+--!strict
+-- ShopService: buy and wear molds. Nothing is locked: any mold can be bought
+-- if affordable. Bread (mold 1) is free. VIP gets the sheet's discount.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Assets = require(Shared.Assets)
+local Net = require(Shared.Net)
+local Balance = require(Shared.Config.Balance)
+local Economy = require(Shared.Core.Economy)
+
+local DataService = require(script.Parent.DataService)
+local PlayerService = require(script.Parent.PlayerService)
+local WorldService = require(script.Parent.WorldService)
+
+local ShopService = {}
+
+local function wear(player: Player, moldId: string)
+	local d = DataService.get(player)
+	if not d or not d.ownedMolds[moldId] then
+		return
+	end
+	d.equippedMold = moldId
+	PlayerService.refreshAppearance(player)
+	DataService.changed(player)
+end
+
+local function buy(player: Player, moldId: string)
+	local d = DataService.get(player)
+	local mold = PlayerService.moldById[moldId]
+	if not d or not mold then
+		return
+	end
+	if d.ownedMolds[moldId] then
+		wear(player, moldId)
+		return
+	end
+	local price = Economy.moldPrice(mold.price, d.purchases.vip, Balance.params.vipMoldDiscount)
+	if d.coins < price then
+		PlayerService.notify(player, `{mold.name} costs {WorldService.short(price)} coins.`)
+		return
+	end
+	d.coins -= price
+	d.ownedMolds[moldId] = true
+	Assets.playSound("sfx_purchase")
+	wear(player, moldId)
+end
+
+function ShopService.start()
+	for id, stand in WorldService.moldStands do
+		local mold = PlayerService.moldById[id]
+		local prompt = WorldService.prompt(stand, "Buy / Wear", mold.name)
+		prompt.Triggered:Connect(function(player)
+			buy(player, id)
+		end)
+	end
+
+	Net.onServer("BuyMold", 0.2, function(player, moldId)
+		if typeof(moldId) == "string" then
+			buy(player, moldId)
+		end
+	end)
+	Net.onServer("EquipMold", 0.2, function(player, moldId)
+		if typeof(moldId) == "string" then
+			wear(player, moldId)
+		end
+	end)
+end
+
+return ShopService

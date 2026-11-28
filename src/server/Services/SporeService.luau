@@ -1,0 +1,191 @@
+--!strict
+-- SporeService: hatching (1x free, 3x and auto-hatch passes), equipping and
+-- fusing spores. Every roll happens here, on the server.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Assets = require(Shared.Assets)
+local Net = require(Shared.Net)
+local Balance = require(Shared.Config.Balance)
+local GameConfig = require(Shared.Config.GameConfig)
+local Hatch = require(Shared.Core.Hatch)
+local Inventory = require(Shared.Core.Inventory)
+
+local DataService = require(script.Parent.DataService)
+local PlayerService = require(script.Parent.PlayerService)
+local WorldService = require(script.Parent.WorldService)
+
+local SporeService = {}
+
+local rarityOrder: { string } = {}
+for _, r in Balance.rarities do
+	table.insert(rarityOrder, r.name)
+end
+
+local rng = Random.new()
+local function roll(): number
+	return rng:NextNumber()
+end
+
+local autoHatch: { [Player]: number } = {} -- player -> egg index
+
+local function near(player: Player, model: Model, slack: number): boolean
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return false
+	end
+	return (root.Position - model:GetPivot().Position).Magnitude
+		<= GameConfig.interactDistance * slack
+end
+
+--- Hatch `count` eggs. Returns false if nothing was hatched.
+local function hatch(player: Player, eggIndex: number, count: number): boolean
+	local d = DataService.get(player)
+	local egg = Balance.eggs[eggIndex]
+	if not d or not egg then
+		return false
+	end
+	if count ~= 1 and not (count == GameConfig.hatch.multiCount and d.purchases.hatch3x) then
+		return false
+	end
+	if not near(player, WorldService.eggStands[eggIndex], 1.5) then
+		return false
+	end
+	local cost = egg.price * count
+	if d.coins < cost then
+		PlayerService.notify(player, `Egg {eggIndex} costs {WorldService.short(cost)} coins.`)
+		return false
+	end
+	d.coins -= cost
+	local results = {}
+	for _ = 1, count do
+		local spore = Hatch.hatch(egg, rarityOrder, Balance.spores, roll)
+		Inventory.add(d.spores, spore.id, "normal", 1)
+		table.insert(results, {
+			id = spore.id,
+			name = spore.name,
+			rarity = spore.rarity,
+			reveal = Hatch.isReveal(spore.rarity, rarityOrder, GameConfig.hatch.revealFrom),
+		})
+	end
+	Assets.playSound("sfx_hatch")
+	Net.server("Hatched"):FireClient(player, results)
+	DataService.changed(player)
+	return true
+end
+
+local function equip(player: Player, id: unknown, variant: unknown)
+	local d = DataService.get(player)
+	if not d or typeof(id) ~= "string" or not Inventory.isVariant(variant) then
+		return
+	end
+	local v = variant :: Inventory.Variant
+	if not PlayerService.isKnownSpore(id) then
+		return
+	end
+	if not Inventory.canEquip(d.spores, d.equippedSpores, id, v, PlayerService.slots(player)) then
+		PlayerService.notify(player, "No free slot, or no spare copy to equip.")
+		return
+	end
+	table.insert(d.equippedSpores, { id = id, variant = v })
+	PlayerService.refreshAppearance(player)
+	DataService.changed(player)
+end
+
+local function unequip(player: Player, id: unknown, variant: unknown)
+	local d = DataService.get(player)
+	if not d or typeof(id) ~= "string" or not Inventory.isVariant(variant) then
+		return
+	end
+	if Inventory.unequip(d.equippedSpores, id, variant :: Inventory.Variant) then
+		PlayerService.refreshAppearance(player)
+		DataService.changed(player)
+	end
+end
+
+local function fuse(player: Player, id: unknown, variant: unknown)
+	local d = DataService.get(player)
+	if not d or typeof(id) ~= "string" or not Inventory.isVariant(variant) then
+		return
+	end
+	if not PlayerService.isKnownSpore(id) then
+		return
+	end
+	if not near(player, WorldService.stations.fuse, 2) then
+		PlayerService.notify(player, "Fuse at the Fuse Station in the hub.")
+		return
+	end
+	local result = Inventory.fuse(
+		d.spores,
+		d.equippedSpores,
+		id,
+		variant :: Inventory.Variant,
+		GameConfig.hatch.fuseCost
+	)
+	if not result then
+		PlayerService.notify(player, `Need {GameConfig.hatch.fuseCost} unequipped copies to fuse.`)
+		return
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		Assets.playEffect("fx_fuse", root)
+	end
+	DataService.changed(player)
+end
+
+function SporeService.start()
+	for i, stand in WorldService.eggStands do
+		local prompt = WorldService.prompt(stand, "Hatch", `Egg {i}`, "ui_egg_hatch")
+		prompt:SetAttribute("EggIndex", i)
+		prompt.Triggered:Connect(function(player)
+			hatch(player, i, 1)
+		end)
+	end
+	WorldService.prompt(WorldService.stations.fuse, "Open", "Fuse Station", "ui_fuse")
+
+	Net.onServer("Hatch", 0.3, function(player, eggIndex, count)
+		if typeof(eggIndex) == "number" and typeof(count) == "number" then
+			hatch(player, eggIndex, count)
+		end
+	end)
+	Net.onServer("SetAutoHatch", 0.3, function(player, eggIndex)
+		local d = DataService.get(player)
+		if not d then
+			return
+		end
+		if eggIndex == nil then
+			autoHatch[player] = nil
+		elseif typeof(eggIndex) == "number" and Balance.eggs[eggIndex] then
+			if not d.purchases.autoHatch then
+				PlayerService.notify(player, "Auto-hatch is a gamepass.")
+				return
+			end
+			autoHatch[player] = eggIndex
+		end
+	end)
+	Net.onServer("EquipSpore", 0.1, equip)
+	Net.onServer("UnequipSpore", 0.1, unequip)
+	Net.onServer("FuseSpore", 0.2, fuse)
+
+	Players.PlayerRemoving:Connect(function(p)
+		autoHatch[p] = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(GameConfig.hatch.autoHatchInterval)
+			for player, eggIndex in autoHatch do
+				local d = DataService.get(player)
+				local count = if d and d.purchases.hatch3x then GameConfig.hatch.multiCount else 1
+				if not hatch(player, eggIndex, count) and not hatch(player, eggIndex, 1) then
+					autoHatch[player] = nil
+					PlayerService.notify(player, "Auto-hatch stopped.")
+				end
+			end
+		end
+	end)
+end
+
+return SporeService
