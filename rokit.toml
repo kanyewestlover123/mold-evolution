@@ -1,0 +1,6 @@
+# Pinned toolchain for +1 Mold Evolution. Run `rokit install` in this folder.
+[tools]
+rojo = "rojo-rbx/rojo@7.7.1"
+lune = "lune-org/lune@0.11.1"
+selene = "Kampfkarren/selene@0.32.0"
+stylua = "JohnnyMorganz/StyLua@2.6.0"
