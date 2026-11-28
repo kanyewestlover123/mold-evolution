@@ -84,6 +84,25 @@ return {
 		check(Balance.vipTraining.id)
 	end,
 
+	["the arena entrance is out of aura and collision range of every unit"] = function()
+		local W = GameConfig.world
+		local P = GameConfig.player
+		local half = W.arenaSize / 2
+		local entrance = half - W.entranceInset
+		local unitMax = (half - W.unitMargin) * Patterns.LIMIT
+		local gap = entrance - unitMax
+		assert(
+			gap > P.auraRadius,
+			`a unit gets within {gap} studs of the entrance, aura is {P.auraRadius}`
+		)
+		local biggest = math.max(
+			GameConfig.units.radius.small,
+			GameConfig.units.radius.medium,
+			GameConfig.units.radius.boss
+		)
+		assert(gap > P.bodyRadius + biggest, "a unit can touch a player at the entrance")
+	end,
+
 	["training tiers unlock in rising rebirth order"] = function()
 		for i = 2, #Balance.training do
 			assert(Balance.training[i].rebirthsNeeded > Balance.training[i - 1].rebirthsNeeded)

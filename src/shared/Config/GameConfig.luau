@@ -32,8 +32,10 @@ GameConfig.world = {
 	hubSize = 220, -- studs, square
 	arenaSize = 90, -- studs, square, every zone
 	zoneSpacing = 160, -- studs between zone centres
-	-- Units stay this far inside the arena edge, so the entrance strip is safe.
-	unitMargin = 10,
+	-- Units stay this far inside the arena edge, so the entrance strip is safe:
+	-- no unit can come within aura range of a player standing at the entrance
+	-- (checked by tests/Balance.spec). Raise it if auraRadius grows.
+	unitMargin = 13,
 	entranceInset = 3, -- studs from the edge where players arrive
 	zoneOriginX = 300, -- X of zone 1 centre
 	groundY = 0,
