@@ -105,7 +105,10 @@ GameConfig.zonePatterns = {
 GameConfig.data = {
 	storeName = "PlayerData_v1",
 	autosaveSeconds = 60,
-	sessionLockSeconds = 30 * 60, -- a lock older than this is treated as abandoned
+	-- A lock older than this is treated as abandoned (e.g. the server crashed).
+	-- Autosave renews the lock every autosaveSeconds, so a few intervals is enough;
+	-- longer only locks players out after a crash.
+	sessionLockSeconds = 5 * 60,
 	maxRetries = 5,
 	retryBaseSeconds = 1,
 }
