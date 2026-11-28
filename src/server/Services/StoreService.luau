@@ -96,7 +96,11 @@ local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDeci
 	end
 	local purchaseId = tostring(info.PurchaseId)
 	if Profile.hasReceipt(d, purchaseId) then
-		return Enum.ProductPurchaseDecision.PurchaseGranted
+		-- Already applied in memory, but an earlier save may have failed. Only
+		-- report granted once the receipt is actually saved.
+		return if DataService.saveNow(player)
+			then Enum.ProductPurchaseDecision.PurchaseGranted
+			else Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	local grant = productGrants[info.ProductId]
 	if not grant then

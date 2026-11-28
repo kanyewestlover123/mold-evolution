@@ -69,6 +69,10 @@ type Record = { lock: { jobId: string, time: number }?, data: unknown }
 
 local LOCKED = "__locked__"
 
+-- How long saveNow waits for an in-flight save before giving up (technical
+-- timeout, not a balance number). ProcessReceipt is retried by Roblox anyway.
+local SAVE_NOW_WAIT_SECONDS = 15
+
 -- Defined below load(), which needs it to release a lock on early leave.
 local save: (player: Player, session: Session, release: boolean) -> boolean
 
@@ -151,20 +155,29 @@ function save(_player: Player, session: Session, release: boolean): boolean
 	end
 	session.saving = true
 	local s = store :: DataStore
-	local ok = retry(`save {session.key}`, function()
+	local ok, wrote = retry(`save {session.key}`, function()
+		local didWrite = false
 		s:UpdateAsync(session.key, function(old: Record?)
 			local rec: Record = old or { data = nil }
 			local lock = rec.lock
 			if lock and lock.jobId ~= game.JobId then
+				didWrite = false
 				return nil -- another server owns it now; never overwrite
 			end
 			rec.data = session.data
 			rec.lock = if release then nil else { jobId = game.JobId, time = os.time() }
+			didWrite = true
 			return rec
 		end)
-		return true
+		return didWrite
 	end)
 	session.saving = false
+	if ok and wrote ~= true then
+		-- The call worked but the write was cancelled: another server holds the
+		-- lock. Nothing was saved, so this must not count as a success.
+		warn(`[DataService] save {session.key} skipped: lock held by another server`)
+		return false
+	end
 	return ok
 end
 
@@ -193,10 +206,23 @@ function DataService.changed(player: Player)
 	end
 end
 
---- Save now (used after a Robux purchase before granting it). True on success.
+--- Save now (used after a Robux purchase before granting it). True only if
+--- the current data was actually written. If an autosave is in flight, waits
+--- for it and then saves again, because that autosave may have started before
+--- the latest change.
 function DataService.saveNow(player: Player): boolean
 	local s = sessions[player]
-	return s ~= nil and save(player, s, false)
+	if not s then
+		return false
+	end
+	local deadline = os.clock() + SAVE_NOW_WAIT_SECONDS
+	while s.saving and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	if s.saving or sessions[player] ~= s then
+		return false
+	end
+	return save(player, s, false)
 end
 
 function DataService.isOffline(player: Player): boolean
