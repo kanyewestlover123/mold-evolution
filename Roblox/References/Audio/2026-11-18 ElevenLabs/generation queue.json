@@ -1,0 +1,271 @@
+{
+  "provider": "ElevenLabs",
+  "lastVerifiedCredits": 1904,
+  "generationPriceBasis": "UI observed 20 credits per four 0.5-second variants; longer durations must be checked before submission",
+  "queue": [
+    {
+      "name": "throw_swish",
+      "durationSeconds": 0.5,
+      "intendedCues": "Throw",
+      "prompt": "A fast cartoon arm swing: crisp airy whip, tiny woody flick at release and a short falling tail. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "perfect_release",
+      "durationSeconds": 1,
+      "intendedCues": "PerfectThrow",
+      "prompt": "A punchy rubbery snap into two bright rising bell notes, triumphant but compact, for a perfect throw. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "flight_air",
+      "durationSeconds": 2,
+      "intendedCues": "SeedWhoosh",
+      "prompt": "Smooth light wind rushing past a small fast seed, gentle even airflow with a soft rising whistle. No engine. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "seed_land",
+      "durationSeconds": 0.5,
+      "intendedCues": "SeedLand",
+      "prompt": "A small wooden seed thumps into soft earth with a round plonk, a few dry dirt grains and a tiny bounce. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "big_land",
+      "durationSeconds": 1,
+      "intendedCues": "large landing tiers",
+      "prompt": "A chunky cartoon seed impact: round bass thump with crisp earthy crack and scattered dirt, brief clean decay. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "growth_crack",
+      "durationSeconds": 1,
+      "intendedCues": "growth build",
+      "prompt": "A seed shell slowly cracks, light papery woody creaks build into a small satisfying split. No impact at the start. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "sprout",
+      "durationSeconds": 0.5,
+      "intendedCues": "Sprout",
+      "prompt": "A tiny plant pops out of loose soil: soft earthy puff, delicate leaf rustle and a rounded rising plip. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "bud",
+      "durationSeconds": 0.5,
+      "intendedCues": "Bud",
+      "prompt": "A plump flower bud opens with a playful rubbery pop and a tiny crisp leafy flutter. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "wake",
+      "durationSeconds": 0.5,
+      "intendedCues": "Wake",
+      "prompt": "A cute little plant springs awake: bright bouncy boing ending in a tiny rounded bell ping. No vocalization. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "reveal_common",
+      "durationSeconds": 1,
+      "intendedCues": "RevealCommon",
+      "prompt": "A friendly plant discovery sparkle: quick upward wooden plink into two warm clear bell notes with a short soft tail. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "reveal_rare",
+      "durationSeconds": 1.5,
+      "intendedCues": "RevealRare",
+      "prompt": "A delightful rare plant reward: clean whoosh opening into three rising glassy marimba notes and a brief sparkling tail. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "reveal_epic",
+      "durationSeconds": 2,
+      "intendedCues": "RevealEpic",
+      "prompt": "An exciting magic plant reveal: tight warm thump, rising shimmering bell arpeggio, joyful final chime with a short airy decay. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "reveal_legendary",
+      "durationSeconds": 2.5,
+      "intendedCues": "RevealLegendary",
+      "prompt": "A grand sunny reward burst: resonant round hit, fast ascending golden bells, bright sparkling flourish and a resolved final chord. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "reveal_secret",
+      "durationSeconds": 3,
+      "intendedCues": "RevealDivine and high-tier follow-up",
+      "prompt": "A spectacular secret discovery: brief rising crystalline tension, sharp gold shatter, broad warm impact and a radiant sparkling bell resolution. Exciting rather than frightening. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "new_plant",
+      "durationSeconds": 1,
+      "intendedCues": "NewPlant ExtraPlant PackOpen",
+      "prompt": "A cheerful new collection entry: three quick ascending woody bell notes, tiny rubbery pop and a delicate twinkle. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "mutation",
+      "durationSeconds": 1.5,
+      "intendedCues": "Mutation Lucky",
+      "prompt": "A magical transformation: soft bubbling rise into a swirling crystal shimmer and one sparkling clean final ping. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "delivery",
+      "durationSeconds": 0.5,
+      "intendedCues": "Delivered Ready",
+      "prompt": "A soft rounded wooden catch clop and tiny cheerful plip, compact and gentle, like catching a small toy. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "plant_place",
+      "durationSeconds": 0.5,
+      "intendedCues": "Planted",
+      "prompt": "A soft seedling placement: satisfying earthy plunk, light soil pat and quick leafy rustle. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "coins_collect",
+      "durationSeconds": 1,
+      "intendedCues": "Sold WelcomeBack collect",
+      "prompt": "A small joyful burst of game coins: several bright metallic clinks run upward into one clear bell ping, short and controlled. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "buy_success",
+      "durationSeconds": 1,
+      "intendedCues": "SeedBought Purchased",
+      "prompt": "A snappy shop success sound: rounded click into a cheerful rising three-note wooden chime, compact and satisfying. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "equip",
+      "durationSeconds": 0.5,
+      "intendedCues": "SeedEquipped",
+      "prompt": "A quick clean toy latch click with a tiny upward plip, confident and light. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "error",
+      "durationSeconds": 0.5,
+      "intendedCues": "NotEnoughMoney Notice",
+      "prompt": "A gentle two-note descending rubbery blip for an unavailable game action. Friendly and quiet, no harsh buzzer. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "trainer_upgrade",
+      "durationSeconds": 1.5,
+      "intendedCues": "TrainerUpgraded garden expansion",
+      "prompt": "A chunky wooden clack turns into a cheerful rising bell flourish and a small bright sparkle. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "train_contact",
+      "durationSeconds": 0.5,
+      "intendedCues": "TrainRep",
+      "prompt": "A single light cartoon beanbag hits a wooden practice dummy: rounded soft tok with a tiny wood knock. Dry, no loud bass, comfortable when repeated. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "train_crit",
+      "durationSeconds": 0.5,
+      "intendedCues": "critical training rep",
+      "prompt": "A crisp cartoon practice hit, slightly stronger rounded tok with a tiny sharp sparkle accent. Short clean decay. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "level_up",
+      "durationSeconds": 1.5,
+      "intendedCues": "LevelUp",
+      "prompt": "A joyful game level-up: three bright ascending marimba notes followed by a confident higher bell chord, quick sparkle tail. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "bubble_pop",
+      "durationSeconds": 0.5,
+      "intendedCues": "BubbleAppear BubblePop",
+      "prompt": "One satisfyingly round soap bubble pop: soft rubbery bloop with a tiny upward water droplet plip, clean and cute. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "quest_complete",
+      "durationSeconds": 1.5,
+      "intendedCues": "QuestDone zone completion",
+      "prompt": "A cheerful achievement stamp: tight papery thwack followed by a sunny ascending bell flourish and short sparkle. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "zone_discovery",
+      "durationSeconds": 1.5,
+      "intendedCues": "NewZone NewBest Announce",
+      "prompt": "A sunny exploration reward: crisp breezy sweep, compact rounded drum hit and a bright rising three-bell flourish. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "weather_start",
+      "durationSeconds": 2,
+      "intendedCues": "WeatherStart ServerBoost Lucky Aura",
+      "prompt": "A gentle magical weather arrival: warm airy swirl builds into delicate sparkling wind chimes and a clean bell accent. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "weather_end",
+      "durationSeconds": 1,
+      "intendedCues": "WeatherEnd",
+      "prompt": "A delicate descending wind-chime twinkle with a soft airy dissolve, calm and brief. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "menu_open",
+      "durationSeconds": 0.5,
+      "intendedCues": "Open AimStart",
+      "prompt": "A light cartoon menu opens with a rounded bouncy pop and short rising airy swish. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    },
+    {
+      "name": "menu_close",
+      "durationSeconds": 0.5,
+      "intendedCues": "Close TrainingStop",
+      "prompt": "A light cartoon menu closes with a tiny rounded wooden tap and short downward airy swish. Bright friendly blocky mobile game sound. One isolated event, immediate onset unless a build is described. Clean silence around the effect. No speech, music, background ambience or long reverb.",
+      "status": "not generated",
+      "referenceMatch": "not verified"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "reference": "References/Videos/Throw Food For Animals - Gameplay 2026-11-13.mp4",
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_type": "video"
+      },
+      {
+        "index": 1,
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2
+      }
+    ],
+    "format": {
+      "duration": "153.514646"
+    }
+  },
+  {
+    "reference": "References/Videos/Throw Food For Animals - Gameplay 2026-11-14.mp4",
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_type": "video"
+      },
+      {
+        "index": 1,
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2
+      }
+    ],
+    "format": {
+      "duration": "25.266633"
+    }
+  }
+]

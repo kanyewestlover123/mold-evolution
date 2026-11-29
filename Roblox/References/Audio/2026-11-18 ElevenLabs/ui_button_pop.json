@@ -1,0 +1,30 @@
+{
+  "provider": "ElevenLabs website",
+  "historyUrl": "https://elevenlabs.io/app/sound-effects/history?id=2QpcaTYr1pn7xoRGqxkm",
+  "prompt": "A single cheerful cartoon game button pop: tiny rounded wooden click with a soft rubbery plip and a very short bright tail. Immediate onset, finishes within 0.3 seconds, silence after. Friendly, clean and satisfying on phone speakers. Isolated dry one-shot. No music, no speech, no ambience, no repeated clicks.",
+  "requestedDurationSeconds": 0.5,
+  "model": "v3",
+  "loop": false,
+  "promptInfluencePercent": 50,
+  "variationsCreated": 4,
+  "downloadedVariation": 1,
+  "displayedGenerationPriceCredits": 20,
+  "balanceBeforeGeneration": 1924,
+  "balanceAfterGeneration": "not verified; UI still displayed 1924",
+  "sharing": "UI confirmed generations will not be shared to Explore",
+  "verification": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "48000",
+        "channels": 2
+      }
+    ],
+    "format": {
+      "duration": "0.486500"
+    }
+  },
+  "limitations": "Not auditioned; not matched against reference audio; no Roblox upload or integration; remaining 3 variations in ElevenLabs history."
+}

@@ -1,0 +1,24 @@
+{
+  "title": "my FIRST throw in Launch a Seed 🌱",
+  "clip": "sample-first-throw.mp4",
+  "clipWidth": 672,
+  "clipHeight": 526,
+  "trimStart": 0,
+  "seconds": 11.5,
+  "layout": "fit",
+  "focusX": 0.5,
+  "captionY": 460,
+  "tag": "🌱 LAUNCH A SEED",
+  "endSeconds": 2.5,
+  "endQuestion": "how far can *YOU* throw?",
+  "endLine": "search\n*LAUNCH A SEED*\non Roblox",
+  "lines": [
+    { "text": "MY FIRST THROW EVER 🌱", "start": 0, "end": 1.3, "hook": true },
+    { "text": "luck is going *UP*", "start": 1.3, "end": 2.2 },
+    { "text": "*2.76X* LUCK?!", "start": 2.2, "end": 3.6 },
+    { "text": "it's cracking…", "start": 3.6, "end": 4.9 },
+    { "text": "WAIT", "start": 4.9, "end": 6.0 },
+    { "text": "*1 IN 4* 💀", "start": 6.0, "end": 7.4 },
+    { "text": "Butterbutton. I love him.", "start": 7.4, "end": 9.0 }
+  ]
+}
