@@ -24,6 +24,7 @@ for _, name in
 		"InventoryController",
 		"HatchController",
 		"StoreController",
+		"HubController",
 	}
 do
 	local ok, err = pcall(function()
@@ -48,4 +49,4 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	HudController.open(ui)
 end)
 
-print("[Mold Evolution] Client started - BUILD m2")
+print("[Mold Evolution] Client started - BUILD m3")

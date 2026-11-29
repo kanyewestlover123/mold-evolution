@@ -18,6 +18,55 @@
           "$path": "src/client"
         }
       }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 10.2,
+        "GeographicLatitude": 18,
+        "Brightness": 2.4,
+        "ExposureCompensation": 0.05,
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.3,
+        "ShadowSoftness": 0.45,
+        "Ambient": [0.23, 0.21, 0.19],
+        "OutdoorAmbient": [0.49, 0.48, 0.43],
+        "ColorShift_Top": [0.05, 0.04, 0.02],
+        "GlobalShadows": true
+      },
+      "HubSky": {
+        "$className": "Sky",
+        "$properties": {
+          "SunAngularSize": 13,
+          "StarCount": 0
+        }
+      },
+      "HubAtmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.1,
+          "Glare": 0.1,
+          "Haze": 0.2,
+          "Color": [0.91, 0.89, 0.82],
+          "Decay": [0.63, 0.66, 0.67]
+        }
+      },
+      "HubBloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.35,
+          "Size": 20,
+          "Threshold": 0.95
+        }
+      },
+      "HubColor": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.015,
+          "Contrast": 0.1,
+          "Saturation": 0.12,
+          "TintColor": [1, 0.99, 0.96]
+        }
+      }
     }
   }
 }

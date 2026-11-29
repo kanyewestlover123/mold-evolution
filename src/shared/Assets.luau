@@ -84,6 +84,8 @@ local function sizeFor(e: Entry): Vector3
 	elseif e.id == "hub_ground" then
 		local s = GameConfig.world.hubSize
 		return Vector3.new(s, 1, s)
+	elseif e.id == "hub_egg_area" then
+		return Vector3.new(42, 0.3, 38) -- flat plaza footprint; the eggs stand on it
 	end
 	return Vector3.new(8, 6, 8)
 end

@@ -7,3 +7,5 @@
 *.mp3 binary
 *.fbx binary
 *.blend binary
+*.luau text eol=lf
+*.lua text eol=lf

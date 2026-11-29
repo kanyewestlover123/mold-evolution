@@ -25,3 +25,20 @@ The m2 commit on this branch is the build I played. The list below is for the ne
 11. Add an egg hatch animation. Start with an egg beat, build anticipation, then reveal the actual rolled spore long enough to read it. See the Inferno egg and Winged egg clips in the [animation reference index](Roblox/References/References.md#animation-and-effects-direction--selim-2026-11-15). Check one hatch, multi-hatch and repeat hatching.
 
 Review the installed [Roblox skill pack](Roblox/References/Skills/roblox-ai-skills/skills) before the pass, especially map, code, UI, animation, VFX, 3D models and textures. Use the [playtest checklist](PLAYTEST.md) for the existing training, automatic aura and cash-out flow. Verify the revisions in Studio before handing back the build.
+
+## Status of this pass (Lord's side, build m3)
+
+Done in sections, each playtested in Studio before the next.
+
+### Section 1: hub and training (items 1-5), done
+
+- **1. Mold ladder:** 4 walkable steps of 5 molds behind spawn, cheapest on the left of the lowest step, each step lit in its tier colour (your shop's green / cyan / pink / gold). Each mold has a tilted price plate on the step's front edge (still shows OWNED / EQUIPPED / affordable per player). A bouncing **NEXT** marker sits over the cheapest mold you do not own yet.
+- **2. Tighter hub:** walls 220 -> 136 studs. From spawn (facing the gate): training path on the left, Zone 1 gate 62 studs ahead, hatch garden on the right, Fuse / Rebirth / VIP beside the gate approach, mold ladder behind. All positions are in `GameConfig.hub`.
+- **3. Eggs:** the garden faces the plaza and the 3 eggs stand in a row inside it (10 studs apart). Hatch prompts checked from the garden's front.
+- **4. Training:** each station is now a round pad beside the path with the object behind it facing you. Standing on it: a pulsing ring, a TRAINING! pop, a green +N per second; each accepted click/tap: a yellow +N; stepping off: STOPPED. The old centre-screen gain number is gone.
+- **5. Materials:** cream sand paths with a dark border (like the reference), neon route chevrons, slate ladder steps, and a lighting setup (sky, soft atmosphere, light bloom, colour correction) now in `default.project.json`.
+
+**Needs your art pass (I could not see it):** your imported-art place is not on this PC, so I tested with placeholders. Two pieces were made for the old layout:
+- `hub_ground`: its baked mycelium paths point to the old station spots. New layout: spawn (0, 16), plaza (0, 0), gate (0, -46), training path x -62..-18 along z = 0 (pads at z = +/-9), garden centred (38, 0), Fuse (26, -34), Rebirth (-26, -36), VIP (47, -40), ladder x -24..24, z 28..60.
+- `hub_mold_shop`: now a backdrop behind the top step at half scale (`GameConfig.hub.ladder.facadeScale`); its 20 alcoves no longer line up with stands.
+- Please check the colours with your real art under the new lighting.

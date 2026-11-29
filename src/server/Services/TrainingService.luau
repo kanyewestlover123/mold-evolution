@@ -31,9 +31,13 @@ local function currentPad(player: Player): (string?, Model?)
 	if math.abs(root.Position.Y - GameConfig.world.groundY) > 5 then
 		return nil, nil
 	end
+	-- Round spot: the character's root must be over the disc (a little
+	-- forgiveness so the edge does not flicker on and off).
+	local reach = config.padRadius + 0.4
 	for key, pad in WorldService.trainingPads do
-		local offset = root.Position - pad.Position
-		if math.abs(offset.X) <= pad.Size.X / 2 and math.abs(offset.Z) <= pad.Size.Z / 2 then
+		local dx = root.Position.X - pad.Position.X
+		local dz = root.Position.Z - pad.Position.Z
+		if dx * dx + dz * dz <= reach * reach then
 			return key, character
 		end
 	end
@@ -48,11 +52,13 @@ local function update(player: Player, now: number, tapped: boolean)
 		sessions[player] = nil
 		player:SetAttribute("TrainingStatus", nil)
 		player:SetAttribute("TrainingRate", nil)
+		player:SetAttribute("TrainingPad", nil)
 		return
 	end
 	if not Progression.canUseTraining(tier, data.rebirths, data.purchases.vip) then
 		sessions[player] = nil
 		player:SetAttribute("TrainingRate", nil)
+		player:SetAttribute("TrainingPad", nil)
 		player:SetAttribute(
 			"TrainingStatus",
 			if tier.vipOnly then "VIP training" else `Requires {tier.rebirthsNeeded} rebirths`
@@ -65,20 +71,30 @@ local function update(player: Player, now: number, tapped: boolean)
 	local passive = rep * config.passiveRepsPerSecond
 	player:SetAttribute("TrainingRate", passive)
 	player:SetAttribute("TrainingStatus", tier.name)
+	player:SetAttribute("TrainingPad", key)
 
 	local session = sessions[player]
 	if not session or session.pad ~= key or session.character ~= character then
 		session = { pad = key, character = character, nextGain = now + 1 }
 		sessions[player] = session
 	end
-	local gain = if tapped then rep else 0
+	local bonus = if tapped then rep else 0
+	local gained = 0
 	if now >= session.nextGain then
 		session.nextGain = math.max(session.nextGain + 1, now + 0.1)
-		gain += passive
+		gained = passive
 	end
-	if gain > 0 then
-		data.trainedIS += gain
+	if bonus + gained > 0 then
+		data.trainedIS += bonus + gained
 		DataService.changed(player)
+		-- Display only: the client pops each number over the character.
+		local remote = Net.server("TrainingGain")
+		if gained > 0 then
+			remote:FireClient(player, gained, false)
+		end
+		if bonus > 0 then
+			remote:FireClient(player, bonus, true)
+		end
 	end
 end
 

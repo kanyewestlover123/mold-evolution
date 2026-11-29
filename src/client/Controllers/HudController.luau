@@ -115,8 +115,6 @@ function HudController.start()
 	local coins = Ui.text(root, "Coins", "", at(0, 18, 1, -52), size(240, 37), 31)
 	coins.TextColor3 = color.yellow
 	coins.TextXAlignment = Enum.TextXAlignment.Left
-	local gain = Ui.text(root, "StrengthGain", "", at(0.5, -38, 0.54, -10), size(76, 35), 26)
-	gain.TextColor3 = color.green
 
 	Ui.button(root, "Store", "STORE", at(0, 16, 0.24, -10), size(82, 62), function()
 		HudController.open("store")
@@ -207,8 +205,6 @@ function HudController.start()
 		12
 	)
 	offline.Visible = false
-	local previousTrained: number? = nil
-	local gainVersion = 0
 	ClientState.onChange(function(s)
 		level.Text = `LV {s.level}`
 		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)} XP`
@@ -229,19 +225,6 @@ function HudController.start()
 		accept.Text = if s.canRebirth then "REBIRTH" else "REQUIRES LEVEL 100"
 		accept.Interactable = s.canRebirth
 		offline.Visible = s.offline == true
-
-		local trained = s.trainedIS
-		if previousTrained and trained > previousTrained then
-			gainVersion += 1
-			local version = gainVersion
-			gain.Text = `+{Ui.short(trained - previousTrained)}`
-			task.delay(0.55, function()
-				if version == gainVersion then
-					gain.Text = ""
-				end
-			end)
-		end
-		previousTrained = trained
 	end)
 
 	local toast = Ui.text(root, "Toast", "", at(0.5, -250, 0, 51), size(500, 30))

@@ -30,7 +30,7 @@ GameConfig.units = {
 
 -- World layout. The hub is at the origin; zones are laid out along -Z.
 GameConfig.world = {
-	hubSize = 220, -- studs, square
+	hubSize = 136, -- studs, square (the walls; hub_ground art may extend past them)
 	arenaSize = 90, -- studs, square, every zone
 	zoneSpacing = 256, -- studs between zone centres
 	-- Units stay this far inside the arena edge, so the entrance strip is safe:
@@ -53,7 +53,43 @@ GameConfig.fight = {
 GameConfig.training = {
 	passiveRepsPerSecond = 4,
 	maxBonusTapsPerSecond = 2,
-	padSize = 12,
+	padRadius = 3.5, -- studs; the round spot you stand on, in front of the object
+}
+
+-- Hub layout (studs). Spawn faces -Z: zone gate ahead, training to the left
+-- (-X), the hatch garden to the right (+X), the mold ladder behind.
+GameConfig.hub = {
+	spawnZ = 16,
+	gateZ = -46,
+	walkWidth = 14, -- main walk, spawn to gate
+	crossWidth = 10, -- the training path (west) and garden path (east)
+	-- Mold ladder: 4 steps of 5 molds, rising away from spawn, cheapest in front.
+	ladder = {
+		frontZ = 28,
+		stepDepth = 8,
+		stepRise = 1.6, -- keep under ~2: Roblox auto-steps about 2 studs
+		perStep = 5,
+		spacing = 9.5,
+		facadeScale = 0.5, -- hub_mold_shop backdrop behind the top step
+	},
+	-- Training: two rows facing the west path, tier 1 nearest spawn, VIP at the end.
+	training = {
+		firstX = -18,
+		pitch = 9,
+		rowZ = 9, -- pad centres at z = +rowZ (tiers 1-5) and -rowZ (tiers 6-10)
+		objectBack = 5.5, -- object stands this far behind its pad, away from the path
+		vipX = -58,
+	},
+	eggs = {
+		gardenX = 38,
+		eggX = 40,
+		spacing = 10,
+	},
+	stations = {
+		rebirth = { x = -26, z = -36 },
+		fuse = { x = 26, z = -34 },
+		vip = { x = 47, z = -40 },
+	},
 }
 
 -- Interaction distance for hub stands (mold shop, eggs, fuse, rebirth)

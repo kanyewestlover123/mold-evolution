@@ -20,8 +20,8 @@ Run this before calling a build playable. Every line is a pass/fail check.
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 1.1 | Server build stamp | Output shows `[Mold Evolution] Server started - BUILD m2` |
-| 1.2 | Client build stamp | Output shows `[Mold Evolution] Client started - BUILD m2` |
+| 1.1 | Server build stamp | Output shows `[Mold Evolution] Server started - BUILD m3` |
+| 1.2 | Client build stamp | Output shows `[Mold Evolution] Client started - BUILD m3` |
 | 1.3 | No errors | No red errors and no `[Boot] ... failed` warnings in Output |
 | 1.4 | Placeholders | `ReplicatedStorage/Assets/<type>/<id>` exists for every model-type manifest ID |
 | 1.5 | World | `Workspace/World` has `Hub` and `Zone01`..`Zone20` |
@@ -31,9 +31,9 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | # | Check | Pass when |
 | --- | --- | --- |
 | 2.1 | Spawn | You spawn in the hub, on the ground, not falling |
-| 2.2 | Mold shop | Behind spawn, 20 mold stands in order, each sign shows name, multiplier, price (Bread = FREE) |
-| 2.3 | Training deck | Starter pad is on the left near spawn. All 10 tiers and the VIP altar show their rate or requirement. |
-| 2.4 | Eggs and stations | Eggs are across from training. Fuse, Rebirth and VIP stations are visible off the main route. |
+| 2.2 | Mold ladder | Behind spawn, 4 lit steps of 5 molds, cheapest on the left of the lowest step. Each price plate shows name, multiplier, price (Bread = FREE). A bouncing NEXT marker sits over the cheapest mold you do not own. The top step is walkable. |
+| 2.3 | Training path | Left of spawn: two rows of round pads facing the path, Petri Dish nearest spawn, VIP altar at the end. Each object shows its rate or requirement. |
+| 2.4 | Eggs and stations | Right of spawn: the 3 eggs stand in a row inside the hatch garden and each Hatch prompt works from the garden's front. Fuse, Rebirth and VIP are beside the gate approach. |
 | 2.5 | Fight entrance | The path straight ahead leads to Bread Box and shows the recommended IS. |
 | 2.6 | HUD | Coins, IS, level/XP bar, rebirths, buttons and the current direction are readable. |
 | 2.7 | Wearing | The equipped mold appears on the character. |
@@ -42,9 +42,9 @@ Run this before calling a build playable. Every line is a pass/fail check.
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 3.1 | Standing still | At the Petri Dish with no boost, Trained increases by 4 each second without input. |
-| 3.2 | Bonus input | Clicking or tapping the world on a pad adds 1 Trained per accepted input. The server accepts at most two bonus inputs per second. |
-| 3.3 | Leaving or opening a menu | Stepping off immediately stops gains. Clicking or tapping an open menu does not count as bonus input. |
+| 3.1 | Standing still | On the Petri Dish pad with no boost, Trained increases by 4 each second without input. The pad gets a pulsing ring, TRAINING! pops once, and a green +4 rises each second. |
+| 3.2 | Bonus input | Clicking or tapping the world on a pad adds 1 Trained per accepted input, shown as a yellow +1. The server accepts at most two bonus inputs per second. |
+| 3.3 | Leaving or opening a menu | Stepping off immediately stops gains, removes the ring and pops STOPPED. Clicking or tapping an open menu does not count as bonus input. |
 | 3.4 | Locked tier | Wet Sponge at 0 rebirths shows the 2-rebirth requirement and grants no gains. The VIP altar requires VIP. |
 | 3.5 | IS shown | HUD IS = Trained x mold x (1+spores) x (1+0.01 Level) x (1+0.02 Rebirths) x VIP. |
 
@@ -149,3 +149,14 @@ Known and left as is:
 - Verified that disinfection after continuing returned the player to the hub with their banked balance intact.
 - Checked 895 floor locations across the hub route and all 20 arenas.
 - Mobile touch, multiplayer and published DataStore persistence remain to be tested.
+
+### 2026-11-30, BUILD m3 section 1 (hub and training), Studio solo, placeholders only
+
+Run in a fresh `rojo build` place, so Selim's imported art was not present (placeholders).
+
+- 1.1-1.3 pass: both stamps, no errors.
+- 2.1-2.5 pass: spawn view shows training left, gate ahead, hatch garden right. Ladder reads left to right from spawn; a character walked from spawn to the top step in 1.9 s (feet at 6.4 studs) and the top molds' prompts were in reach. NEXT marker on Blue (350) for a new player.
+- 2.4: eggs at x 40, z -10 / 0 / 10 inside the garden footprint; hatched Egg 1 from 9 studs away (Crumb, coins deducted).
+- 3.1-3.4 pass: +4/s on the Petri Dish, ring and pops seen, Wet Sponge shows "Requires 2 rebirths".
+- 4.1 pass: the moved gate offers Zone 1 and entering starts the fight.
+- Not checked: Selim's real hub art under the new lighting (hub_ground's baked paths and the shop facade were made for the old layout), phone view.
