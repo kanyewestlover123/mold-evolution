@@ -13,6 +13,9 @@
 --   * Glow_<HEX>          -> Material Neon, that colour, no shadow
 --   * Glass_<HEX>_<alpha> -> Material Glass, that colour, Transparency = 1 - alpha/100
 --   * anchors everything, no collision / touch / query (the game decides that)
+--   * arenas and hub_ground get an invisible walkable "Floor" part at the pivot, the
+--     same size as the placeholder (arenaSize / hubSize x 1), so the floor top is
+--     0.5 above the pivot exactly as before; the mesh itself never collides
 --   * puts the Model at ReplicatedStorage/Assets/<type>/<id>, replacing the placeholder
 -- Nothing in src/ changes: Assets.get(id) picks the real asset up automatically.
 
@@ -31,6 +34,21 @@ local TYPES = {
 	{ "^hub_", "hub" },
 	{ "^mold_", "mold" },
 }
+
+-- Walkable floor sizes; read from the game config when it is synced, else the defaults
+local FLOOR = { arena = 90, hub = 220 }
+do
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local cfg = shared and shared:FindFirstChild("Config")
+	local gc = cfg and cfg:FindFirstChild("GameConfig")
+	if gc and gc:IsA("ModuleScript") then
+		local ok, c = pcall(require, gc)
+		if ok and c.world then
+			FLOOR.arena = c.world.arenaSize or FLOOR.arena
+			FLOOR.hub = c.world.hubSize or FLOOR.hub
+		end
+	end
+end
 
 local function typeOf(id: string): string?
 	for _, t in TYPES do
@@ -145,6 +163,20 @@ for id, list in groups do
 		model:ScaleTo(model:GetScale() / spacing)
 	end
 	model:PivotTo(CFrame.new())
+	local kind = typeOf(id) :: string
+	if kind == "zone_arena" or id == "hub_ground" then
+		local s = if kind == "zone_arena" then FLOOR.arena else FLOOR.hub
+		local floor = Instance.new("Part")
+		floor.Name = "Floor"
+		floor.Size = Vector3.new(s, 1, s)
+		floor.CFrame = CFrame.new()
+		floor.Anchored = true
+		floor.CanCollide = true
+		floor.CanTouch = false
+		floor.CanQuery = false
+		floor.Transparency = 1
+		floor.Parent = model
+	end
 	local folder = folderFor(typeOf(id) :: string)
 	local old = folder:FindFirstChild(id)
 	if old then

@@ -8,10 +8,12 @@
 #   m.size    target size in studs of the LARGEST bbox side (default 3)
 #   m.detail  micro-detail dict for the bake (same as the molds)
 #   m.pivot   "center" (default: bbox centre at the origin) or "base" (bottom centre)
+#   m.origin  (x, y, z) design-space point used as the pivot instead; with m.scale
+#             (default 1) the design is in studs, e.g. arenas: floor top 0.5 above it
 #
 # Output per asset: <id>.glb (1 unit = 1 stud, front = Blender -Y = Roblox LookVector),
 # <id>_color.png (baked texture), <id>_front.png / <id>_back.png (renders).
-# GLB parts: "Body" (textured), "Glow_<HEX>" (Neon), "Glass_<HEX>_<alpha%>" (Glass),
+# GLB parts: "Body" (textured; a design may add more textured parts), "Glow_<HEX>" (Neon), "Glass_<HEX>_<alpha%>" (Glass),
 # plus PivotMarker / FrontMarker / UpMarker for the installer.
 
 import json
@@ -81,6 +83,9 @@ def normalize(m):
     c = (lo + hi) / 2
     if getattr(m, "pivot", "center") == "base":
         c.z = lo.z
+    if getattr(m, "origin", None) is not None:  # fixed pivot + scale (arenas, hub ground)
+        c = Vector(m.origin)
+        s = getattr(m, "scale", 1.0)
     T = Matrix.Scale(s, 4) @ Matrix.Translation(-c)
     for bm in bms:
         for v in bm.verts:
@@ -320,10 +325,11 @@ def build_one(aid, fn, opt):
     out = opt["out"]
     budget = getattr(m, "budget", opt["budget"])
     for ob, kind, hexc, alpha in objs:
-        if kind == "tex":
-            report["body_tris_raw"] = tris(ob)
+        if kind == "tex":  # "Body", plus any extra textured part a design adds (arenas: "Rim")
+            report["body_tris_raw" if ob.name == "Body" else f"{ob.name}_tris_raw"] = tris(ob)
             n1 = decimate(ob, budget)
-            bake_body(ob, getattr(m, "tex_size", opt["tex"]), os.path.join(out, f"{aid}_color.png"), getattr(m, "detail", None))
+            png = f"{aid}_color.png" if ob.name == "Body" else f"{aid}_{ob.name}_color.png"
+            bake_body(ob, getattr(m, "tex_size", opt["tex"]), os.path.join(out, png), getattr(m, "detail", None))
             report["parts"].append({"name": ob.name, "tris": n1})
         else:
             n = tris(ob)
