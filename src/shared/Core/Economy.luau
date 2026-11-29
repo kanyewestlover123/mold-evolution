@@ -74,6 +74,11 @@ function Economy.unitReward(
 	return math.floor(coins), xp
 end
 
+--- Coins offered at the end of a fully cleared zone.
+function Economy.zonePayout(baseCoins: number, coinBoost: number, vipCoinMult: number): number
+	return math.floor(baseCoins * coinBoost * vipCoinMult)
+end
+
 --- Is zone `zoneIndex` open to a player who has cleared up to `zonesCleared`?
 function Economy.zoneUnlocked(zoneIndex: number, zonesCleared: number): boolean
 	return zoneIndex >= 1 and zoneIndex <= zonesCleared + 1

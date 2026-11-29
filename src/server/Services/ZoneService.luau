@@ -30,7 +30,6 @@ local WorldService = require(script.Parent.WorldService)
 local ZoneService = {}
 
 local P = GameConfig.player
-local CLEAR_PAUSE = 4 -- seconds between a clear and the next attempt
 
 type Active = {
 	zone: number,
@@ -39,11 +38,14 @@ type Active = {
 	center: Vector3,
 	pattern: string,
 	speeds: { number }, -- per unit, arena widths per second
-	pausedUntil: number?,
+	payout: number?,
+	stake: number,
 	lastSent: number,
 }
 
 local fights: { [Player]: Active } = {}
+type Offer = { zone: number, trigger: BasePart, character: Model, source: Active? }
+local offers: { [Player]: Offer } = {}
 
 local counts = {
 	small = Balance.params.smallPerZone,
@@ -71,6 +73,8 @@ local function sendStart(player: Player, a: Active)
 	end
 	Net.server("FightStart"):FireClient(player, {
 		zone = a.zone,
+		stake = a.stake,
+		finalZone = a.zone == #Balance.zones,
 		name = z.name,
 		start = a.start,
 		center = a.center,
@@ -83,21 +87,10 @@ local function sendStart(player: Player, a: Active)
 	})
 end
 
-local function newAttempt(a: Active)
-	local z = Balance.zones[a.zone]
-	a.state = Fight.new(z, counts, GameConfig.units.radius, P.maxHealth)
-	a.start = now()
-	a.state.invulnerableUntil = a.start + P.spawnProtectSeconds
-	a.pausedUntil = nil
-	local zp = GameConfig.zonePatterns[a.zone]
-	a.speeds = {}
-	for i, u in a.state.units do
-		a.speeds[i] = GameConfig.units.speed[u.kind] * zp.speed
-	end
-end
-
 function ZoneService.leave(player: Player, toHub: boolean)
-	if fights[player] then
+	local current = fights[player]
+	offers[player] = nil
+	if current then
 		fights[player] = nil
 		Net.server("FightEnd"):FireClient(player)
 	end
@@ -106,72 +99,86 @@ function ZoneService.leave(player: Player, toHub: boolean)
 	end
 end
 
-function ZoneService.enter(player: Player, zone: number)
-	local d = DataService.get(player)
+local function enter(player: Player, zone: number, stake: number)
 	local z = Balance.zones[zone]
-	if not d or not z then
-		return
-	end
-	if not Economy.zoneUnlocked(zone, d.zonesCleared) then
-		local prev = Balance.zones[zone - 1]
-		PlayerService.notify(player, `Clear {prev.name} first.`)
-		return
-	end
-	local current = fights[player]
-	if current and current.zone == zone then
-		return
-	end
 	local zp = GameConfig.zonePatterns[zone]
+	local state = Fight.new(z, counts, GameConfig.units.radius, P.maxHealth)
+	local start = now()
+	state.invulnerableUntil = start + P.spawnProtectSeconds
 	local a: Active = {
 		zone = zone,
-		state = nil :: any,
-		start = 0,
+		state = state,
+		start = start,
 		center = WorldService.arenaCenter(zone),
 		pattern = zp.pattern,
 		speeds = {},
+		stake = stake,
 		lastSent = 0,
 	}
-	newAttempt(a)
+	for i, u in state.units do
+		a.speeds[i] = GameConfig.units.speed[u.kind] * zp.speed
+	end
 	fights[player] = a
 	WorldService.teleport(player, WorldService.arenaEntrance(zone))
 	sendStart(player, a)
 end
 
-local function reward(player: Player, a: Active, unitIndex: number)
+local function rewardXp(player: Player, a: Active, unitIndex: number)
 	local d = DataService.get(player)
 	if not d then
 		return
 	end
 	local u = a.state.units[unitIndex]
-	local vip = d.purchases.vip
-	local coins, xp = Economy.unitReward(
+	local _, xp = Economy.unitReward(
 		a.zone,
 		u.kind,
 		u.maxHealth,
 		Balance.params,
-		Economy.boostMultiplier(d.purchases.coinBoostSteps),
-		if vip then Monetization.vip.coinMultiplier else 1,
-		if vip then Monetization.vip.xpMultiplier else 1
+		1,
+		1,
+		if d.purchases.vip then Monetization.vip.xpMultiplier else 1
 	)
-	PlayerService.addCoins(player, coins)
 	PlayerService.addXp(player, xp)
+end
+
+local function exitRun(player: Player)
+	local a = fights[player]
+	if a then
+		local amount = a.payout or a.stake
+		ZoneService.leave(player, true)
+		if amount > 0 then
+			PlayerService.notify(
+				player,
+				`Run ended. Lost {WorldService.short(amount)} unbanked coins.`
+			)
+		end
+	end
 end
 
 local xs: { number } = {}
 local zs: { number } = {}
 
 local function tick(player: Player, a: Active, t: number, dt: number)
-	if a.pausedUntil then
-		if t < a.pausedUntil then
-			return
-		end
-		newAttempt(a)
-		sendStart(player, a)
-		return
-	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	if a.payout ~= nil then
+		local pad = WorldService.cashPads[a.zone]
+		local delta = root.Position - pad.Position
+		if
+			math.abs(delta.X) <= pad.Size.X / 2
+			and math.abs(delta.Z) <= pad.Size.Z / 2
+			and math.abs(delta.Y) <= 5
+			and DataService.get(player)
+		then
+			local amount = a.payout
+			ZoneService.leave(player, true)
+			PlayerService.addCoins(player, amount)
+			PlayerService.notify(player, `Banked {WorldService.short(amount)} coins.`)
+		end
 		return
 	end
 	local half = GameConfig.world.arenaSize / 2
@@ -189,26 +196,40 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 		return -- not in the arena (mid-teleport); do nothing this tick
 	end
 
-	local is = PlayerService.infectionStrength(player)
-	local events = Fight.step(a.state, t, dt, px, pz, xs, zs, is, rules)
+	local damage = PlayerService.infectionStrength(player) * GameConfig.fight.auraDamageMultiplier
+	local events = Fight.step(a.state, t, dt, px, pz, xs, zs, damage, rules)
 	local fightEvent = Net.server("FightEvent")
 	for _, e in events do
 		if e.kind == "infected" then
-			reward(player, a, e.unit)
+			rewardXp(player, a, e.unit)
 			fightEvent:FireClient(player, "infected", e.unit)
 		elseif e.kind == "hit" then
 			fightEvent:FireClient(player, "hit", e.unit)
 		elseif e.kind == "disinfected" then
-			fightEvent:FireClient(player, "disinfected")
+			fightEvent:FireClient(player, "disinfected", a.stake)
+			if a.stake > 0 then
+				ZoneService.leave(player, true)
+				PlayerService.notify(
+					player,
+					`Disinfected. Lost {WorldService.short(a.stake)} unbanked coins.`
+				)
+				return
+			end
 			WorldService.teleport(player, WorldService.arenaEntrance(a.zone))
 		elseif e.kind == "cleared" then
 			local d = DataService.get(player)
-			if d and a.zone > d.zonesCleared then
+			if not d then
+				ZoneService.leave(player, true)
+				return
+			end
+			local boost = Economy.boostMultiplier(d.purchases.coinBoostSteps)
+			local vip = if d.purchases.vip then Monetization.vip.coinMultiplier else 1
+			a.payout = Economy.zonePayout(Balance.zones[a.zone].coinsPerClear, boost, vip)
+			if a.zone > d.zonesCleared then
 				d.zonesCleared = a.zone
 				DataService.changed(player)
 			end
-			fightEvent:FireClient(player, "cleared", a.zone)
-			a.pausedUntil = t + CLEAR_PAUSE
+			fightEvent:FireClient(player, "cleared", a.payout)
 		end
 	end
 
@@ -223,46 +244,52 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 end
 
 function ZoneService.start()
-	local offers: { [Player]: { zone: number, trigger: BasePart, character: Model } } = {}
 	WorldService.onPortal(function(player, zone, trigger, inArena)
-		local data = DataService.get(player)
 		local character = player.Character
-		if not data or not character then
+		if not DataService.get(player) or not character then
 			return
 		end
-		if not Economy.zoneUnlocked(zone, data.zonesCleared) then
-			PlayerService.notify(player, `Clear {Balance.zones[zone - 1].name} first.`)
+		local source = fights[player]
+		if inArena then
+			if not source or source.zone + 1 ~= zone then
+				return
+			end
+			if source.payout == nil then
+				PlayerService.notify(player, "Infect every enemy to open the next zone.")
+				return
+			end
+		elseif source then
 			return
 		end
-		offers[player] = { zone = zone, trigger = trigger, character = character }
-		Net.server("PortalOffer"):FireClient(player, zone, inArena)
+		offers[player] = { zone = zone, trigger = trigger, character = character, source = source }
+		Net.server("PortalOffer"):FireClient(player, zone, if source then source.payout else 0)
 	end)
 	Net.onServer("EnterZone", 0.5, function(player, zone)
 		local offer = offers[player]
-		if not offer or zone ~= offer.zone then
+		if not offer or zone ~= offer.zone or fights[player] ~= offer.source then
 			return
 		end
 		offers[player] = nil
 		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if character ~= offer.character or not root or not root:IsA("BasePart") then
+		local root = character and character.PrimaryPart
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if
+			character ~= offer.character
+			or not root
+			or not humanoid
+			or humanoid.Health <= 0
+			or not DataService.get(player)
+		then
 			return
 		end
 		if (root.Position - offer.trigger.Position).Magnitude > GameConfig.interactDistance then
-			PlayerService.notify(player, "Walk back to the portal to enter.")
+			PlayerService.notify(player, "Walk back to the gate to enter.")
 			return
 		end
-		ZoneService.enter(player, offer.zone)
+		enter(player, offer.zone, if offer.source then offer.source.payout or 0 else 0)
 	end)
-	Players.PlayerRemoving:Connect(function(player)
-		offers[player] = nil
-	end)
-	WorldService.onExit(function(player)
-		ZoneService.leave(player, true)
-	end)
-	Net.onServer("LeaveZone", 0.5, function(player)
-		ZoneService.leave(player, true)
-	end)
+	WorldService.onExit(exitRun)
+	Net.onServer("LeaveZone", 0.5, exitRun)
 
 	local function watch(player: Player)
 		player.CharacterAdded:Connect(function(character)
@@ -282,6 +309,7 @@ function ZoneService.start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		fights[p] = nil
+		offers[p] = nil
 	end)
 
 	local step = 1 / GameConfig.fight.tickRate

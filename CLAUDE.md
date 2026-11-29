@@ -30,13 +30,13 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 ## Core fight rules (the only skill is weaving)
 
 - Each zone is a small arena with **7 units: 4 small, 2 medium, 1 boss**. Units are moving disinfectants that follow a per-zone attack pattern.
-- The player has a fixed-size **aura**. While a unit is inside the aura, the server drains that unit's health bar at **Infection Strength (IS) per second**. An empty bar means the unit is infected.
+- The player has a fixed-size **aura**. While a unit is inside the aura, the server drains that unit's health bar at **4 × Infection Strength (IS) per second**. An empty bar means the unit is infected.
 - **Touching a unit is collision damage** to the player's **health bar**. Damage is a % of the bar, set per unit. Short invulnerability window after each touch.
 - Everyone has the **same health bar**, the **same movement speed**, and the **same aura size**. None of these are upgradable.
 - **No regeneration during a zone.** Health refills only when the zone is cleared or the player respawns after being disinfected. Units never heal during an attempt.
-- When health empties the player is **disinfected** and respawns at the zone entrance with a full bar. Fully infected units stay infected, partial progress resets.
-- Infecting the boss clears the zone and opens the portal to the next one. **Any mold can enter any zone** once the previous zone is cleared.
-- Each portal shows **Recommended IS** (zone total health divided by the target clear time). Training is recommended, never required.
+- When health empties the player is **disinfected**. In Zone 1 they retry from the entrance with infected units still gone and the other units reset. After continuing from a clear, disinfection ends the run and forfeits unbanked coins.
+- Infecting every unit clears the zone. Each run starts in Zone 1. The far side of each arena has a gold cash-out pad and, except in Zone 20, the next gate.
+- Each portal shows **Recommended IS** from the balance sheet. Training is recommended, never required.
 - Boss collision damage is a bigger share of the bar than normal units.
 - **Decided:** players in the same zone can **see each other**, but every player has **their own NPC units**. Units, their health bars and their attack patterns are per player (spawned and simulated per player on the server, shown only to that player). Other players are visible but never interact with your units or damage you.
 
@@ -46,7 +46,7 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 IS = Trained x MoldMultiplier x (1 + SporePower) x (1 + 0.01 x Level) x (1 + 0.02 x Rebirths) x VIP
 ```
 
-- `Trained` grows by repeating actions on training objects. Gain per rep = tier multiplier x training boost. Total IS is shown to the player.
+- `Trained` grows while standing on an unlocked pad. Each second grants four training reps. Click or tap to add one rep at a time, up to two per second. A rep scales with pad tier and training boost. Total IS is shown to the player.
 - `MoldMultiplier` is the multiplier of the mold the player wears. Mold multipliers are visible in the shop and inventory.
 - `SporePower` is the sum of equipped spores' power, including Gold (x2) and Rainbow (x4) versions.
 - `Level` comes from XP earned by infecting units. +1% IS per level, max Level 100.
@@ -72,7 +72,7 @@ IS = Trained x MoldMultiplier x (1 + SporePower) x (1 + 0.01 x Level) x (1 + 0.0
 
 ## Coins, molds, eggs, spores
 
-- **Coins** come from infecting units and are spent **only on molds and spore eggs**.
+- **Coins** are banked by stepping on the gold cash-out pad after clearing a zone. Continuing puts the current payout at risk and a deeper clear replaces that offer with the deeper zone payout. Cashing out returns the player to the hub. Coins are spent **only on molds and spore eggs**.
 - **Molds:** 20, laid out in the hub in order with price and multiplier visible. Nothing is locked, so any mold can be bought if affordable. The player wears one at a time and can switch freely among owned molds. Mold 1 (Bread) is free. VIP gives a small discount (placeholder 10%). Exact numbers are in the `Molds` tab.
 - **Eggs:** 3, all in the hub, none locked. They hatch **spores** (not molds). Spore rarities: Common, Uncommon, Rare, Epic, Legendary, Mythic, Secret.
 
@@ -137,7 +137,7 @@ Use safe persistence: retry with backoff, session locking, autosave, save on lea
 - `coins`, `trainedIS`, `xp`, `level`, `rebirths`
 - `ownedMolds` (set), `equippedMold`
 - `spores` (counts by spore ID and variant: normal, gold, rainbow), `equippedSpores` (up to the slot cap)
-- `zonesCleared` (highest cleared zone)
+- `zonesCleared` (highest cleared zone across all runs)
 - purchases: VIP, boost steps owned, hatch passes, slot count
 - `schemaVersion`
 

@@ -88,13 +88,27 @@ return {
 		assert(s.units[3].health == s.units[3].maxHealth)
 	end,
 
-	["infecting the boss clears the zone and refills health"] = function()
+	["boss alone cannot clear; the final enemy refills health and clears once"] = function()
 		local s = Fight.new(zone, counts, radii, 100)
 		s.health = 40
-		local xs, zs = layout({ [7] = 3 })
-		local ev = Fight.step(s, 0, 1, 0, 0, xs, zs, 1e9, rules)
-		assert(s.cleared and ev[#ev].kind == "cleared")
-		assert(s.health == 100)
+		local xs, zs = layout({ [7] = 8 })
+		local first = Fight.step(s, 0, 1, 0, 0, xs, zs, 1e9, rules)
+		assert(s.units[7].infected and not s.cleared and #first == 1)
+		assert(s.health == 40)
+		xs, zs = layout({ 8, 8, 8, 8, 8, 8 })
+		local last = Fight.step(s, 1, 1, 0, 0, xs, zs, 1e9, rules)
+		assert(s.cleared and last[#last].kind == "cleared" and s.health == 100)
+		assert(#Fight.step(s, 2, 1, 0, 0, xs, zs, 1e9, rules) == 0)
+	end,
+
+	["40 IS takes five seconds of aura contact to infect the first boss"] = function()
+		local s = Fight.new(zone, counts, radii, 100)
+		local xs, zs = layout({ [7] = 9 })
+		local damage = 40 * GameConfig.fight.auraDamageMultiplier
+		Fight.step(s, 0, 4, 0, 0, xs, zs, damage, rules)
+		assert(s.units[7].health == 160)
+		Fight.step(s, 4, 1, 0, 0, xs, zs, damage, rules)
+		assert(s.units[7].infected)
 	end,
 
 	["no regeneration: standing still for a minute heals nothing"] = function()

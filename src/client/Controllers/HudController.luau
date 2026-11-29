@@ -2,6 +2,8 @@
 -- HudController: IS, coins, XP/level, boosts, VIP badge, notifications and
 -- the buttons that open the other screens. Display only.
 
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -41,6 +43,60 @@ function HudController.start()
 	local root = Ui.root()
 	local color = Ui.colors
 	local at, size = UDim2.new, UDim2.fromOffset
+
+	local player = Players.LocalPlayer
+	local fighting = false
+	local guide = Ui.text(root, "HubGuide", "", at(0.5, -245, 0, 80), size(490, 32), 20)
+	local function renderGuide()
+		local status = player:GetAttribute("TrainingStatus")
+		local rate = player:GetAttribute("TrainingRate")
+		guide.Visible = not fighting
+		if typeof(rate) == "number" then
+			local input = if UserInputService.TouchEnabled then "Tap" else "Click"
+			guide.Text = `Training +{Ui.short(rate)}/sec  ·  {input} for a bonus`
+			guide.TextColor3 = color.green
+		else
+			guide.Text = if typeof(status) == "string"
+				then status
+				else "Train on a pad to the left  ·  Zone 1 straight ahead"
+			guide.TextColor3 = if status then color.yellow else color.text
+		end
+	end
+	player:GetAttributeChangedSignal("TrainingRate"):Connect(renderGuide)
+	player:GetAttributeChangedSignal("TrainingStatus"):Connect(renderGuide)
+	local started = Net.client("FightStart")
+	if started then
+		started.OnClientEvent:Connect(function()
+			fighting = true
+			renderGuide()
+		end)
+	end
+	local ended = Net.client("FightEnd")
+	if ended then
+		ended.OnClientEvent:Connect(function()
+			fighting = false
+			renderGuide()
+		end)
+	end
+	local function bonus(processed: boolean)
+		if not processed and not fighting and player:GetAttribute("TrainingRate") then
+			for _, screen in screens do
+				if screen.panel.Visible then
+					return
+				end
+			end
+			Net.send("TrainingTap")
+		end
+	end
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			bonus(processed)
+		end
+	end)
+	UserInputService.TouchTap:Connect(function(_, processed)
+		bonus(processed)
+	end)
+	renderGuide()
 
 	local xpPanel = Ui.panel("ui_xp_level", at(0.5, -135, 0, 8), size(270, 38))
 	local xpFill = Ui.bar(xpPanel, "Bar", size(52, 6), at(1, -60, 0, 24), color.blue)

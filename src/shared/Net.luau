@@ -25,12 +25,13 @@ export type EventName =
 	| "UnequipSpore" -- (sporeId: string, variant: string)
 	| "FuseSpore" -- (sporeId: string, variant: string)
 	| "Rebirth" -- ()
+	| "TrainingTap" -- () bonus rep on the current pad
 	| "EnterZone" -- (zone: number)
 	| "LeaveZone" -- ()
 	| "BuyProduct" -- (kind: string) "vip" | "hatch3x" | "autoHatch" | "slotFill" | "trainingBoost" | "coinBoost"
 	-- server -> client
 	| "State" -- (snapshot) everything the HUD shows
-	| "PortalOffer" -- (zone: number, inArena: boolean)
+	| "PortalOffer" -- (zone: number, atRisk: number)
 	| "FightStart" -- (info) zone, server start time, units
 	| "FightUpdate" -- (health, unitHealth[]) owner only
 	| "FightEvent" -- (kind, data) infected / hit / disinfected / cleared
@@ -49,6 +50,7 @@ local ALL: { EventName } = {
 	"UnequipSpore",
 	"FuseSpore",
 	"Rebirth",
+	"TrainingTap",
 	"EnterZone",
 	"LeaveZone",
 	"BuyProduct",

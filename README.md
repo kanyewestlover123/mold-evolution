@@ -19,7 +19,7 @@ rojo build -o MoldEvolution.rbxl     # first time: open this file in Studio
 rojo serve                           # then connect the Rojo plugin
 ```
 
-Output should show `[Mold Evolution] Server started - BUILD m1`. If it does not, Rojo is not syncing.
+Output should show `[Mold Evolution] Server started - BUILD m2`. If it does not, Rojo is not syncing.
 
 ## Friend: drop in art
 

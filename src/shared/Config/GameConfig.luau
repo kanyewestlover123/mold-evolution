@@ -12,7 +12,8 @@ local GameConfig = {}
 GameConfig.player = {
 	maxHealth = 100, -- the bar; unit hits are a share of this
 	walkSpeed = 20,
-	auraRadius = 10, -- studs, measured flat (XZ) from the character root
+	cameraMaxZoom = 48, -- keep perimeter scenery behind the camera
+	auraRadius = 16, -- studs, measured flat (XZ) from the character root
 	bodyRadius = 1.5, -- studs, for collision with units
 	invulnerableSeconds = 1.0, -- after each collision hit
 	spawnProtectSeconds = 2.0, -- after entering a zone and after being disinfected
@@ -27,32 +28,32 @@ GameConfig.units = {
 	speed = { small = 0.18, medium = 0.13, boss = 0.09 },
 }
 
--- World layout. The hub is at the origin; zones are laid out along +X.
+-- World layout. The hub is at the origin; zones are laid out along -Z.
 GameConfig.world = {
 	hubSize = 220, -- studs, square
 	arenaSize = 90, -- studs, square, every zone
-	zoneSpacing = 160, -- studs between zone centres
+	zoneSpacing = 256, -- studs between zone centres
 	-- Units stay this far inside the arena edge, so the entrance strip is safe:
 	-- no unit can come within aura range of a player standing at the entrance
 	-- (checked by tests/Balance.spec). Raise it if auraRadius grows.
-	unitMargin = 13,
+	unitMargin = 20,
 	entranceInset = 3, -- studs from the edge where players arrive
-	zoneOriginX = 300, -- X of zone 1 centre
+	zoneOriginZ = -345, -- Z of zone 1 centre
 	groundY = 0,
 }
 
 -- Fight loop
 GameConfig.fight = {
 	tickRate = 20, -- server simulation steps per second
+	auraDamageMultiplier = 4, -- damage per second per point of IS
 	clientStateRate = 10, -- unit health updates sent to the owner per second
 }
 
--- Training input: the server accepts at most this many reps per second.
--- The sheet's Params "Reps per second (assumed)" is the expected rate; this is
--- the anti-cheat ceiling, a little above it to absorb network jitter.
+-- Standing on a pad earns a bundle every second. Taps add a smaller bonus.
 GameConfig.training = {
-	maxRepsPerSecond = 4,
-	maxDistance = 14, -- studs from the training object
+	passiveRepsPerSecond = 4,
+	maxBonusTapsPerSecond = 2,
+	padSize = 12,
 }
 
 -- Interaction distance for hub stands (mold shop, eggs, fuse, rebirth)

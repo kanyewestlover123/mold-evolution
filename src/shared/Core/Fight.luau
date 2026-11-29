@@ -3,13 +3,13 @@
 --
 -- Rules (CLAUDE.md, Core fight rules):
 -- * 7 units: 4 small, 2 medium, 1 boss (counts come from the sheet).
--- * A unit inside the aura loses IS health per second. Empty = infected.
+-- * A unit inside the aura loses aura damage per second. Empty = infected.
 -- * Touching a non-infected unit costs a share of the player's bar, then a
 --   short invulnerability window. Boss share is bigger.
 -- * No regeneration during an attempt; units never heal.
 -- * Health at 0 = disinfected: full bar again, infected units STAY infected,
 --   partially drained units go back to full.
--- * Infecting the boss clears the zone.
+-- * Infecting every unit clears the zone.
 --
 -- Positions are flat studs relative to the arena centre (x, z). The caller
 -- gets unit positions from Core/Patterns and the player position from the
@@ -122,7 +122,7 @@ end
 
 --- Advance the attempt by dt seconds at time `now`.
 --- xs/zs: unit positions (same order as state.units). px/pz: the player.
---- `is`: the player's Infection Strength (drain per second per unit).
+--- damagePerSecond: aura drain per unit.
 function Fight.step(
 	state: State,
 	now: number,
@@ -131,7 +131,7 @@ function Fight.step(
 	pz: number,
 	xs: { number },
 	zs: { number },
-	is: number,
+	damagePerSecond: number,
 	rules: Rules
 ): { Event }
 	local events: { Event } = {}
@@ -143,17 +143,26 @@ function Fight.step(
 	local aura2 = rules.auraRadius * rules.auraRadius
 	for i, u in state.units do
 		if not u.infected and dist2(px, pz, xs[i], zs[i]) <= aura2 then
-			u.health = math.max(0, u.health - is * dt)
+			u.health = math.max(0, u.health - damagePerSecond * dt)
 			if u.health <= 0 then
 				u.infected = true
 				table.insert(events, { kind = "infected", unit = i })
-				if u.kind == "boss" then
-					state.cleared = true
-					state.health = state.maxHealth
-					table.insert(events, { kind = "cleared" })
-					return events
-				end
 			end
+		end
+	end
+	if #events > 0 then
+		local remaining = false
+		for _, u in state.units do
+			if not u.infected then
+				remaining = true
+				break
+			end
+		end
+		if not remaining then
+			state.cleared = true
+			state.health = state.maxHealth
+			table.insert(events, { kind = "cleared" })
+			return events
 		end
 	end
 

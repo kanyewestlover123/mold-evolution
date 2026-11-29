@@ -1,6 +1,12 @@
 --!strict
 -- +1 Mold Evolution - client entry point. Boot only; logic lives in Controllers.
 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.GameConfig)
+
+Players.LocalPlayer.CameraMaxZoomDistance = GameConfig.player.cameraMaxZoom
+
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local ClientState = require(script:WaitForChild("ClientState"))
@@ -42,4 +48,4 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	HudController.open(ui)
 end)
 
-print("[Mold Evolution] Client started - BUILD m1")
+print("[Mold Evolution] Client started - BUILD m2")
