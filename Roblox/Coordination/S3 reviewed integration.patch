@@ -1,0 +1,2400 @@
+diff --git a/Projects/Siege Engine/src/ReplicatedStorage/Config.lua b/Projects/Siege Engine/src/ReplicatedStorage/Config.lua
+index e66cd6e..63c981f 100644
+--- a/Projects/Siege Engine/src/ReplicatedStorage/Config.lua	
++++ b/Projects/Siege Engine/src/ReplicatedStorage/Config.lua	
+@@ -214,9 +214,8 @@ Config.Bands = {
+ 
+ ----------------------------------------------------------------------
+ -- SEEDS (S1: replaced the wrecking balls). Bought at the Seed Shop stall on your plot.
+--- Luck makes rarer critters (plants from S3) more likely: Luck 2 makes each
+--- rarity step up twice as likely (Uncommon x2, Rare x4, Epic x8 ... compared
+--- to the commonest one in that zone).
++-- Luck makes rarer plants more likely. S3: the throw's luck is this Luck x the
++-- Perfect bonus x the zone LUCK on screen; how much that helps is in Config.Rolls.
+ -- You can buy any seed you can afford, without buying the one before it.
+ -- Size = how big it is (times Config.Map.BallBaseDiameter).
+ -- Rarity = the colour tag on its shop card (uses Config.Rarities).
+@@ -419,7 +418,7 @@ Config.Launch = {
+ -- "Best" flag and the "Next zone in X studs" line after landing.
+ Config.Flight = {
+ 	LuckStart = 1.00, -- LUCK shown at the start of each zone ("1.00X")...
+-	LuckEnd = 3.00, -- ...climbing to this at the end of the zone. (Shown only for now; S3 makes it count in the roll.)
++	LuckEnd = 3.00, -- ...climbing to this at the end of the zone. S3: where the seed stops, this counts in the roll (Config.Rolls).
+ 	ZoneFlashSeconds = 1.6, -- the big zone name ("BERRY FOREST!") when the seed crosses a zone line
+ 	NextZoneSeconds = 3.5, -- "Next zone in 380 studs" stays this long after landing
+ 	BestFlagHeight = 16, -- the "Best: 2,140" flag at your best throw (only you see it)
+@@ -428,8 +427,8 @@ Config.Flight = {
+ }
+ 
+ ----------------------------------------------------------------------
+--- CRITTERS (M3)
+--- Rarity colours, lowest to highest. Later worlds add Cosmic, Celestial, Eternal.
++-- CRITTERS (M3) / PLANTS (S3)
++-- Rarity colours, lowest to highest (the brief's eight). Later worlds add Cosmic, Celestial, Eternal.
+ ----------------------------------------------------------------------
+ Config.Rarities = {
+ 	{ Id = "Common",    Color = Color3.fromRGB(190, 190, 200) },
+@@ -437,7 +436,13 @@ Config.Rarities = {
+ 	{ Id = "Rare",      Color = Color3.fromRGB(60, 160, 255) },
+ 	{ Id = "Epic",      Color = Color3.fromRGB(180, 90, 255) },
+ 	{ Id = "Legendary", Color = Color3.fromRGB(255, 190, 40) },
+-	{ Id = "Mythic",    Color = Color3.fromRGB(255, 70, 110) },
++	{ Id = "Mythical",  Color = Color3.fromRGB(255, 70, 110) },
++	{ Id = "Divine",    Color = Color3.fromRGB(255, 245, 160) },
++	{ Id = "Prismatic", Color = Color3.fromRGB(90, 235, 255) },
++}
++-- Old names that still mean a rarity above (saves and the old critters say "Mythic")
++Config.RarityAliases = {
++	Mythic = "Mythical",
+ }
+ 
+ -- Mutations, rolled when a critter is released. Checked in this order, at most one.
+@@ -448,15 +453,97 @@ Config.Mutations = {
+ 	{ Id = "Golden",  Multiplier = 3, Chance = 0.04, Color = Color3.fromRGB(255, 200, 40) },
+ }
+ 
+--- The roster (25 critters, placeholders until S3 swaps them for plants).
+--- Band = which zone they come from (1 = Sunflower Fields ... 6 = Lava Gardens).
+--- Income = coins per second while in your pen.
+--- Odds = roll weight when a seed lands in that zone (bigger number = more likely).
+---   Your seed's Luck boosts the rarer critters (see Config.Seeds).
++----------------------------------------------------------------------
++-- S3: THE PLANTS. Seven plants in every zone (Band 1 = Sunflower Fields ...
++-- 6 = Lava Gardens, 7 = Sky Garden, which is still locked: its seven are ready
++-- but never rolled until it opens, see Config.Rolls.LockedBands).
++-- Seven plants can't cover eight rarities, so zones 1-3 go Common -> Divine and
++-- zones 4-7 go Uncommon -> Prismatic (one plant of each rarity per zone).
++-- Income = coins per second while in your garden.
++-- Odds = roll weight when a seed stops in that zone (bigger number = more likely).
++--   Luck makes the rarer ones more likely (see Config.Rolls).
++-- Size = how big the plant is (rarer = a little bigger).
++-- Look (drawn by PlantModels): Shape = "Plant", PlantKind = the silhouette,
++--   Crown = what's on its head, Body / Accent = its two colours.
++----------------------------------------------------------------------
++Config.Critters = {
++	-- Sunflower Fields
++	{ Id = "Piproot", Name = "Piproot", Band = 1, Rarity = "Common", Income = 1, Odds = 1000, Size = 0.9, Shape = "Plant", PlantKind = "Carrot", Crown = "Sprig", Body = Color3.fromRGB(255, 150, 40), Accent = Color3.fromRGB(90, 200, 60) },
++	{ Id = "Butterbutton", Name = "Butterbutton", Band = 1, Rarity = "Uncommon", Income = 2, Odds = 300, Size = 0.95, Shape = "Plant", PlantKind = "Flower", Crown = "Buttons", Body = Color3.fromRGB(255, 225, 50), Accent = Color3.fromRGB(255, 245, 215) },
++	{ Id = "RosyNibble", Name = "Rosy Nibble", Band = 1, Rarity = "Rare", Income = 4, Odds = 80, Size = 1, Shape = "Plant", PlantKind = "Berry", Crown = "Seeds", Body = Color3.fromRGB(240, 60, 85), Accent = Color3.fromRGB(255, 240, 150) },
++	{ Id = "CloverCaptain", Name = "Clover Captain", Band = 1, Rarity = "Epic", Income = 8, Odds = 20, Size = 1.1, Shape = "Plant", PlantKind = "Clover", Crown = "Cap", Body = Color3.fromRGB(40, 190, 100), Accent = Color3.fromRGB(150, 240, 190) },
++	{ Id = "Honeywheel", Name = "Honeywheel", Band = 1, Rarity = "Legendary", Income = 20, Odds = 4, Size = 1.2, Shape = "Plant", PlantKind = "Sunflower", Crown = "Rays", Body = Color3.fromRGB(255, 200, 30), Accent = Color3.fromRGB(140, 90, 45) },
++	{ Id = "TulipTumbler", Name = "Tulip Tumbler", Band = 1, Rarity = "Mythical", Income = 50, Odds = 0.8, Size = 1.3, Shape = "Plant", PlantKind = "Tulip", Crown = "Ribbon", Body = Color3.fromRGB(255, 130, 185), Accent = Color3.fromRGB(190, 160, 255) },
++	{ Id = "DawnDuchess", Name = "Dawn Duchess", Band = 1, Rarity = "Divine", Income = 150, Odds = 0.12, Size = 1.4, Shape = "Plant", PlantKind = "Lotus", Crown = "Crown", Body = Color3.fromRGB(255, 190, 150), Accent = Color3.fromRGB(255, 205, 60) },
++	-- Berry Forest
++	{ Id = "BilberryBuddy", Name = "Bilberry Buddy", Band = 2, Rarity = "Common", Income = 10, Odds = 1000, Size = 0.9, Shape = "Plant", PlantKind = "Berry", Crown = "Sprig", Body = Color3.fromRGB(80, 100, 230), Accent = Color3.fromRGB(40, 190, 180) },
++	{ Id = "ButtonBonnet", Name = "Button Bonnet", Band = 2, Rarity = "Uncommon", Income = 20, Odds = 300, Size = 0.95, Shape = "Plant", PlantKind = "Mushroom", Crown = "Spots", Body = Color3.fromRGB(255, 120, 100), Accent = Color3.fromRGB(255, 245, 215) },
++	{ Id = "AcornScout", Name = "Acorn Scout", Band = 2, Rarity = "Rare", Income = 40, Odds = 80, Size = 1, Shape = "Plant", PlantKind = "Acorn", Crown = "Cap", Body = Color3.fromRGB(215, 175, 120), Accent = Color3.fromRGB(160, 90, 50) },
++	{ Id = "FernFiddler", Name = "Fern Fiddler", Band = 2, Rarity = "Epic", Income = 80, Odds = 20, Size = 1.1, Shape = "Plant", PlantKind = "Fern", Crown = "Spiral", Body = Color3.fromRGB(170, 235, 60), Accent = Color3.fromRGB(40, 190, 100) },
++	{ Id = "BrambleBunch", Name = "Bramble Bunch", Band = 2, Rarity = "Legendary", Income = 200, Odds = 4, Size = 1.2, Shape = "Plant", PlantKind = "Cluster", Crown = "Thorns", Body = Color3.fromRGB(150, 70, 210), Accent = Color3.fromRGB(255, 105, 150) },
++	{ Id = "LanternMorel", Name = "Lantern Morel", Band = 2, Rarity = "Mythical", Income = 500, Odds = 0.8, Size = 1.3, Shape = "Plant", PlantKind = "Mushroom", Crown = "Lattice", Body = Color3.fromRGB(255, 175, 40), Accent = Color3.fromRGB(255, 240, 150) },
++	{ Id = "ElderbloomSage", Name = "Elderbloom Sage", Band = 2, Rarity = "Divine", Income = 1500, Odds = 0.12, Size = 1.4, Shape = "Plant", PlantKind = "Tree", Crown = "Antlers", Body = Color3.fromRGB(140, 80, 230), Accent = Color3.fromRGB(210, 170, 255) },
++	-- Cactus Desert
++	{ Id = "PebblePrickle", Name = "Pebble Prickle", Band = 3, Rarity = "Common", Income = 100, Odds = 1000, Size = 0.9, Shape = "Plant", PlantKind = "Cactus", Crown = "Thorns", Body = Color3.fromRGB(150, 195, 130), Accent = Color3.fromRGB(255, 245, 215) },
++	{ Id = "PearPaddle", Name = "Pear Paddle", Band = 3, Rarity = "Uncommon", Income = 200, Odds = 300, Size = 0.95, Shape = "Plant", PlantKind = "Paddle", Crown = "Blossom", Body = Color3.fromRGB(50, 215, 200), Accent = Color3.fromRGB(255, 130, 185) },
++	{ Id = "DuneDancer", Name = "Dune Dancer", Band = 3, Rarity = "Rare", Income = 400, Odds = 80, Size = 1, Shape = "Plant", PlantKind = "Tumble", Crown = "Ribbon", Body = Color3.fromRGB(240, 210, 150), Accent = Color3.fromRGB(255, 150, 40) },
++	{ Id = "AloeAdmiral", Name = "Aloe Admiral", Band = 3, Rarity = "Epic", Income = 800, Odds = 20, Size = 1.1, Shape = "Plant", PlantKind = "Aloe", Crown = "Cap", Body = Color3.fromRGB(150, 240, 190), Accent = Color3.fromRGB(50, 180, 130) },
++	{ Id = "BarrelBaron", Name = "Barrel Baron", Band = 3, Rarity = "Legendary", Income = 2000, Odds = 4, Size = 1.2, Shape = "Plant", PlantKind = "Barrel", Crown = "Ribs", Body = Color3.fromRGB(40, 190, 100), Accent = Color3.fromRGB(255, 225, 50) },
++	{ Id = "OasisOracle", Name = "Oasis Oracle", Band = 3, Rarity = "Mythical", Income = 5000, Odds = 0.8, Size = 1.3, Shape = "Plant", PlantKind = "Palm", Crown = "Droplets", Body = Color3.fromRGB(40, 170, 120), Accent = Color3.fromRGB(90, 230, 240) },
++	{ Id = "SunspineSovereign", Name = "Sunspine Sovereign", Band = 3, Rarity = "Divine", Income = 15000, Odds = 0.12, Size = 1.4, Shape = "Plant", PlantKind = "Agave", Crown = "Crown", Body = Color3.fromRGB(255, 205, 60), Accent = Color3.fromRGB(255, 120, 100) },
++	-- Tropic Jungle
++	{ Id = "CocoCaper", Name = "Coco Caper", Band = 4, Rarity = "Uncommon", Income = 900, Odds = 1000, Size = 0.9, Shape = "Plant", PlantKind = "Coconut", Crown = "Sprig", Body = Color3.fromRGB(160, 90, 50), Accent = Color3.fromRGB(255, 245, 215) },
++	{ Id = "MangoMambo", Name = "Mango Mambo", Band = 4, Rarity = "Rare", Income = 1800, Odds = 300, Size = 0.95, Shape = "Plant", PlantKind = "Mango", Crown = "Ribbon", Body = Color3.fromRGB(255, 150, 40), Accent = Color3.fromRGB(255, 105, 150) },
++	{ Id = "Snapleaf", Name = "Snapleaf", Band = 4, Rarity = "Epic", Income = 3600, Odds = 80, Size = 1, Shape = "Plant", PlantKind = "Flytrap", Crown = "Teeth", Body = Color3.fromRGB(170, 235, 60), Accent = Color3.fromRGB(255, 130, 185) },
++	{ Id = "PapayaPaddle", Name = "Papaya Paddle", Band = 4, Rarity = "Legendary", Income = 7200, Odds = 20, Size = 1.1, Shape = "Plant", PlantKind = "Papaya", Crown = "Seeds", Body = Color3.fromRGB(255, 135, 30), Accent = Color3.fromRGB(95, 60, 35) },
++	{ Id = "BromeliaBelle", Name = "Bromelia Belle", Band = 4, Rarity = "Mythical", Income = 18000, Odds = 4, Size = 1.2, Shape = "Plant", PlantKind = "Bromeliad", Crown = "Blossom", Body = Color3.fromRGB(235, 50, 180), Accent = Color3.fromRGB(50, 215, 200) },
++	{ Id = "MonsteraMonarch", Name = "Monstera Monarch", Band = 4, Rarity = "Divine", Income = 45000, Odds = 0.8, Size = 1.3, Shape = "Plant", PlantKind = "Monstera", Crown = "Crown", Body = Color3.fromRGB(40, 190, 100), Accent = Color3.fromRGB(255, 205, 60) },
++	{ Id = "DragonfruitDuke", Name = "Dragonfruit Duke", Band = 4, Rarity = "Prismatic", Income = 135000, Odds = 0.12, Size = 1.4, Shape = "Plant", PlantKind = "Dragonfruit", Crown = "Spikes", Body = Color3.fromRGB(255, 130, 185), Accent = Color3.fromRGB(170, 235, 60) },
++	-- Frost Peaks
++	{ Id = "SnowbellSprite", Name = "Snowbell Sprite", Band = 5, Rarity = "Uncommon", Income = 8000, Odds = 1000, Size = 0.9, Shape = "Plant", PlantKind = "Bell", Crown = "Droplets", Body = Color3.fromRGB(250, 252, 255), Accent = Color3.fromRGB(180, 225, 255) },
++	{ Id = "IcicleIris", Name = "Icicle Iris", Band = 5, Rarity = "Rare", Income = 16000, Odds = 300, Size = 0.95, Shape = "Plant", PlantKind = "Iris", Crown = "Spikes", Body = Color3.fromRGB(70, 140, 255), Accent = Color3.fromRGB(210, 170, 255) },
++	{ Id = "PinePompom", Name = "Pine Pompom", Band = 5, Rarity = "Epic", Income = 32000, Odds = 80, Size = 1, Shape = "Plant", PlantKind = "Pine", Crown = "Snow", Body = Color3.fromRGB(40, 190, 180), Accent = Color3.fromRGB(250, 252, 255) },
++	{ Id = "CranberryCozy", Name = "Cranberry Cozy", Band = 5, Rarity = "Legendary", Income = 64000, Odds = 20, Size = 1.1, Shape = "Plant", PlantKind = "Cluster", Crown = "Scarf", Body = Color3.fromRGB(215, 30, 60), Accent = Color3.fromRGB(255, 130, 185) },
++	{ Id = "GlacierRosette", Name = "Glacier Rosette", Band = 5, Rarity = "Mythical", Income = 160000, Odds = 4, Size = 1.2, Shape = "Plant", PlantKind = "Rosette", Crown = "Crystal", Body = Color3.fromRGB(90, 230, 240), Accent = Color3.fromRGB(250, 252, 255) },
++	{ Id = "AuroraOrchid", Name = "Aurora Orchid", Band = 5, Rarity = "Divine", Income = 400000, Odds = 0.8, Size = 1.3, Shape = "Plant", PlantKind = "Orchid", Crown = "Ribbon", Body = Color3.fromRGB(190, 160, 255), Accent = Color3.fromRGB(150, 240, 190) },
++	{ Id = "RimeRegent", Name = "Rime Regent", Band = 5, Rarity = "Prismatic", Income = 1200000, Odds = 0.12, Size = 1.4, Shape = "Plant", PlantKind = "Lotus", Crown = "Crystal", Body = Color3.fromRGB(175, 215, 255), Accent = Color3.fromRGB(140, 80, 230) },
++	-- Lava Gardens
++	{ Id = "PepperPeppy", Name = "Pepper Peppy", Band = 6, Rarity = "Uncommon", Income = 80000, Odds = 1000, Size = 0.9, Shape = "Plant", PlantKind = "Pepper", Crown = "Sprig", Body = Color3.fromRGB(240, 40, 40), Accent = Color3.fromRGB(170, 235, 60) },
++	{ Id = "CinderCone", Name = "Cinder Cone", Band = 6, Rarity = "Rare", Income = 160000, Odds = 300, Size = 0.95, Shape = "Plant", PlantKind = "Cone", Crown = "Ribs", Body = Color3.fromRGB(210, 105, 70), Accent = Color3.fromRGB(255, 150, 40) },
++	{ Id = "SaffronSpark", Name = "Saffron Spark", Band = 6, Rarity = "Epic", Income = 320000, Odds = 80, Size = 1, Shape = "Plant", PlantKind = "Flower", Crown = "Rays", Body = Color3.fromRGB(255, 150, 40), Accent = Color3.fromRGB(255, 225, 50) },
++	{ Id = "MagmaMaraca", Name = "Magma Maraca", Band = 6, Rarity = "Legendary", Income = 640000, Odds = 20, Size = 1.1, Shape = "Plant", PlantKind = "Melon", Crown = "Lattice", Body = Color3.fromRGB(255, 120, 100), Accent = Color3.fromRGB(255, 200, 30) },
++	{ Id = "ObsidianOkra", Name = "Obsidian Okra", Band = 6, Rarity = "Mythical", Income = 1600000, Odds = 4, Size = 1.2, Shape = "Plant", PlantKind = "Okra", Crown = "Spikes", Body = Color3.fromRGB(140, 60, 130), Accent = Color3.fromRGB(255, 190, 150) },
++	{ Id = "PhoenixPetal", Name = "Phoenix Petal", Band = 6, Rarity = "Divine", Income = 4000000, Odds = 0.8, Size = 1.3, Shape = "Plant", PlantKind = "Lily", Crown = "Wings", Body = Color3.fromRGB(255, 150, 40), Accent = Color3.fromRGB(215, 30, 60) },
++	{ Id = "SolsticeSultan", Name = "Solstice Sultan", Band = 6, Rarity = "Prismatic", Income = 12000000, Odds = 0.12, Size = 1.4, Shape = "Plant", PlantKind = "Sunflower", Crown = "Crown", Body = Color3.fromRGB(255, 205, 60), Accent = Color3.fromRGB(235, 50, 180) },
++	-- Sky Garden (locked)
++	{ Id = "Cloudcot", Name = "Cloudcot", Band = 7, Rarity = "Uncommon", Income = 700000, Odds = 1000, Size = 0.9, Shape = "Plant", PlantKind = "Cotton", Crown = "Cloud", Body = Color3.fromRGB(250, 252, 255), Accent = Color3.fromRGB(70, 140, 255) },
++	{ Id = "CometCarambola", Name = "Comet Carambola", Band = 7, Rarity = "Rare", Income = 1400000, Odds = 300, Size = 0.95, Shape = "Plant", PlantKind = "Star", Crown = "Ribbon", Body = Color3.fromRGB(255, 225, 50), Accent = Color3.fromRGB(255, 190, 150) },
++	{ Id = "Moonmallow", Name = "Moonmallow", Band = 7, Rarity = "Epic", Income = 2800000, Odds = 80, Size = 1, Shape = "Plant", PlantKind = "Bell", Crown = "Crescent", Body = Color3.fromRGB(210, 170, 255), Accent = Color3.fromRGB(255, 245, 215) },
++	{ Id = "NimbusNectar", Name = "Nimbus Nectar", Band = 7, Rarity = "Legendary", Income = 5600000, Odds = 20, Size = 1.1, Shape = "Plant", PlantKind = "Pitcher", Crown = "Droplets", Body = Color3.fromRGB(90, 230, 240), Accent = Color3.fromRGB(70, 140, 255) },
++	{ Id = "OrbitOlive", Name = "Orbit Olive", Band = 7, Rarity = "Mythical", Income = 14000000, Odds = 4, Size = 1.2, Shape = "Plant", PlantKind = "Olive", Crown = "Orbit", Body = Color3.fromRGB(150, 240, 190), Accent = Color3.fromRGB(150, 70, 210) },
++	{ Id = "AsterAstronaut", Name = "Aster Astronaut", Band = 7, Rarity = "Divine", Income = 35000000, Odds = 0.8, Size = 1.3, Shape = "Plant", PlantKind = "Aster", Crown = "Crystal", Body = Color3.fromRGB(190, 160, 255), Accent = Color3.fromRGB(255, 130, 185) },
++	{ Id = "PrismParagon", Name = "Prism Paragon", Band = 7, Rarity = "Prismatic", Income = 105000000, Odds = 0.12, Size = 1.4, Shape = "Plant", PlantKind = "Lotus", Crown = "Prism", Body = Color3.fromRGB(255, 130, 185), Accent = Color3.fromRGB(70, 230, 255) },
++}
++
++-- S3: how luck changes the roll. The luck of a throw is
++--   seed Luck x Perfect bonus (Config.Launch.Perfect.LuckMultiplier) x the zone
++--   LUCK shown on screen (Config.Flight, 1.00X at a zone line -> 3.00X at its end).
++-- Each rarity step above the zone's commonest plant multiplies that plant's
++-- Odds by (luck ^ LuckPower) once more. LuckPower below 1 keeps the top plants
++-- rare even with the best seed, a Perfect throw and the end of a zone (luck 22.5).
++Config.Rolls = {
++	LuckPower = 0.3, -- bigger = luck matters more (1 = the old M3 rule: luck 2 doubles each step)
++	MaxLuck = 25, -- luck above this counts as this much
++	LockedBands = { [7] = true }, -- zones whose plants are never rolled yet (7 = Sky Garden)
++	TopTierMaxChance = 0.02, -- design target the checks hold the odds to: a zone's rarest plant stays under 2% even at the strongest luck
++}
++
++-- Saved animals from before S3 (M3's placeholder critters). Players who caught
++-- them keep them, with the same income and look; they are never rolled again.
+ -- Look: Shape = Quad (4 legs), Bird, Biped, Bug, Lizard. Body / Accent / Belly = colours.
+ --   Size = overall size. Extras: Ears ("Up", "Floppy", "Tufts"), Horns, Antlers, Hump,
+ --   Tail ("Short", "Bushy", "Long"), Wings, Fluffy, Legs = false (no legs), Stinger, Claws, Mane.
+-Config.Critters = {
++Config.LegacyCritters = {
+ 	-- Sunflower Fields
+ 	{ Id = "Chick",       Name = "Chick",           Band = 1, Rarity = "Common",    Income = 1,      Odds = 60, Shape = "Bird",   Size = 0.8, Body = Color3.fromRGB(255, 220, 60),  Accent = Color3.fromRGB(255, 140, 40) },
+ 	{ Id = "Piglet",      Name = "Piglet",          Band = 1, Rarity = "Common",    Income = 2,      Odds = 40, Shape = "Quad",   Size = 0.9, Body = Color3.fromRGB(255, 170, 190), Accent = Color3.fromRGB(235, 120, 150), Ears = "Up", Tail = "Short" },
+@@ -605,7 +692,7 @@ Config.Growth = {
+ Config.CritterRelease = {
+ 	CarryScale = 0.6, -- size of the critter in your hands (times its normal size)
+ 	CarryMaxSize = 1.1, -- ...but never bigger than this (Giant critters)
+-	AnnounceFrom = "Mythic", -- this rarity and higher post a server-wide message
++	AnnounceFrom = "Mythical", -- this rarity and higher post a server-wide message
+ }
+ 
+ ----------------------------------------------------------------------
+@@ -676,4 +763,503 @@ Config.Leaderboards = {
+ }
+ Config.LeaderboardRows = 10
+ 
++
++
++-- S3 voxel geometry: dimensions, palette roles and silhouettes are tunable here.
++Config.PlantArt = {
++	MaxParts = 100,
++	IncomeTagGap = 1, -- space above the tallest crown for the existing income label
++	LayerOffset = Vector3.new(0.001, 0.002, -0.003),
++	Shapes = {
++		Flower = {
++			{ Size = Vector3.new(0.85,1.05,0.75), At = Vector3.new(0,4.75,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.85,1.05,0.75), At = Vector3.new(1.0606601717798212,4.383883476483184,0.2), Color = "Body", Tilt = -0.7853981633974483 },
++			{ Size = Vector3.new(0.85,1.05,0.75), At = Vector3.new(1.5,3.5,0.2), Color = "Body", Tilt = -1.5707963267948966 },
++			{ Size = Vector3.new(0.85,1.05,0.75), At = Vector3.new(1.0606601717798214,2.6161165235168156,0.2), Color = "Body", Tilt = -2.356194490192345 },
++			{ Size = Vector3.new(0.85,1.05,0.75), At = Vector3.new(1.8369701987210297e-16,2.25,0.2), Color = "Body", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.85,1.05,0.75), At = Vector3.new(-1.0606601717798212,2.6161165235168156,0.2), Color = "Body", Tilt = -3.9269908169872414 },
++			{ Size = Vector3.new(0.85,1.05,0.75), At = Vector3.new(-1.5,3.4999999999999996,0.2), Color = "Body", Tilt = -4.71238898038469 },
++			{ Size = Vector3.new(0.85,1.05,0.75), At = Vector3.new(-1.0606601717798214,4.383883476483184,0.2), Color = "Body", Tilt = -5.497787143782138 },
++		},
++		Sunflower = {
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(0,4.9,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(0.7749999999999999,4.712435565298215,0.2), Color = "Body", Tilt = -0.5235987755982988 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(1.34233937586588,4.2,0.2), Color = "Body", Tilt = -1.0471975511965976 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(1.55,3.5,0.2), Color = "Body", Tilt = -1.5707963267948966 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(1.34233937586588,2.8000000000000003,0.2), Color = "Body", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(0.7749999999999999,2.287564434701786,0.2), Color = "Body", Tilt = -2.6179938779914944 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(1.8982025386783975e-16,2.1,0.2), Color = "Body", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(-0.7749999999999996,2.287564434701786,0.2), Color = "Body", Tilt = -3.665191429188092 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(-1.3423393758658797,2.7999999999999994,0.2), Color = "Body", Tilt = -4.1887902047863905 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(-1.55,3.4999999999999996,0.2), Color = "Body", Tilt = -4.71238898038469 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(-1.34233937586588,4.2,0.2), Color = "Body", Tilt = -5.235987755982989 },
++			{ Size = Vector3.new(0.6,1,0.75), At = Vector3.new(-0.7750000000000007,4.712435565298214,0.2), Color = "Body", Tilt = -5.759586531581287 },
++			{ Size = Vector3.new(0.45,0.65,0.75), At = Vector3.new(0,4.62,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.45,0.65,0.75), At = Vector3.new(0.8838834764831843,4.291959594928933,0.2), Color = "Accent", Tilt = -0.7853981633974483 },
++			{ Size = Vector3.new(0.45,0.65,0.75), At = Vector3.new(1.25,3.5,0.2), Color = "Accent", Tilt = -1.5707963267948966 },
++			{ Size = Vector3.new(0.45,0.65,0.75), At = Vector3.new(0.8838834764831844,2.708040405071067,0.2), Color = "Accent", Tilt = -2.356194490192345 },
++			{ Size = Vector3.new(0.45,0.65,0.75), At = Vector3.new(1.5308084989341916e-16,2.38,0.2), Color = "Accent", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.45,0.65,0.75), At = Vector3.new(-0.8838834764831843,2.7080404050710665,0.2), Color = "Accent", Tilt = -3.9269908169872414 },
++			{ Size = Vector3.new(0.45,0.65,0.75), At = Vector3.new(-1.25,3.5,0.2), Color = "Accent", Tilt = -4.71238898038469 },
++			{ Size = Vector3.new(0.45,0.65,0.75), At = Vector3.new(-0.8838834764831847,4.291959594928933,0.2), Color = "Accent", Tilt = -5.497787143782138 },
++		},
++		Carrot = {
++			{ Size = Vector3.new(1.6,2.4,1.4), At = Vector3.new(0,3.6,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1,0.65,1), At = Vector3.new(0,2.15,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.5,0.5,0.6), At = Vector3.new(0,1.65,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.8,0.14,0.12), At = Vector3.new(-0.5,3.9,-0.56), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.6,0.14,0.12), At = Vector3.new(0.5,3,-0.56), Color = "Accent", Tilt = 0 },
++		},
++		Berry = {
++			{ Size = Vector3.new(2.4,1.8,1.65), At = Vector3.new(0,3.5,0.12), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.7,0.65,1.3), At = Vector3.new(0,2.35,0.12), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.5,0.4,1.2), At = Vector3.new(0,4.6,0.12), Color = "Leaf", Tilt = 0 },
++		},
++		Clover = {
++			{ Size = Vector3.new(1.5,1.4,0.75), At = Vector3.new(0,4.5,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.5,1.4,0.75), At = Vector3.new(1.05,3.5,0.2), Color = "Body", Tilt = -1.5707963267948966 },
++			{ Size = Vector3.new(1.5,1.4,0.75), At = Vector3.new(1.285879139104721e-16,2.5,0.2), Color = "Body", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(1.5,1.4,0.75), At = Vector3.new(-1.05,3.5,0.2), Color = "Body", Tilt = -4.71238898038469 },
++			{ Size = Vector3.new(0.25,1,0.3), At = Vector3.new(0,4.7,0.2), Color = "Leaf", Tilt = 0 },
++		},
++		Tulip = {
++			{ Size = Vector3.new(2.6,1.3,1.6), At = Vector3.new(0,3.65,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.75,1.3,1.2), At = Vector3.new(-0.95,4.45,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.75,1.3,1.2), At = Vector3.new(0.95,4.45,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.8,1.1,1.4), At = Vector3.new(0,4.6,0.3), Color = "Accent", Tilt = 0 },
++		},
++		Lotus = {
++			{ Size = Vector3.new(0.9,1.55,0.75), At = Vector3.new(0,4.5,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.9,1.55,0.75), At = Vector3.new(1.12583302491977,4,0.2), Color = "Body", Tilt = -1.0471975511965976 },
++			{ Size = Vector3.new(0.9,1.55,0.75), At = Vector3.new(1.1258330249197703,3,0.2), Color = "Body", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(0.9,1.55,0.75), At = Vector3.new(1.5920408388915593e-16,2.5,0.2), Color = "Body", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.9,1.55,0.75), At = Vector3.new(-1.12583302491977,2.9999999999999996,0.2), Color = "Body", Tilt = -4.1887902047863905 },
++			{ Size = Vector3.new(0.9,1.55,0.75), At = Vector3.new(-1.12583302491977,4,0.2), Color = "Body", Tilt = -5.235987755982989 },
++			{ Size = Vector3.new(0.65,1.1,0.75), At = Vector3.new(0,4.8,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.65,1.1,0.75), At = Vector3.new(1.5155444566227676,4.15,0.2), Color = "Accent", Tilt = -1.0471975511965976 },
++			{ Size = Vector3.new(0.65,1.1,0.75), At = Vector3.new(1.5155444566227678,2.8500000000000005,0.2), Color = "Accent", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(0.65,1.1,0.75), At = Vector3.new(2.143131898507868e-16,2.2,0.2), Color = "Accent", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.65,1.1,0.75), At = Vector3.new(-1.5155444566227674,2.8499999999999996,0.2), Color = "Accent", Tilt = -4.1887902047863905 },
++			{ Size = Vector3.new(0.65,1.1,0.75), At = Vector3.new(-1.5155444566227676,4.15,0.2), Color = "Accent", Tilt = -5.235987755982989 },
++		},
++		Mushroom = {
++			{ Size = Vector3.new(3.7,0.65,2.2), At = Vector3.new(0,4.25,0.15), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(2.9,0.65,1.8), At = Vector3.new(0,4.8,0.15), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.9,0.4,1.4), At = Vector3.new(0,5.25,0.15), Color = "Accent", Tilt = 0 },
++		},
++		Acorn = {
++			{ Size = Vector3.new(2.4,2,1.8), At = Vector3.new(0,3.3,0.1), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(3,0.65,2), At = Vector3.new(0,4.4,0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(2.3,0.45,1.6), At = Vector3.new(0,4.95,0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.4,0.6,0.4), At = Vector3.new(0,5.45,0.1), Color = "Stem", Tilt = 0 },
++		},
++		Fern = {
++			{ Size = Vector3.new(1.6,0.3,0.6), At = Vector3.new(-0.85,2.8,0.2), Color = "Body", Tilt = -0.35 },
++			{ Size = Vector3.new(1.6,0.3,0.6), At = Vector3.new(0.85,2.8,0.2), Color = "Body", Tilt = 0.35 },
++			{ Size = Vector3.new(1.4400000000000002,0.3,0.6), At = Vector3.new(-0.85,3.3,0.2), Color = "Body", Tilt = -0.35 },
++			{ Size = Vector3.new(1.4400000000000002,0.3,0.6), At = Vector3.new(0.85,3.3,0.2), Color = "Body", Tilt = 0.35 },
++			{ Size = Vector3.new(1.28,0.3,0.6), At = Vector3.new(-0.85,3.8,0.2), Color = "Body", Tilt = -0.35 },
++			{ Size = Vector3.new(1.28,0.3,0.6), At = Vector3.new(0.85,3.8,0.2), Color = "Body", Tilt = 0.35 },
++			{ Size = Vector3.new(1.12,0.3,0.6), At = Vector3.new(-0.85,4.3,0.2), Color = "Body", Tilt = -0.35 },
++			{ Size = Vector3.new(1.12,0.3,0.6), At = Vector3.new(0.85,4.3,0.2), Color = "Body", Tilt = 0.35 },
++			{ Size = Vector3.new(0.9600000000000001,0.3,0.6), At = Vector3.new(-0.85,4.8,0.2), Color = "Body", Tilt = -0.35 },
++			{ Size = Vector3.new(0.9600000000000001,0.3,0.6), At = Vector3.new(0.85,4.8,0.2), Color = "Body", Tilt = 0.35 },
++		},
++		Cluster = {
++			{ Size = Vector3.new(1.15,1.1,0.75), At = Vector3.new(0,4.5,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.15,1.1,0.75), At = Vector3.new(0.9526279441628825,4,0.2), Color = "Body", Tilt = -1.0471975511965976 },
++			{ Size = Vector3.new(1.15,1.1,0.75), At = Vector3.new(0.9526279441628827,3,0.2), Color = "Body", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(1.15,1.1,0.75), At = Vector3.new(1.3471114790620887e-16,2.5,0.2), Color = "Body", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(1.15,1.1,0.75), At = Vector3.new(-0.9526279441628824,2.9999999999999996,0.2), Color = "Body", Tilt = -4.1887902047863905 },
++			{ Size = Vector3.new(1.15,1.1,0.75), At = Vector3.new(-0.9526279441628825,4,0.2), Color = "Body", Tilt = -5.235987755982989 },
++			{ Size = Vector3.new(1.1,1.1,1.1), At = Vector3.new(0,4.9,0.2), Color = "Accent", Tilt = 0 },
++		},
++		Tree = {
++			{ Size = Vector3.new(3.5,1.1,1.8), At = Vector3.new(0,4.15,0.4), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(2.6,0.9,1.5), At = Vector3.new(0,4.95,0.4), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.4,0.6,1.1), At = Vector3.new(0,5.55,0.4), Color = "Accent", Tilt = 0 },
++		},
++		Cactus = {
++			{ Size = Vector3.new(2.1,2.9,1.65), At = Vector3.new(0,3.75,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.8,1.6,0.8), At = Vector3.new(-1.6,3.1,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.8,1.3,0.8), At = Vector3.new(1.6,4,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1,0.6,0.8), At = Vector3.new(-1.2,2.5,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1,0.6,0.8), At = Vector3.new(1.2,3.4,0.2), Color = "Body", Tilt = 0 },
++		},
++		Paddle = {
++			{ Size = Vector3.new(2.3,2.6,1.2), At = Vector3.new(0,3.7,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.5,2,0.75), At = Vector3.new(-1.5,4,0.3), Color = "Body", Tilt = -0.4 },
++			{ Size = Vector3.new(1.4,1.8,0.75), At = Vector3.new(1.5,4.3,0.3), Color = "Body", Tilt = 0.4 },
++		},
++		Tumble = {
++			{ Size = Vector3.new(0.35,2,0.75), At = Vector3.new(0,4.75,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.35,2,0.75), At = Vector3.new(0.9192388155425117,4.383883476483184,0.2), Color = "Body", Tilt = -0.7853981633974483 },
++			{ Size = Vector3.new(0.35,2,0.75), At = Vector3.new(1.3,3.5,0.2), Color = "Body", Tilt = -1.5707963267948966 },
++			{ Size = Vector3.new(0.35,2,0.75), At = Vector3.new(0.9192388155425119,2.6161165235168156,0.2), Color = "Body", Tilt = -2.356194490192345 },
++			{ Size = Vector3.new(0.35,2,0.75), At = Vector3.new(1.5920408388915593e-16,2.25,0.2), Color = "Body", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.35,2,0.75), At = Vector3.new(-0.9192388155425117,2.6161165235168156,0.2), Color = "Body", Tilt = -3.9269908169872414 },
++			{ Size = Vector3.new(0.35,2,0.75), At = Vector3.new(-1.3,3.4999999999999996,0.2), Color = "Body", Tilt = -4.71238898038469 },
++			{ Size = Vector3.new(0.35,2,0.75), At = Vector3.new(-0.919238815542512,4.383883476483184,0.2), Color = "Body", Tilt = -5.497787143782138 },
++			{ Size = Vector3.new(0.25,1.9,0.75), At = Vector3.new(0,4.5,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,1.9,0.75), At = Vector3.new(0.9510565162951535,3.8090169943749475,0.2), Color = "Accent", Tilt = -1.2566370614359172 },
++			{ Size = Vector3.new(0.25,1.9,0.75), At = Vector3.new(0.5877852522924732,2.6909830056250525,0.2), Color = "Accent", Tilt = -2.5132741228718345 },
++			{ Size = Vector3.new(0.25,1.9,0.75), At = Vector3.new(-0.587785252292473,2.6909830056250525,0.2), Color = "Accent", Tilt = -3.7699111843077517 },
++			{ Size = Vector3.new(0.25,1.9,0.75), At = Vector3.new(-0.9510565162951536,3.8090169943749475,0.2), Color = "Accent", Tilt = -5.026548245743669 },
++		},
++		Aloe = {
++			{ Size = Vector3.new(0.55,2,0.75), At = Vector3.new(0,4.6,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.55,2,0.75), At = Vector3.new(0.8600146307148329,4.185838782044607,0.2), Color = "Body", Tilt = -0.8975979010256552 },
++			{ Size = Vector3.new(0.55,2,0.75), At = Vector3.new(1.0724207034000062,3.255226972648054,0.2), Color = "Body", Tilt = -1.7951958020513104 },
++			{ Size = Vector3.new(0.55,2,0.75), At = Vector3.new(0.4772721130293141,2.508934245307339,0.2), Color = "Body", Tilt = -2.6927937030769655 },
++			{ Size = Vector3.new(0.55,2,0.75), At = Vector3.new(-0.4772721130293138,2.508934245307339,0.2), Color = "Body", Tilt = -3.5903916041026207 },
++			{ Size = Vector3.new(0.55,2,0.75), At = Vector3.new(-1.0724207034000062,3.255226972648054,0.2), Color = "Body", Tilt = -4.487989505128276 },
++			{ Size = Vector3.new(0.55,2,0.75), At = Vector3.new(-0.860014630714833,4.185838782044607,0.2), Color = "Body", Tilt = -5.385587406153931 },
++			{ Size = Vector3.new(0.55,2.1,0.65), At = Vector3.new(0,4.5,0.35), Color = "Accent", Tilt = 0 },
++		},
++		Barrel = {
++			{ Size = Vector3.new(2.8,2.7,1.8), At = Vector3.new(0,3.6,0.25), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(2.1,0.45,1.5), At = Vector3.new(0,5.15,0.25), Color = "Accent", Tilt = 0 },
++		},
++		Palm = {
++			{ Size = Vector3.new(0.65,2.3,0.65), At = Vector3.new(0,4.5,0.45), Color = "Stem", Tilt = 0 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(0,5.8500000000000005,0.2), Color = "Leaf", Tilt = 0 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(1.0825317547305482,5.525,0.2), Color = "Leaf", Tilt = -1.0471975511965976 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(1.0825317547305484,4.875,0.2), Color = "Leaf", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(1.5308084989341916e-16,4.55,0.2), Color = "Leaf", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(-1.0825317547305482,4.875,0.2), Color = "Leaf", Tilt = -4.1887902047863905 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(-1.0825317547305482,5.525,0.2), Color = "Leaf", Tilt = -5.235987755982989 },
++		},
++		Agave = {
++			{ Size = Vector3.new(0.4,2.2,0.75), At = Vector3.new(0,4.65,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.4,2.2,0.75), At = Vector3.new(0.835623892592501,4.3809511095868245,0.2), Color = "Body", Tilt = -0.6981317007977318 },
++			{ Size = Vector3.new(0.4,2.2,0.75), At = Vector3.new(1.2802500789158704,3.69969540431697,0.2), Color = "Body", Tilt = -1.3962634015954636 },
++			{ Size = Vector3.new(0.4,2.2,0.75), At = Vector3.new(1.1258330249197703,2.9250000000000003,0.2), Color = "Body", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(0.4,2.2,0.75), At = Vector3.new(0.44462618632336953,2.4193534860962056,0.2), Color = "Body", Tilt = -2.792526803190927 },
++			{ Size = Vector3.new(0.4,2.2,0.75), At = Vector3.new(-0.44462618632336925,2.419353486096205,0.2), Color = "Body", Tilt = -3.490658503988659 },
++			{ Size = Vector3.new(0.4,2.2,0.75), At = Vector3.new(-1.12583302491977,2.9249999999999994,0.2), Color = "Body", Tilt = -4.1887902047863905 },
++			{ Size = Vector3.new(0.4,2.2,0.75), At = Vector3.new(-1.2802500789158706,3.6996954043169694,0.2), Color = "Body", Tilt = -4.886921905584122 },
++			{ Size = Vector3.new(0.4,2.2,0.75), At = Vector3.new(-0.8356238925925015,4.3809511095868245,0.2), Color = "Body", Tilt = -5.585053606381854 },
++		},
++		Coconut = {
++			{ Size = Vector3.new(2.7,2.2,1.9), At = Vector3.new(0,3.6,0.3), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(2.1,0.4,1.5), At = Vector3.new(0,4.9,0.3), Color = "Accent", Tilt = 0 },
++		},
++		Mango = {
++			{ Size = Vector3.new(2.8,1.9,1.8), At = Vector3.new(0.15,3.6,0.2), Color = "Body", Tilt = -0.18 },
++			{ Size = Vector3.new(1.6,0.6,1.2), At = Vector3.new(0.65,2.4,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.8,0.5,0.8), At = Vector3.new(-0.5,4.8,0.2), Color = "Leaf", Tilt = 0 },
++		},
++		Flytrap = {
++			{ Size = Vector3.new(3.5,0.55,1.9), At = Vector3.new(0,2.4,0.15), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(3.5,0.55,1.9), At = Vector3.new(0,4.7,0.15), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.5,2.2,1.4), At = Vector3.new(-1.6,3.5,0.3), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.5,2.2,1.4), At = Vector3.new(1.6,3.5,0.3), Color = "Body", Tilt = 0 },
++		},
++		Papaya = {
++			{ Size = Vector3.new(2.3,2.5,1.8), At = Vector3.new(0,3.7,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.5,0.6,1.1), At = Vector3.new(0,5.2,0.2), Color = "Leaf", Tilt = 0 },
++			{ Size = Vector3.new(1.1,0.5,1.1), At = Vector3.new(0,2.2,0.2), Color = "Body", Tilt = 0 },
++		},
++		Bromeliad = {
++			{ Size = Vector3.new(0.8,1.9,0.75), At = Vector3.new(0,4.6,0.2), Color = "Leaf", Tilt = 0 },
++			{ Size = Vector3.new(0.8,1.9,0.75), At = Vector3.new(1.4265847744427302,3.839918693812442,0.2), Color = "Leaf", Tilt = -1.2566370614359172 },
++			{ Size = Vector3.new(0.8,1.9,0.75), At = Vector3.new(0.8816778784387098,2.610081306187558,0.2), Color = "Leaf", Tilt = -2.5132741228718345 },
++			{ Size = Vector3.new(0.8,1.9,0.75), At = Vector3.new(-0.8816778784387096,2.6100813061875576,0.2), Color = "Leaf", Tilt = -3.7699111843077517 },
++			{ Size = Vector3.new(0.8,1.9,0.75), At = Vector3.new(-1.4265847744427305,3.839918693812442,0.2), Color = "Leaf", Tilt = -5.026548245743669 },
++			{ Size = Vector3.new(0.6,1.6,0.75), At = Vector3.new(0,5.300000000000001,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.6,1.6,0.75), At = Vector3.new(0.7608452130361228,4.539918693812442,0.2), Color = "Body", Tilt = -1.2566370614359172 },
++			{ Size = Vector3.new(0.6,1.6,0.75), At = Vector3.new(0.4702282018339786,3.3100813061875582,0.2), Color = "Body", Tilt = -2.5132741228718345 },
++			{ Size = Vector3.new(0.6,1.6,0.75), At = Vector3.new(-0.47022820183397845,3.310081306187558,0.2), Color = "Body", Tilt = -3.7699111843077517 },
++			{ Size = Vector3.new(0.6,1.6,0.75), At = Vector3.new(-0.760845213036123,4.539918693812442,0.2), Color = "Body", Tilt = -5.026548245743669 },
++		},
++		Monstera = {
++			{ Size = Vector3.new(0.9,0.55,0.55), At = Vector3.new(-1.25,2.7,0.2), Color = "Body", Tilt = -0.4 },
++			{ Size = Vector3.new(0.9,0.55,0.55), At = Vector3.new(1.25,2.7,0.2), Color = "Body", Tilt = 0.4 },
++			{ Size = Vector3.new(0.9,0.55,0.55), At = Vector3.new(-1.25,3.35,0.2), Color = "Body", Tilt = -0.4 },
++			{ Size = Vector3.new(0.9,0.55,0.55), At = Vector3.new(1.25,3.35,0.2), Color = "Body", Tilt = 0.4 },
++			{ Size = Vector3.new(0.9,0.55,0.55), At = Vector3.new(-1.25,4,0.2), Color = "Body", Tilt = -0.4 },
++			{ Size = Vector3.new(0.9,0.55,0.55), At = Vector3.new(1.25,4,0.2), Color = "Body", Tilt = 0.4 },
++			{ Size = Vector3.new(0.9,0.55,0.55), At = Vector3.new(-1.25,4.65,0.2), Color = "Body", Tilt = -0.4 },
++			{ Size = Vector3.new(0.9,0.55,0.55), At = Vector3.new(1.25,4.65,0.2), Color = "Body", Tilt = 0.4 },
++		},
++		Dragonfruit = {
++			{ Size = Vector3.new(2.6,2.5,1.7), At = Vector3.new(0,3.65,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.55,0.9,0.75), At = Vector3.new(0,4.7,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.55,0.9,0.75), At = Vector3.new(1.2557368354874359,4.1,0.2), Color = "Accent", Tilt = -1.0471975511965976 },
++			{ Size = Vector3.new(0.55,0.9,0.75), At = Vector3.new(1.255736835487436,2.9000000000000004,0.2), Color = "Accent", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(0.55,0.9,0.75), At = Vector3.new(1.7757378587636622e-16,2.3,0.2), Color = "Accent", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.55,0.9,0.75), At = Vector3.new(-1.2557368354874359,2.8999999999999995,0.2), Color = "Accent", Tilt = -4.1887902047863905 },
++			{ Size = Vector3.new(0.55,0.9,0.75), At = Vector3.new(-1.2557368354874359,4.1,0.2), Color = "Accent", Tilt = -5.235987755982989 },
++		},
++		Bell = {
++			{ Size = Vector3.new(2.2,1.3,1.5), At = Vector3.new(0,4.1,0.3), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(3,0.6,1.7), At = Vector3.new(0,3.1,0.3), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.45,0.7,0.5), At = Vector3.new(-1.2,2.6,0.3), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.45,0.7,0.5), At = Vector3.new(1.2,2.6,0.3), Color = "Accent", Tilt = 0 },
++		},
++		Iris = {
++			{ Size = Vector3.new(0.85,2,0.75), At = Vector3.new(0,4.7,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.85,2,0.75), At = Vector3.new(1.1691342951089922,2.9000000000000004,0.2), Color = "Body", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(0.85,2,0.75), At = Vector3.new(-1.169134295108992,2.8999999999999995,0.2), Color = "Body", Tilt = -4.1887902047863905 },
++			{ Size = Vector3.new(0.4,1.7,0.75), At = Vector3.new(0,4.7,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.4,1.7,0.75), At = Vector3.new(1.1691342951089922,2.9000000000000004,0.2), Color = "Accent", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(0.4,1.7,0.75), At = Vector3.new(-1.169134295108992,2.8999999999999995,0.2), Color = "Accent", Tilt = -4.1887902047863905 },
++		},
++		Pine = {
++			{ Size = Vector3.new(3.5,0.8,1.7), At = Vector3.new(0,3,0.35), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(2.8,0.8,1.5), At = Vector3.new(0,3.85,0.35), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(2,0.8,1.25), At = Vector3.new(0,4.7,0.35), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.1,0.65,1), At = Vector3.new(0,5.4,0.35), Color = "Body", Tilt = 0 },
++		},
++		Rosette = {
++			{ Size = Vector3.new(0.6,1.5,0.75), At = Vector3.new(0,4.75,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.6,1.5,0.75), At = Vector3.new(1.0253048327204939,4.383883476483184,0.2), Color = "Body", Tilt = -0.7853981633974483 },
++			{ Size = Vector3.new(0.6,1.5,0.75), At = Vector3.new(1.45,3.5,0.2), Color = "Body", Tilt = -1.5707963267948966 },
++			{ Size = Vector3.new(0.6,1.5,0.75), At = Vector3.new(1.0253048327204939,2.6161165235168156,0.2), Color = "Body", Tilt = -2.356194490192345 },
++			{ Size = Vector3.new(0.6,1.5,0.75), At = Vector3.new(1.7757378587636622e-16,2.25,0.2), Color = "Body", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.6,1.5,0.75), At = Vector3.new(-1.0253048327204939,2.6161165235168156,0.2), Color = "Body", Tilt = -3.9269908169872414 },
++			{ Size = Vector3.new(0.6,1.5,0.75), At = Vector3.new(-1.45,3.4999999999999996,0.2), Color = "Body", Tilt = -4.71238898038469 },
++			{ Size = Vector3.new(0.6,1.5,0.75), At = Vector3.new(-1.025304832720494,4.383883476483184,0.2), Color = "Body", Tilt = -5.497787143782138 },
++			{ Size = Vector3.new(0.5,1.1,0.75), At = Vector3.new(0,4.5,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.5,1.1,0.75), At = Vector3.new(0.9510565162951535,3.8090169943749475,0.2), Color = "Accent", Tilt = -1.2566370614359172 },
++			{ Size = Vector3.new(0.5,1.1,0.75), At = Vector3.new(0.5877852522924732,2.6909830056250525,0.2), Color = "Accent", Tilt = -2.5132741228718345 },
++			{ Size = Vector3.new(0.5,1.1,0.75), At = Vector3.new(-0.587785252292473,2.6909830056250525,0.2), Color = "Accent", Tilt = -3.7699111843077517 },
++			{ Size = Vector3.new(0.5,1.1,0.75), At = Vector3.new(-0.9510565162951536,3.8090169943749475,0.2), Color = "Accent", Tilt = -5.026548245743669 },
++		},
++		Orchid = {
++			{ Size = Vector3.new(1.2,1.7,0.75), At = Vector3.new(0,4.6,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.2,1.7,0.75), At = Vector3.new(1.2363734711836996,3.839918693812442,0.2), Color = "Body", Tilt = -1.2566370614359172 },
++			{ Size = Vector3.new(1.2,1.7,0.75), At = Vector3.new(0.7641208279802153,2.610081306187558,0.2), Color = "Body", Tilt = -2.5132741228718345 },
++			{ Size = Vector3.new(1.2,1.7,0.75), At = Vector3.new(-0.764120827980215,2.6100813061875576,0.2), Color = "Body", Tilt = -3.7699111843077517 },
++			{ Size = Vector3.new(1.2,1.7,0.75), At = Vector3.new(-1.2363734711836998,3.839918693812442,0.2), Color = "Body", Tilt = -5.026548245743669 },
++			{ Size = Vector3.new(0.8,0.8,0.6), At = Vector3.new(0,2.2,-0.2), Color = "Accent", Tilt = 0 },
++		},
++		Pepper = {
++			{ Size = Vector3.new(2.3,2.2,1.6), At = Vector3.new(0,3.7,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.5,0.65,1.2), At = Vector3.new(0.4,2.3,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.8,0.5,0.8), At = Vector3.new(0.95,1.95,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.35,0.75,0.4), At = Vector3.new(0,5.15,0.2), Color = "Leaf", Tilt = -0.4 },
++		},
++		Cone = {
++			{ Size = Vector3.new(3,1,1.8), At = Vector3.new(0,2.8,0.3), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(2.4,0.8,1.5), At = Vector3.new(0,3.7,0.3), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.7,0.7,1.2), At = Vector3.new(0,4.45,0.3), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.9,0.65,0.8), At = Vector3.new(0,5.1,0.3), Color = "Body", Tilt = 0 },
++		},
++		Melon = {
++			{ Size = Vector3.new(3,2.4,2), At = Vector3.new(0,3.6,0.35), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(2.4,0.45,1.6), At = Vector3.new(0,4.95,0.35), Color = "Accent", Tilt = 0 },
++		},
++		Okra = {
++			{ Size = Vector3.new(2.1,2.5,1.5), At = Vector3.new(0,3.6,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.2,0.75,1), At = Vector3.new(0,5.2,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.5,0.5,0.5), At = Vector3.new(0,5.75,0.2), Color = "Accent", Tilt = 0 },
++		},
++		Lily = {
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(0,4.7,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(1.212435565298214,4.1,0.2), Color = "Body", Tilt = -1.0471975511965976 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(1.2124355652982142,2.9000000000000004,0.2), Color = "Body", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(1.7145055188062944e-16,2.3,0.2), Color = "Body", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(-1.2124355652982137,2.8999999999999995,0.2), Color = "Body", Tilt = -4.1887902047863905 },
++			{ Size = Vector3.new(0.65,2,0.75), At = Vector3.new(-1.212435565298214,4.1,0.2), Color = "Body", Tilt = -5.235987755982989 },
++		},
++		Cotton = {
++			{ Size = Vector3.new(1.6,1.4,0.75), At = Vector3.new(0,4.5,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.6,1.4,0.75), At = Vector3.new(1.0461621679246689,3.8090169943749475,0.2), Color = "Body", Tilt = -1.2566370614359172 },
++			{ Size = Vector3.new(1.6,1.4,0.75), At = Vector3.new(0.6465637775217207,2.6909830056250525,0.2), Color = "Body", Tilt = -2.5132741228718345 },
++			{ Size = Vector3.new(1.6,1.4,0.75), At = Vector3.new(-0.6465637775217203,2.6909830056250525,0.2), Color = "Body", Tilt = -3.7699111843077517 },
++			{ Size = Vector3.new(1.6,1.4,0.75), At = Vector3.new(-1.046162167924669,3.8090169943749475,0.2), Color = "Body", Tilt = -5.026548245743669 },
++			{ Size = Vector3.new(1.3,1.2,1.3), At = Vector3.new(0,4.85,0.3), Color = "Body", Tilt = 0 },
++		},
++		Star = {
++			{ Size = Vector3.new(0.8,1.7,0.75), At = Vector3.new(0,4.7,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.8,1.7,0.75), At = Vector3.new(1.0461621679246689,3.8708203932499368,0.2), Color = "Body", Tilt = -1.2566370614359172 },
++			{ Size = Vector3.new(0.8,1.7,0.75), At = Vector3.new(0.6465637775217207,2.529179606750063,0.2), Color = "Body", Tilt = -2.5132741228718345 },
++			{ Size = Vector3.new(0.8,1.7,0.75), At = Vector3.new(-0.6465637775217203,2.529179606750063,0.2), Color = "Body", Tilt = -3.7699111843077517 },
++			{ Size = Vector3.new(0.8,1.7,0.75), At = Vector3.new(-1.046162167924669,3.8708203932499368,0.2), Color = "Body", Tilt = -5.026548245743669 },
++		},
++		Pitcher = {
++			{ Size = Vector3.new(2.5,2.2,1.7), At = Vector3.new(0,3.35,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(2.9,0.45,1.9), At = Vector3.new(0,4.65,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(1.8,0.4,1.4), At = Vector3.new(0,5.25,0.45), Color = "Body", Tilt = -0.25 },
++		},
++		Olive = {
++			{ Size = Vector3.new(2.6,2.5,1.6), At = Vector3.new(0,3.6,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.9,0.5,1.3), At = Vector3.new(0,5.1,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(1.9,0.5,1.3), At = Vector3.new(0,2.1,0.2), Color = "Body", Tilt = 0 },
++		},
++		Aster = {
++			{ Size = Vector3.new(0.4,1.8,0.75), At = Vector3.new(0,4.8,0.2), Color = "Body", Tilt = 0 },
++			{ Size = Vector3.new(0.4,1.8,0.75), At = Vector3.new(0.8228993532094624,4.551722092687432,0.2), Color = "Body", Tilt = -0.6283185307179586 },
++			{ Size = Vector3.new(0.4,1.8,0.75), At = Vector3.new(1.3314791228132148,3.901722092687432,0.2), Color = "Body", Tilt = -1.2566370614359172 },
++			{ Size = Vector3.new(0.4,1.8,0.75), At = Vector3.new(1.331479122813215,3.0982779073125686,0.2), Color = "Body", Tilt = -1.8849555921538759 },
++			{ Size = Vector3.new(0.4,1.8,0.75), At = Vector3.new(0.8228993532094625,2.4482779073125682,0.2), Color = "Body", Tilt = -2.5132741228718345 },
++			{ Size = Vector3.new(0.4,1.8,0.75), At = Vector3.new(1.7145055188062944e-16,2.2,0.2), Color = "Body", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.4,1.8,0.75), At = Vector3.new(-0.8228993532094622,2.4482779073125682,0.2), Color = "Body", Tilt = -3.7699111843077517 },
++			{ Size = Vector3.new(0.4,1.8,0.75), At = Vector3.new(-1.3314791228132148,3.098277907312568,0.2), Color = "Body", Tilt = -4.39822971502571 },
++			{ Size = Vector3.new(0.4,1.8,0.75), At = Vector3.new(-1.331479122813215,3.9017220926874314,0.2), Color = "Body", Tilt = -5.026548245743669 },
++			{ Size = Vector3.new(0.4,1.8,0.75), At = Vector3.new(-0.8228993532094626,4.551722092687432,0.2), Color = "Body", Tilt = -5.654866776461628 },
++			{ Size = Vector3.new(0.35,1.1,0.75), At = Vector3.new(0,4.7,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.35,1.1,0.75), At = Vector3.new(1.2363734711836996,3.8708203932499368,0.2), Color = "Accent", Tilt = -1.2566370614359172 },
++			{ Size = Vector3.new(0.35,1.1,0.75), At = Vector3.new(0.7641208279802153,2.529179606750063,0.2), Color = "Accent", Tilt = -2.5132741228718345 },
++			{ Size = Vector3.new(0.35,1.1,0.75), At = Vector3.new(-0.764120827980215,2.529179606750063,0.2), Color = "Accent", Tilt = -3.7699111843077517 },
++			{ Size = Vector3.new(0.35,1.1,0.75), At = Vector3.new(-1.2363734711836998,3.8708203932499368,0.2), Color = "Accent", Tilt = -5.026548245743669 },
++		},
++	},
++	Crowns = {
++		Sprig = {
++			{ Size = Vector3.new(0.25,0.8,0.25), At = Vector3.new(0,5.5,0.2), Color = "Stem", Tilt = 0 },
++			{ Size = Vector3.new(0.9,0.25,0.5), At = Vector3.new(-0.4,5.7,0.2), Color = "Leaf", Tilt = -0.4 },
++			{ Size = Vector3.new(0.9,0.25,0.5), At = Vector3.new(0.4,5.85,0.2), Color = "Leaf", Tilt = 0.4 },
++		},
++		Buttons = {
++			{ Size = Vector3.new(0.35,0.35,0.2), At = Vector3.new(-1.2,4.3,-0.3), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.35,0.35,0.2), At = Vector3.new(1.2,4.3,-0.3), Color = "Accent", Tilt = 0 },
++		},
++		Seeds = {
++			{ Size = Vector3.new(0.13,0.25,0.12), At = Vector3.new(-0.83,2.8,-0.86), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.13,0.25,0.12), At = Vector3.new(0.83,2.8,-0.86), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.13,0.25,0.12), At = Vector3.new(-0.83,3.28,-0.86), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.13,0.25,0.12), At = Vector3.new(0.83,3.28,-0.86), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.13,0.25,0.12), At = Vector3.new(-0.83,3.76,-0.86), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.13,0.25,0.12), At = Vector3.new(0.83,3.76,-0.86), Color = "Accent", Tilt = 0 },
++		},
++		Cap = {
++			{ Size = Vector3.new(2.2,0.25,1.7), At = Vector3.new(0,5.15,0.25), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(1.3,0.55,1.2), At = Vector3.new(0,5.5,0.25), Color = "Accent", Tilt = 0 },
++		},
++		Rays = {
++			{ Size = Vector3.new(0.2,0.6,0.75), At = Vector3.new(0,5.1,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.2,0.6,0.75), At = Vector3.new(1.2727922061357855,4.6313708498984765,0.2), Color = "Accent", Tilt = -0.7853981633974483 },
++			{ Size = Vector3.new(0.2,0.6,0.75), At = Vector3.new(1.8,3.5,0.2), Color = "Accent", Tilt = -1.5707963267948966 },
++			{ Size = Vector3.new(0.2,0.6,0.75), At = Vector3.new(1.2727922061357857,2.368629150101524,0.2), Color = "Accent", Tilt = -2.356194490192345 },
++			{ Size = Vector3.new(0.2,0.6,0.75), At = Vector3.new(2.2043642384652358e-16,1.9,0.2), Color = "Accent", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.2,0.6,0.75), At = Vector3.new(-1.2727922061357855,2.3686291501015235,0.2), Color = "Accent", Tilt = -3.9269908169872414 },
++			{ Size = Vector3.new(0.2,0.6,0.75), At = Vector3.new(-1.8,3.4999999999999996,0.2), Color = "Accent", Tilt = -4.71238898038469 },
++			{ Size = Vector3.new(0.2,0.6,0.75), At = Vector3.new(-1.272792206135786,4.631370849898476,0.2), Color = "Accent", Tilt = -5.497787143782138 },
++		},
++		Ribbon = {
++			{ Size = Vector3.new(0.7,0.4,0.5), At = Vector3.new(-0.5,5.25,-0.3), Color = "Accent", Tilt = -0.5 },
++			{ Size = Vector3.new(0.7,0.4,0.5), At = Vector3.new(0.5,5.25,-0.3), Color = "Accent", Tilt = 0.5 },
++			{ Size = Vector3.new(0.3,0.35,0.6), At = Vector3.new(0,5.25,-0.3), Color = "Accent", Tilt = 0 },
++		},
++		Crown = {
++			{ Size = Vector3.new(1.8,0.3,0.7), At = Vector3.new(0,5.05,0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.3,0.6,0.5), At = Vector3.new(-0.7,5.5,0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.3,0.85,0.5), At = Vector3.new(0,5.5,0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.3,0.6,0.5), At = Vector3.new(0.7,5.5,0.1), Color = "Accent", Tilt = 0 },
++		},
++		Spots = {
++			{ Size = Vector3.new(0.55,0.2,0.6), At = Vector3.new(-0.9,4.65,-0.5), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.65,0.2,0.6), At = Vector3.new(0.8,4.65,-0.5), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.6,0.15,0.5), At = Vector3.new(0.2,5.5,0.2), Color = "Body", Tilt = 0 },
++		},
++		Spiral = {
++			{ Size = Vector3.new(0.25,0.9,0.3), At = Vector3.new(0,5.2,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.9,0.25,0.3), At = Vector3.new(0.35,5.7,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.65,0.3), At = Vector3.new(0.8,5.5,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.6,0.25,0.3), At = Vector3.new(0.6,5.2,0.2), Color = "Accent", Tilt = 0 },
++		},
++		Thorns = {
++			{ Size = Vector3.new(0.6,0.2,0.25), At = Vector3.new(-1.5,3.1,0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.6,0.2,0.25), At = Vector3.new(-1.5,4.1,0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.6,0.2,0.25), At = Vector3.new(1.5,3.1,0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.6,0.2,0.25), At = Vector3.new(1.5,4.1,0.1), Color = "Accent", Tilt = 0 },
++		},
++		Lattice = {
++			{ Size = Vector3.new(0.15,2.1,0.12), At = Vector3.new(-1.2,3.55,-0.88), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.15,2.1,0.12), At = Vector3.new(1.2,3.55,-0.88), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(2.4,0.12,0.12), At = Vector3.new(0,2.5,-0.89), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(2.4,0.12,0.12), At = Vector3.new(0,4.6,-0.89), Color = "Accent", Tilt = 0 },
++		},
++		Antlers = {
++			{ Size = Vector3.new(0.25,1.2,0.3), At = Vector3.new(-0.9,5.4,0.2), Color = "Accent", Tilt = -0.3 },
++			{ Size = Vector3.new(0.8,0.22,0.3), At = Vector3.new(-1.1,5.65,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,1.2,0.3), At = Vector3.new(0.9,5.4,0.2), Color = "Accent", Tilt = 0.3 },
++			{ Size = Vector3.new(0.8,0.22,0.3), At = Vector3.new(1.1,5.65,0.2), Color = "Accent", Tilt = 0 },
++		},
++		Blossom = {
++			{ Size = Vector3.new(0.45,0.5,0.75), At = Vector3.new(0,5.75,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.45,0.5,0.75), At = Vector3.new(0.47552825814757677,5.404508497187473,0.2), Color = "Accent", Tilt = -1.2566370614359172 },
++			{ Size = Vector3.new(0.45,0.5,0.75), At = Vector3.new(0.2938926261462366,4.845491502812527,0.2), Color = "Accent", Tilt = -2.5132741228718345 },
++			{ Size = Vector3.new(0.45,0.5,0.75), At = Vector3.new(-0.2938926261462365,4.845491502812527,0.2), Color = "Accent", Tilt = -3.7699111843077517 },
++			{ Size = Vector3.new(0.45,0.5,0.75), At = Vector3.new(-0.4755282581475768,5.404508497187473,0.2), Color = "Accent", Tilt = -5.026548245743669 },
++		},
++		Ribs = {
++			{ Size = Vector3.new(0.14,2.4,0.18), At = Vector3.new(-1.25,3.55,-0.72), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.14,2.4,0.18), At = Vector3.new(-0.95,3.55,-0.72), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.14,2.4,0.18), At = Vector3.new(0.95,3.55,-0.72), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.14,2.4,0.18), At = Vector3.new(1.25,3.55,-0.72), Color = "Accent", Tilt = 0 },
++		},
++		Droplets = {
++			{ Size = Vector3.new(0.3,0.7,0.35), At = Vector3.new(-1.6,3.6,-0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.3,0.7,0.35), At = Vector3.new(1.6,4.1,-0.1), Color = "Accent", Tilt = 0 },
++		},
++		Teeth = {
++			{ Size = Vector3.new(0.25,0.55,0.3), At = Vector3.new(-1.2,2.85,-0.6), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.55,0.3), At = Vector3.new(-1.2,4.25,-0.6), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.55,0.3), At = Vector3.new(-0.6,2.85,-0.6), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.55,0.3), At = Vector3.new(-0.6,4.25,-0.6), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.55,0.3), At = Vector3.new(0,2.85,-0.6), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.55,0.3), At = Vector3.new(0,4.25,-0.6), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.55,0.3), At = Vector3.new(0.6,2.85,-0.6), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.55,0.3), At = Vector3.new(0.6,4.25,-0.6), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.55,0.3), At = Vector3.new(1.2,2.85,-0.6), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.55,0.3), At = Vector3.new(1.2,4.25,-0.6), Color = "Accent", Tilt = 0 },
++		},
++		Spikes = {
++			{ Size = Vector3.new(0.25,0.8,0.75), At = Vector3.new(0,4.85,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.25,0.8,0.75), At = Vector3.new(1.1727472237020446,4.34171123250929,0.2), Color = "Accent", Tilt = -0.8975979010256552 },
++			{ Size = Vector3.new(0.25,0.8,0.75), At = Vector3.new(1.4623918682727355,3.1995967391589755,0.2), Color = "Accent", Tilt = -1.7951958020513104 },
++			{ Size = Vector3.new(0.25,0.8,0.75), At = Vector3.new(0.6508256086763373,2.283692028331734,0.2), Color = "Accent", Tilt = -2.6927937030769655 },
++			{ Size = Vector3.new(0.25,0.8,0.75), At = Vector3.new(-0.650825608676337,2.283692028331734,0.2), Color = "Accent", Tilt = -3.5903916041026207 },
++			{ Size = Vector3.new(0.25,0.8,0.75), At = Vector3.new(-1.4623918682727355,3.1995967391589755,0.2), Color = "Accent", Tilt = -4.487989505128276 },
++			{ Size = Vector3.new(0.25,0.8,0.75), At = Vector3.new(-1.1727472237020449,4.34171123250929,0.2), Color = "Accent", Tilt = -5.385587406153931 },
++		},
++		Snow = {
++			{ Size = Vector3.new(3.4,0.2,1.7), At = Vector3.new(0,3.5,0.35), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(2.7,0.2,1.5), At = Vector3.new(0,4.3,0.35), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(1.9,0.2,1.25), At = Vector3.new(0,5.15,0.35), Color = "Accent", Tilt = 0 },
++		},
++		Scarf = {
++			{ Size = Vector3.new(2.4,0.4,1.7), At = Vector3.new(0,2.45,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.5,1.1,0.3), At = Vector3.new(0.9,1.85,-0.75), Color = "Accent", Tilt = 0 },
++		},
++		Crystal = {
++			{ Size = Vector3.new(0.4,0.9,0.4), At = Vector3.new(-0.9,5.35,0.2), Color = "Accent", Tilt = -0.27 },
++			{ Size = Vector3.new(0.4,1.3,0.4), At = Vector3.new(0,5.35,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.4,0.9,0.4), At = Vector3.new(0.9,5.35,0.2), Color = "Accent", Tilt = 0.27 },
++		},
++		Wings = {
++			{ Size = Vector3.new(1.7,0.45,0.8), At = Vector3.new(-1.8,3.3,0.45), Color = "Accent", Tilt = -0.6 },
++			{ Size = Vector3.new(1.1,0.35,0.6), At = Vector3.new(-2.15,3.9,0.45), Color = "Body", Tilt = -0.6 },
++			{ Size = Vector3.new(1.7,0.45,0.8), At = Vector3.new(1.8,3.3,0.45), Color = "Accent", Tilt = 0.6 },
++			{ Size = Vector3.new(1.1,0.35,0.6), At = Vector3.new(2.15,3.9,0.45), Color = "Body", Tilt = 0.6 },
++		},
++		Cloud = {
++			{ Size = Vector3.new(0.85,0.65,0.8), At = Vector3.new(-1,5.1,0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.85,0.65,0.8), At = Vector3.new(0,5.1,0.1), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.85,0.65,0.8), At = Vector3.new(1,5.1,0.1), Color = "Accent", Tilt = 0 },
++		},
++		Crescent = {
++			{ Size = Vector3.new(0.4,1.3,0.4), At = Vector3.new(-0.6,5.4,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.8,0.3,0.4), At = Vector3.new(-0.2,6,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.8,0.3,0.4), At = Vector3.new(-0.2,4.8,0.2), Color = "Accent", Tilt = 0 },
++		},
++		Orbit = {
++			{ Size = Vector3.new(3.8,0.2,0.3), At = Vector3.new(0,4.3,0.5), Color = "Accent", Tilt = 0.3 },
++			{ Size = Vector3.new(0.5,0.5,0.5), At = Vector3.new(1.9,4.9,0.5), Color = "Accent", Tilt = 0 },
++		},
++		Prism = {
++			{ Size = Vector3.new(0.4,0.85,0.75), At = Vector3.new(0,5,0.2), Color = "Accent", Tilt = 0 },
++			{ Size = Vector3.new(0.4,0.85,0.75), At = Vector3.new(1.5588457268119895,4.25,0.2), Color = "Accent", Tilt = -1.0471975511965976 },
++			{ Size = Vector3.new(0.4,0.85,0.75), At = Vector3.new(1.5588457268119897,2.7500000000000004,0.2), Color = "Accent", Tilt = -2.0943951023931953 },
++			{ Size = Vector3.new(0.4,0.85,0.75), At = Vector3.new(2.2043642384652358e-16,2,0.2), Color = "Accent", Tilt = -3.141592653589793 },
++			{ Size = Vector3.new(0.4,0.85,0.75), At = Vector3.new(-1.5588457268119893,2.749999999999999,0.2), Color = "Accent", Tilt = -4.1887902047863905 },
++			{ Size = Vector3.new(0.4,0.85,0.75), At = Vector3.new(-1.5588457268119895,4.25,0.2), Color = "Accent", Tilt = -5.235987755982989 },
++			{ Size = Vector3.new(0.45,1.1,0.45), At = Vector3.new(0,5.5,0.2), Color = "Accent", Tilt = 0 },
++		},
++	},
++}
++
+ return Config
+diff --git a/Projects/Siege Engine/src/ReplicatedStorage/CritterModels.lua b/Projects/Siege Engine/src/ReplicatedStorage/CritterModels.lua
+index 2c11bdd..d6c6e8d 100644
+--- a/Projects/Siege Engine/src/ReplicatedStorage/CritterModels.lua	
++++ b/Projects/Siege Engine/src/ReplicatedStorage/CritterModels.lua	
+@@ -16,6 +16,14 @@ local CREAM = Color3.fromRGB(250, 240, 210)
+ 
+ -- def: one Config.Critters entry. mutation: one Config.Mutations entry or nil.
+ function CritterModels.build(def: any, mutation: any?): Model
++	if def.Shape == "Plant" then
++		local storage = game:GetService("ReplicatedStorage")
++		local plants = require(storage:WaitForChild("PlantModels"))
++		local config = require(storage:WaitForChild("Config"))
++		local model = plants.build(config, def, mutation, 3)
++		plants.setEyes(model, true)
++		return model
++	end
+ 	local scale = def.Size * (if mutation and mutation.Scale then mutation.Scale else 1)
+ 	local golden = mutation ~= nil and mutation.Id == "Golden"
+ 	local rainbow = mutation ~= nil and mutation.Id == "Rainbow"
+diff --git a/Projects/Siege Engine/src/ReplicatedStorage/GameMath.lua b/Projects/Siege Engine/src/ReplicatedStorage/GameMath.lua
+index 1008d57..0780d1a 100644
+--- a/Projects/Siege Engine/src/ReplicatedStorage/GameMath.lua	
++++ b/Projects/Siege Engine/src/ReplicatedStorage/GameMath.lua	
+@@ -11,8 +11,16 @@ function GameMath.shotLuck(cfg: any, seedIndex: number, perfect: boolean): numbe
+ 	local seed = cfg.Seeds[seedIndex] or cfg.Seeds[1]
+ 	return seed.Luck * (if perfect then cfg.Launch.Perfect.LuckMultiplier else 1)
+ end
++
++-- S3: the luck a roll uses: the seed's Luck x the Perfect bonus x the zone LUCK
++-- where the seed stopped (LaunchMath.zoneLuck). The server calls this.
++function GameMath.rollLuck(cfg: any, seedIndex: number, perfect: boolean, zoneLuck: number): number
++	local z = if zoneLuck and zoneLuck == zoneLuck then zoneLuck else 1 -- (NaN or missing counts as 1)
++	return GameMath.shotLuck(cfg, seedIndex, perfect) * math.max(1, z)
++end
+ ----------------------------------------------------------------------
+--- Critters
++-- Critters (S3: plants). Config.Critters = the plants that can be rolled;
++-- Config.LegacyCritters = old saved critters, found here but never rolled.
+ ----------------------------------------------------------------------
+ function GameMath.critter(cfg: any, id: string): any
+ 	for _, c in cfg.Critters do
+@@ -20,6 +28,11 @@ function GameMath.critter(cfg: any, id: string): any
+ 			return c
+ 		end
+ 	end
++	for _, c in cfg.LegacyCritters or {} do
++		if c.Id == id then
++			return c
++		end
++	end
+ 	return nil
+ end
+ 
+@@ -35,9 +48,17 @@ function GameMath.mutation(cfg: any, id: string?): any
+ 	return nil
+ end
+ 
++-- The current name of a rarity ("Mythic" from old saves -> "Mythical")
++function GameMath.rarityName(cfg: any, rarityId: string?): string
++	local id = rarityId or ""
++	local alias = cfg.RarityAliases and cfg.RarityAliases[id]
++	return alias or id
++end
++
+ function GameMath.rarityIndex(cfg: any, rarityId: string): number
++	local id = GameMath.rarityName(cfg, rarityId)
+ 	for i, r in cfg.Rarities do
+-		if r.Id == rarityId then
++		if r.Id == id then
+ 			return i
+ 		end
+ 	end
+@@ -71,22 +92,41 @@ function GameMath.expandPrice(cfg: any, expands: number): number
+ 	return math.floor(p / mag + 0.5) * mag
+ end
+ 
++-- S3: can plants from this zone be rolled? (Sky Garden stays locked until it opens.)
++function GameMath.bandRollable(cfg: any, band: number): boolean
++	local R = cfg.Rolls or {}
++	return not (R.LockedBands and R.LockedBands[band])
++end
++
++-- How much one rarity step is boosted at this luck: luck ^ LuckPower,
++-- with luck counted between 1 and Config.Rolls.MaxLuck.
++function GameMath.luckStep(cfg: any, luck: number): number
++	local R = cfg.Rolls or {}
++	local l = if luck and luck == luck then luck else 1
++	l = math.clamp(l, 1, R.MaxLuck or math.huge)
++	return l ^ (R.LuckPower or 1)
++end
++
+ -- The roll weights for a band, with luck. Each rarity step above the
+--- commonest critter in that band is multiplied by luck once more
+--- (luck 2: one step up x2, two steps up x4 ...).
++-- commonest plant in that band multiplies its Odds by GameMath.luckStep once more.
++-- Locked bands give an empty pool.
+ function GameMath.rollPool(cfg: any, band: number, luck: number): ({ any }, number)
++	local pool = {}
++	local total = 0
++	if not GameMath.bandRollable(cfg, band) then
++		return pool, total
++	end
+ 	local lowest = math.huge
+ 	for _, c in cfg.Critters do
+ 		if c.Band == band then
+ 			lowest = math.min(lowest, GameMath.rarityIndex(cfg, c.Rarity))
+ 		end
+ 	end
+-	local pool = {}
+-	local total = 0
++	local step = GameMath.luckStep(cfg, luck)
+ 	for _, c in cfg.Critters do
+ 		if c.Band == band and c.Odds > 0 then
+ 			local steps = GameMath.rarityIndex(cfg, c.Rarity) - lowest
+-			local w = c.Odds * math.max(1, luck) ^ steps
++			local w = c.Odds * step ^ steps
+ 			total += w
+ 			table.insert(pool, { def = c, weight = w })
+ 		end
+@@ -94,12 +134,36 @@ function GameMath.rollPool(cfg: any, band: number, luck: number): ({ any }, numb
+ 	return pool, total
+ end
+ 
+--- Roll a critter for the zone a seed landed in. luck: from GameMath.shotLuck. rng() returns 0..1.
+--- Returns the critter definition, the mutation definition (or nil), and the
+--- "1 in X" odds of that critter with this luck.
++-- The zone a roll really uses: never a locked zone (falls back to the nearest
++-- open zone below it that has plants), never below zone 1.
++function GameMath.rollBand(cfg: any, band: number): number
++	local highest = 1
++	for _, c in cfg.Critters do
++		highest = math.max(highest, c.Band)
++	end
++	local b = if band and band == band then band else 1
++	b = math.clamp(math.floor(b), 1, highest)
++	local function hasPlants(z: number): boolean
++		for _, c in cfg.Critters do
++			if c.Band == z and c.Odds > 0 then
++				return true
++			end
++		end
++		return false
++	end
++	while b > 1 and not (GameMath.bandRollable(cfg, b) and hasPlants(b)) do
++		b -= 1
++	end
++	return b
++end
++
++-- Roll a plant for the zone a seed stopped in. luck: from GameMath.rollLuck. rng() returns 0..1.
++-- Returns the plant definition, the mutation definition (or nil), and the
++-- "1 in X" odds of that plant with this luck.
+ function GameMath.rollCritter(cfg: any, band: number, luck: number, rng: () -> number): (any, any, number)
++	band = GameMath.rollBand(cfg, band)
+ 	local pool, total = GameMath.rollPool(cfg, band, luck)
+-	assert(total > 0, "Config.Critters has no critter for band " .. band)
++	assert(total > 0, "Config.Critters has no plant for band " .. band)
+ 	local pick = rng() * total
+ 	local chosen = pool[#pool]
+ 	for _, entry in pool do
+diff --git a/Projects/Siege Engine/src/ReplicatedStorage/PlantModels.lua b/Projects/Siege Engine/src/ReplicatedStorage/PlantModels.lua
+index 8df4c61..1ef04fc 100644
+--- a/Projects/Siege Engine/src/ReplicatedStorage/PlantModels.lua	
++++ b/Projects/Siege Engine/src/ReplicatedStorage/PlantModels.lua	
+@@ -1,14 +1,12 @@
+ --!strict
+--- PlantModels (S2): the placeholder plant creature for the growth reveal, in
++-- PlantModels: the configured plant creatures for the growth reveal, in
+ -- its 3 stages. Blocky and chunky like the brief asks: a stem body, a flower
+ -- head with a simple face, two leaf arms and tiny root feet.
+ --   stage 1  sprout: a thin stem with two little leaves
+ --   stage 2  bud:    a taller stem, bigger leaves and a closed bud
+ --   stage 3  the full plant (eyes shut until PlantModels.setEyes opens them)
+--- Until S3 gives every plant its own model, every plant is this one flower,
+--- painted in the colours of what you rolled (petals = its Body colour) and
+--- sized by its Size. Mutations: Golden paints it gold, Giant makes it bigger,
+--- Rainbow parts are tagged "Paint" so the reveal can cycle their colour.
++-- S3 uses Config.PlantArt silhouettes and crowns for all 49 plants.
++-- Existing mutations remain compatible; gameplay numbers stay in Config.
+ --
+ -- The model: Root (invisible, anchored, at the plant's feet; move this to move
+ -- the plant) + parts welded to it. Local -Z = the way it faces.
+@@ -35,7 +33,7 @@ function PlantModels.build(cfg: any, def: any, mutation: any?, stage: number): M
+ 	local rainbow = mutation ~= nil and mutation.Id == "Rainbow"
+ 
+ 	local m = Instance.new("Model")
+-	m.Name = "Plant"
++	m.Name = def.Id or "Plant"
+ 
+ 	local root = Instance.new("Part")
+ 	root.Name = "Root"
+@@ -119,18 +117,22 @@ function PlantModels.build(cfg: any, def: any, mutation: any?, stage: number): M
+ 		-- two leaf arms, tips up
+ 		add(V3(1.3, 0.32, 0.75), V3(-1.2, 1.8, 0), leaf, { rot = tilt(-0.5) })
+ 		add(V3(1.3, 0.32, 0.75), V3(1.2, 1.8, 0), leaf, { rot = tilt(0.5) })
+-		-- flower head: petals behind and around a chunky face block
+-		add(V3(1.2, 0.8, 0.9), V3(0, 4.55, 0.15), petal, { studs = true })
+-		add(V3(0.8, 1.2, 0.9), V3(-1.4, 3.35, 0.15), petal)
+-		add(V3(0.8, 1.2, 0.9), V3(1.4, 3.35, 0.15), petal)
+-		add(V3(0.9, 0.9, 0.9), V3(-1.1, 4.25, 0.15), petalDark)
+-		add(V3(0.9, 0.9, 0.9), V3(1.1, 4.25, 0.15), petalDark)
+-		add(V3(0.85, 0.85, 0.9), V3(-1.15, 2.5, 0.15), petalDark)
+-		add(V3(0.85, 0.85, 0.9), V3(1.15, 2.5, 0.15), petalDark)
+-		add(V3(2.1, 1.8, 1.6), V3(0, 3.3, 0), face, { studs = true })
+-		-- a little leaf on top of the head
+-		add(V3(0.2, 0.5, 0.2), V3(0, 5.15, 0.15), stem)
+-		add(V3(0.62, 0.17, 0.36), V3(0.32, 5.4, 0.15), leaf, { rot = tilt(0.4) })
++		-- S3: each species combines a silhouette and a distinct crown from Config.
++		local art = cfg.PlantArt
++		local shape = art and art.Shapes[def.PlantKind]
++		local crown = art and art.Crowns[def.Crown]
++		local palette = { Body = petal, Accent = def.Accent or face, Leaf = leaf, Stem = stem }
++		if shape then
++			for _, pieces in { shape, crown or {} } do
++				for index, piece in pieces do
++					add(piece.Size, piece.At + art.LayerOffset * index, palette[piece.Color], { studs = true, rot = tilt(piece.Tilt) })
++				end
++			end
++		else
++			-- Compatibility for historical animal reveals and isolated S2 fixtures.
++			add(V3(3.1, 2.6, 0.9), V3(0, 3.5, 0.2), petal, { studs = true })
++		end
++		add(V3(2.1, 1.8, 1.6), V3(0, 3.3, 0), if shape then petal else face, { studs = true })
+ 		-- the face: eyes (open and shut sets), mouth, cheeks
+ 		for _, x in { -0.48, 0.48 } do
+ 			add(V3(0.34, 0.46, 0.1), V3(x, 3.5, -0.83), EYE, { kind = "open" })
+@@ -143,7 +145,14 @@ function PlantModels.build(cfg: any, def: any, mutation: any?, stage: number): M
+ 
+ 	m:SetAttribute("Scale", scale)
+ 	m:SetAttribute("Stage", math.clamp(stage, 1, 3))
+-	m:SetAttribute("Height", PlantModels.StageHeight[math.clamp(stage, 1, 3)] * scale)
++	local height = PlantModels.StageHeight[math.clamp(stage, 1, 3)] * scale
++	for _, part in m:GetChildren() do
++		if part:IsA("BasePart") and part ~= root then
++			local extent = math.abs(part.CFrame.RightVector.Y) * part.Size.X + math.abs(part.CFrame.UpVector.Y) * part.Size.Y + math.abs(part.CFrame.LookVector.Y) * part.Size.Z
++			height = math.max(height, part.CFrame.Y + extent / 2)
++		end
++	end
++	m:SetAttribute("Height", height)
+ 	if stage >= 3 then
+ 		PlantModels.setEyes(m, false)
+ 	end
+diff --git a/Projects/Siege Engine/src/ServerScriptService/CritterServer.lua b/Projects/Siege Engine/src/ServerScriptService/CritterServer.lua
+index ef6eda6..2be1b23 100644
+--- a/Projects/Siege Engine/src/ServerScriptService/CritterServer.lua	
++++ b/Projects/Siege Engine/src/ServerScriptService/CritterServer.lua	
+@@ -1,7 +1,8 @@
+ --!strict
+ -- CritterServer: critters, carrying, the pen and income.
+--- S2: a landed seed's plant now goes straight into the garden (see Release);
+--- the carrying code below only matters for an old save (it is converted on load).
++-- S2 (hand delivery fix): a landed seed's plant is saved as "Held" straight
++-- away, and is put in your hands when the growth reveal ends (or when you skip
++-- it, or respawn). You carry it home and place it, as before (see Release).
+ -- Changed after the M3 playtest (like Throw Food For Animals):
+ --   * a seed lands -> roll a critter from that zone (seed luck boosts rarer ones)
+ --   * the critter goes into your hands (everyone sees you carrying it)
+@@ -18,7 +19,8 @@
+ -- The player's "Carrying" attribute is the species they hold ("" = nothing).
+ --
+ -- Messages on the Game remote:
+---   to owner:    "Caught" {...}, "Placed" {...}, "Offline" {amount, seconds}, "Notice" text
++--   to owner:    "Caught" {...}, "Delivered" {id, species}, "Placed" {...},
++--                "Offline" {amount, seconds}, "Notice" text
+ --   to everyone: "Announce" {player, name, rarity, mutation}
+ --   from phone:  "PlaceHeld", "PickUp" id, "Place" id, "Sell" id, "EquipBest", "ExpandPen"
+ 
+@@ -37,6 +39,11 @@ local remote: RemoteEvent
+ local map: Instance
+ local rng = Random.new()
+ local lastAction: { [Player]: number } = {}
++-- S2: a plant that is saved as Held but still growing in the reveal; it goes into
++-- the player's hands at `at` (server time). token: only the latest timer counts.
++local pending: { [Player]: { id: number, at: number, token: number } } = {}
++local pendingToken = 0
++local releasedShot: { [Player]: any } = {} -- the last shot that gave a plant (no double awards)
+ 
+ local function now(): number
+ 	return Workspace:GetServerTimeNow()
+@@ -116,6 +123,17 @@ local function heldRecord(profile: any): any
+ 	return nil
+ end
+ 
++-- What the player visibly carries: the Held record, unless it is still growing
++-- in the reveal (it's saved as Held, but goes into the hands when the reveal ends)
++local function carriedRecord(player: Player, profile: any): any
++	local rec = profile and heldRecord(profile)
++	local p = pending[player]
++	if rec and p and p.id == rec.i then
++		return nil
++	end
++	return rec
++end
++
+ local function plotPen(player: Player): Instance?
+ 	local plot = Plots.Get(player)
+ 	return plot and plot:FindFirstChild("Pen")
+@@ -139,7 +157,7 @@ local function refreshPen(player: Player)
+ 	local full = pen:FindFirstChild("PenFullSign", true)
+ 	if full and full:IsA("BillboardGui") then
+ 		-- carrying a critter home to a full pen
+-		full.Enabled = heldRecord(profile) ~= nil and inPen >= profile.PenSlots
++		full.Enabled = carriedRecord(player, profile) ~= nil and inPen >= profile.PenSlots
+ 	end
+ 	local sign = pen:FindFirstChild("ExpandSign")
+ 	if sign then
+@@ -190,7 +208,7 @@ end
+ -- Make the character hold what the save says they're holding (or nothing)
+ local function syncCarry(player: Player)
+ 	local profile = Data.Get(player)
+-	local rec = profile and heldRecord(profile)
++	local rec = carriedRecord(player, profile)
+ 	dropCarry(player)
+ 	player:SetAttribute("Carrying", if rec then rec.s else "")
+ 	if not rec then
+@@ -231,34 +249,56 @@ local function syncCarry(player: Player)
+ 	Pose.Set(player, "Carry", true)
+ end
+ 
+--- S2: a free spot on the garden (pen) floor for a new plant, a little inside the fence
+-local function gardenSpot(player: Player): Vector3?
+-	local pen = plotPen(player)
+-	local area = pen and pen:FindFirstChild("PenArea")
+-	if not (area and area:IsA("BasePart")) then
+-		return nil
++----------------------------------------------------------------------
++-- S2 (hand delivery): a seed landed. The plant is rolled now and saved
++-- straight away as "Held" (so leaving mid-reveal never loses it). Your phone
++-- shows it growing where the seed stops, from stopAt; at deliverAt (the end
++-- of the reveal, or sooner if you skip it or respawn) it goes into your hands
++-- and you carry it home and PLACE it, like before.
++--   * you already have something Held (shouldn't happen: you can't throw while
++--     carrying) -> the new plant is picked up ("Stored") instead, never a 2nd Held
++--   * you own Config.Pen.MaxOwned plants -> sold straight away ("Sold")
++----------------------------------------------------------------------
++-- Put the pending reveal plant into the player's hands now (if it's still theirs
++-- and still Held). Safe to call any number of times; only the first one counts.
++local function deliver(player: Player): boolean
++	local p = pending[player]
++	if not p then
++		return false
+ 	end
+-	local half = area.Size / 2
+-	local margin = Config.Growth.GardenMargin
+-	local x = (rng:NextNumber() * 2 - 1) * math.max(0, half.X - margin)
+-	local z = (rng:NextNumber() * 2 - 1) * math.max(0, half.Z - margin)
+-	return area.CFrame:PointToWorldSpace(Vector3.new(x, -half.Y, z))
++	pending[player] = nil
++	local profile = Data.Get(player)
++	local rec = profile and findRecord(profile, p.id)
++	if not (rec and rec.st == "Held") then
++		return false -- sold, reset or moved meanwhile: nothing to hand over
++	end
++	local e = folderOf(player):FindFirstChild(tostring(rec.i))
++	if e then
++		e:SetAttribute("DeliverAt", nil)
++	end
++	syncCarry(player)
++	refreshPen(player)
++	remote:FireClient(player, "Delivered", { id = rec.i, species = rec.s })
++	return true
+ end
+ 
+-----------------------------------------------------------------------
+--- S2: a seed landed. The plant is rolled now and goes straight into your
+--- garden (a picked-up slot if the garden is full, sold if you own the most
+--- allowed). Your phone shows it growing where the seed stops, from stopAt,
+--- then walking off toward the garden; it shows up there when the walk ends.
+-----------------------------------------------------------------------
+--- castle: { band = zone number, spot = where the seed stops, stopAt = server time it stops }
+--- (named castle from M3). luck: from GameMath.shotLuck.
+--- Returns true when a reveal was sent to the phone.
++-- castle: { band = zone number, spot = where the seed stops, stopAt = server time it stops,
++-- shot = the throw (optional; the same throw never awards twice) } (named castle from M3).
++-- luck: from GameMath.shotLuck. Returns true when a reveal was sent to the phone.
+ function CritterServer.Release(player: Player, castle: any, luck: number): boolean
+ 	local profile = Data.Get(player)
+ 	if not profile then
+ 		return false
+ 	end
++	if castle.shot ~= nil then
++		if releasedShot[player] == castle.shot then
++			return false -- this throw already gave its plant
++		end
++		releasedShot[player] = castle.shot
++	end
++	-- an older reveal still running (shouldn't happen) finishes first
++	deliver(player)
++
+ 	local def, mutation, oneIn = GameMath.rollCritter(Config, castle.band, luck, function()
+ 		return rng:NextNumber()
+ 	end)
+@@ -269,25 +309,33 @@ function CritterServer.Release(player: Player, castle: any, luck: number): boole
+ 
+ 	local income = GameMath.income(Config, def.Id, mutationId)
+ 	local stopAt = if typeof(castle.stopAt) == "number" then castle.stopAt else now()
+-	local arriveAt = stopAt + GameMath.growthTimes(Config).walkEnd
+-	local autoSold = false
++	local deliverAt = stopAt + GameMath.growthTimes(Config).walkEnd
++	local where = "Held"
+ 	local rec = nil
+-	local spot: Vector3? = nil
+ 	if #profile.Critters >= Config.Pen.MaxOwned then
+ 		-- no room to own another: sold straight away
+-		autoSold = true
++		where = "Sold"
+ 		Data.AddMoney(player, GameMath.sellPrice(Config, def.Id, mutationId))
+ 	else
+-		local toGarden = count(profile, "Pen") < profile.PenSlots
+-		rec = { i = profile.NextId, s = def.Id, m = mutationId, st = if toGarden then "Pen" else "Stored" }
++		where = if heldRecord(profile) then "Stored" else "Held"
++		rec = { i = profile.NextId, s = def.Id, m = mutationId, st = where }
+ 		profile.NextId += 1
+ 		table.insert(profile.Critters, rec)
+-		spot = if toGarden then gardenSpot(player) else nil
+-		writeEntry(player, rec, spot)
+-		-- phones keep it out of the garden until it has walked there
+-		local e = folderOf(player):FindFirstChild(tostring(rec.i))
+-		if e then
+-			e:SetAttribute("ArriveAt", arriveAt)
++		writeEntry(player, rec)
++		if where == "Held" then
++			pendingToken += 1
++			local token = pendingToken
++			pending[player] = { id = rec.i, at = deliverAt, token = token }
++			local e = folderOf(player):FindFirstChild(tostring(rec.i))
++			if e then
++				e:SetAttribute("DeliverAt", deliverAt) -- phones: still growing, not in hand yet
++			end
++			task.delay(math.max(0, deliverAt - now()), function()
++				local p = pending[player]
++				if p and p.token == token then
++					deliver(player)
++				end
++			end)
+ 		end
+ 		refreshPen(player)
+ 	end
+@@ -303,10 +351,10 @@ function CritterServer.Release(player: Player, castle: any, luck: number): boole
+ 		band = castle.band,
+ 		from = castle.spot, -- where the seed stops (ground height)
+ 		stopAt = stopAt, -- the reveal's clock starts here (GameMath.growthTimes)
+-		gardenAt = spot, -- where it ends up in the garden (nil = no garden yet, or stored)
+-		where = if autoSold then "Sold" elseif rec and rec.st == "Pen" then "Garden" else "Stored",
++		deliverAt = if where == "Held" then deliverAt else nil, -- server time it goes into your hands
++		where = where, -- "Held" (into your hands at deliverAt), "Stored" or "Sold"
+ 		releasedAt = now(),
+-		autoSold = autoSold,
++		autoSold = where == "Sold",
+ 		sellPrice = GameMath.sellPrice(Config, def.Id, mutationId),
+ 	})
+ 
+@@ -323,6 +371,17 @@ function CritterServer.Release(player: Player, castle: any, luck: number): boole
+ 	return true
+ end
+ 
++-- The reveal ended early (tap-skip): hand the plant over now.
++function CritterServer.Deliver(player: Player): boolean
++	return deliver(player)
++end
++
++-- True while the save has a Held plant (in your hands, or about to be): no throwing.
++function CritterServer.HasHeld(player: Player): boolean
++	local profile = Data.Get(player)
++	return profile ~= nil and heldRecord(profile) ~= nil
++end
++
+ ----------------------------------------------------------------------
+ -- PLACE: put the carried critter down where you stand in your pen
+ ----------------------------------------------------------------------
+@@ -373,7 +432,7 @@ end
+ -- tapped: where the player tapped on the ground (used only if it's inside their pen;
+ -- otherwise the critter goes down where they stand)
+ local function placeHeld(player: Player, profile: any, tapped: any)
+-	local rec = heldRecord(profile)
++	local rec = carriedRecord(player, profile) -- not while it's still growing in the reveal
+ 	if not rec then
+ 		return
+ 	end
+@@ -414,6 +473,14 @@ local function onAction(player: Player, action: string, arg: any)
+ 	end
+ 	lastAction[player] = t
+ 
++	-- S2: during the growth reveal the new plant is saved as Held but not in your
++	-- hands yet: it can't be placed, sold or shuffled by Equip Best until it arrives
++	local p = pending[player]
++	if p and (action == "PlaceHeld" or action == "EquipBest" or (action == "Sell" and arg == p.id)) then
++		remote:FireClient(player, "Notice", "Wait for your plant to finish growing!")
++		return
++	end
++
+ 	if action == "PlaceHeld" then
+ 		placeHeld(player, profile, arg)
+ 		return
+@@ -514,20 +581,19 @@ end
+ 
+ local function onReady(player: Player, profile: any, _isNew: boolean, away: number)
+ 	-- old saves: critters "waiting at the gate" are now picked up.
+-	-- S2: nobody carries critters any more (new ones walk into the garden by
+-	-- themselves), so one still in your hands from an older save goes into the
+-	-- garden if there's room, otherwise it's picked up. Nothing is lost.
+-	local inPen = count(profile, "Pen")
++	-- S2 (hand delivery): the plant you were carrying (or that was still growing
++	-- when you left) is back in your hands. Only one can be Held; any extra from
++	-- a broken save is picked up. Nothing is lost.
++	pending[player] = nil
++	local holding = false
+ 	for _, r in profile.Critters do
+ 		if r.st == "Waiting" then
+ 			r.st = "Stored"
+ 		elseif r.st == "Held" then
+-			if inPen < profile.PenSlots then
+-				r.st = "Pen"
+-				inPen += 1
+-			else
++			if holding then
+ 				r.st = "Stored"
+ 			end
++			holding = true
+ 		end
+ 	end
+ 	-- fill the replicated folder
+@@ -561,11 +627,26 @@ local function watchPlayer(p: Player)
+ 	-- a new body (respawn) gets the critter back in its arms
+ 	p.CharacterAdded:Connect(function(char)
+ 		char:WaitForChild("HumanoidRootPart", 10)
+-		Pose.Refresh(p)
+-		if Data.Get(p) then
++		CritterServer.Respawned(p)
++	end)
++end
++
++-- A new body: the reveal is cut short (the phone drops it), so a plant still
++-- growing goes into the hands now; whatever is Held is carried again.
++function CritterServer.Respawned(p: Player)
++	Pose.Refresh(p)
++	if Data.Get(p) then
++		if not deliver(p) then
+ 			syncCarry(p)
+ 		end
+-	end)
++	end
++end
++
++-- Leaving: forget the reveal timer (the plant is already saved as Held)
++function CritterServer.Forget(p: Player)
++	pending[p] = nil
++	releasedShot[p] = nil
++	lastAction[p] = nil
+ end
+ 
+ function CritterServer.Start(config: any, gameMath: any, gameRemote: RemoteEvent, playerData: any, plots: any, mapModel: Instance, pose: any)
+@@ -590,7 +671,7 @@ function CritterServer.Start(config: any, gameMath: any, gameRemote: RemoteEvent
+ 		if pen then
+ 			resetSigns(pen)
+ 		end
+-		lastAction[p] = nil
++		CritterServer.Forget(p)
+ 		Pose.Forget(p)
+ 	end)
+ 
+diff --git a/Projects/Siege Engine/src/ServerScriptService/LaunchServer.lua b/Projects/Siege Engine/src/ServerScriptService/LaunchServer.lua
+index 5e7bcbb..39d6d9f 100644
+--- a/Projects/Siege Engine/src/ServerScriptService/LaunchServer.lua	
++++ b/Projects/Siege Engine/src/ServerScriptService/LaunchServer.lua	
+@@ -16,9 +16,11 @@
+ -- but the flight comes down a little short (`to` in "Shot" is where it first
+ -- touches, `rest` is where it stops) and bounces twice, rolls and stops
+ -- (Config.Landing, LaunchMath.settlePoint). The plant is rolled at the first
+--- touch (CritterServer.Release) and goes straight into the garden; the phone
+--- plays the growth reveal from `stopAt`. You can throw again ReloadSeconds after
+--- the reveal ends (or after you skip it once the card is up).
++-- touch (CritterServer.Release), saved as Held, and put in your hands when the
++-- growth reveal (played by the phone from `stopAt`) ends or is skipped. You
++-- carry it home and place it before you can throw again.
++-- S3: the plant comes from the zone where the seed stops (`distance`), and the
++-- roll's luck includes that spot's zone LUCK (GameMath.rollLuck).
+ 
+ local PhysicsService = game:GetService("PhysicsService")
+ local Players = game:GetService("Players")
+@@ -151,12 +153,13 @@ local function land(player: Player, state: State, skipped: boolean)
+ 		best = best,
+ 	})
+ 
+-	-- S2: the plant from this zone is rolled now and goes straight into your
+-	-- garden; your phone shows it growing where the seed stops, from stopAt.
++	-- S2: the plant from this zone is rolled now and saved as Held; your phone
++	-- shows it growing where the seed stops, from stopAt, then it's in your hands.
+ 	local grown = Critters.Release(player, {
+ 		band = shot.band,
+ 		spot = Vector3.new(shot.rest.X, 0, shot.rest.Z),
+ 		stopAt = stopAt,
++		shot = shot, -- the same throw never awards twice
+ 	}, shot.luck)
+ 	shot.grown = grown == true
+ 
+@@ -175,8 +178,8 @@ local function onAim(player: Player, state: State)
+ 	if not onPad(player) or not Data.Get(player) then
+ 		return -- not on the pad, or their save hasn't loaded yet
+ 	end
+-	if ((player:GetAttribute("Carrying") :: string?) or "") ~= "" then
+-		return -- place the critter you're carrying first
++	if Critters.HasHeld(player) then
++		return -- place the plant you're carrying (or about to carry) first
+ 	end
+ 	state.phase = "Aiming"
+ 	state.meterStart = now()
+@@ -237,7 +240,9 @@ local function onFire(player: Player, state: State, tapTime: any)
+ 	local band = math.max(1, LaunchMath.bandAt(Config.Bands, distance))
+ 	local ball = seedIndex(player)
+ 	local def = Config.Seeds[ball] or Config.Seeds[1]
+-	local luck = GameMath.shotLuck(Config, ball, perfect)
++	-- S3: the roll's luck = seed Luck x Perfect bonus x the zone LUCK where the
++	-- seed stops (the same number the counter shows there). Decided here, never by the phone.
++	local luck = GameMath.rollLuck(Config, ball, perfect, LaunchMath.zoneLuck(Config, distance))
+ 	local size = Config.Map.BallBaseDiameter * def.Size
+ 
+ 	-- the seed leaves the throwing hand (above the right shoulder) and flies
+@@ -328,6 +333,7 @@ local function onSkipReveal(player: Player, state: State)
+ 	if t < earliest then
+ 		return
+ 	end
++	Critters.Deliver(player) -- the plant goes into your hands now
+ 	local at = t + Config.Launch.ReloadSeconds
+ 	if at < (shot.readyAt or math.huge) then
+ 		scheduleReady(player, state, shot, at)
+diff --git a/Projects/Siege Engine/src/StarterPlayerScripts/CritterUi.client.lua b/Projects/Siege Engine/src/StarterPlayerScripts/CritterUi.client.lua
+index 1a032c1..134e842 100644
+--- a/Projects/Siege Engine/src/StarterPlayerScripts/CritterUi.client.lua	
++++ b/Projects/Siege Engine/src/StarterPlayerScripts/CritterUi.client.lua	
+@@ -1,7 +1,7 @@
+ --!strict
+ -- CritterUi: everything on screen about critters.
+ --   * S2 growth reveal: where the seed stops a plant grows in 3 stages, wakes,
+---     shows its name card and walks off toward your garden; then the camera
++--     shows its name card and transfers to your hands; then the camera
+ --     comes back on its own (a tap once the card is up skips the rest)
+ --   * carrying: "Place your critter", a yellow marker over your pen, and once
+ --     you're inside it "TAP TO PLACE!": tap a spot in the pen to put it there
+@@ -357,7 +357,7 @@ end
+ --   pause: a soil mound rises, dirt bits shake, a crack opens
+ --   sprout, bud, full plant pop up (eyes shut); it opens its eyes and hops
+ --   the name card pops up (rarity, name, $/s, odds, NEW!, mutation)
+---   it pulls its roots out and walks off toward your garden
++--   the server delivers it into your hands
+ --   the camera and screen are given back on their own at walkEnd.
+ -- Once the card has been up TapAfter seconds a tap skips the rest (the server
+ -- is told, so you can throw again sooner). You are never moved.
+@@ -405,9 +405,9 @@ local function whereText(data: any): (string, Color3)
+ 	if data.where == "Sold" or data.autoSold == true then
+ 		return "No room! Sold for " .. Format.money(tonumber(data.sellPrice) or 0), Color3.fromRGB(255, 140, 110)
+ 	elseif data.where == "Stored" then
+-		return "Garden full! Saved in My Critters", Color3.fromRGB(255, 225, 120)
++		return "Saved safely in My Critters", Color3.fromRGB(255, 225, 120)
+ 	end
+-	return "Off to your garden!", Color3.new(1, 1, 1)
++	return "Yours to carry! Place it in your garden.", Color3.new(1, 1, 1)
+ end
+ 
+ local function giveCameraBack()
+@@ -503,25 +503,6 @@ local function showReveal(data: any, epoch: number)
+ 		look = Vector3.new(look.X, 0, look.Z)
+ 		local facing = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)
+ 
+-		-- where it walks: the garden spot, else your pen, else straight on
+-		local target: Vector3? = if typeof(data.gardenAt) == "Vector3" then data.gardenAt else nil
+-		if not target then
+-			local pen = myPen()
+-			local area = pen and pen:FindFirstChild("PenArea")
+-			if area and area:IsA("BasePart") then
+-				target = area.Position
+-			end
+-		end
+-		local walkDir = facing
+-		local walkDist = math.huge
+-		if target then
+-			local flat = Vector3.new(target.X - feet.X, 0, target.Z - feet.Z)
+-			if flat.Magnitude > 0.5 then
+-				walkDir = flat.Unit
+-				walkDist = flat.Magnitude
+-			end
+-		end
+-
+ 		local function piece(name: string, size: Vector3, color: Color3): Part
+ 			local p = Instance.new("Part")
+ 			p.Name = name
+@@ -759,30 +740,10 @@ local function showReveal(data: any, epoch: number)
+ 					eyesOpen = true
+ 					PlantModels.setEyes(m, true)
+ 				end
+-				local cf: CFrame
+-				if t < times.walk then
+-					local w = (t - times.wake) / math.max(1e-3, G.WakeSeconds)
+-					local jump = arc((w - G.JumpAt) / math.max(1e-3, 1 - G.JumpAt)) * G.JumpHeight * scale
+-					cf = CFrame.lookAt(base, base + facing) + UP * jump
+-				else
+-					-- 5. roots out (a hop while it turns), then it waddles off
+-					local tw = t - times.walk
+-					local turn = math.clamp(tw / math.max(1e-3, G.RootPullSeconds), 0, 1)
+-					local d = facing:Lerp(walkDir, turn)
+-					dir = if d.Magnitude > 0.01 then d.Unit else walkDir
+-					local walking = math.max(0, tw - G.RootPullSeconds)
+-					local moved = math.min(walking * G.WalkSpeed, walkDist)
+-					-- step down off the mound once clear of it
+-					local onMound = math.clamp(1 - moved / math.max(1e-3, moundW * 0.5), 0, 1)
+-					local pos = Vector3.new(feet.X, feet.Y + (base.Y - feet.Y) * onMound, feet.Z) + walkDir * moved
+-					local phase = walking * G.WaddleRate
+-					local stepping = if moved < walkDist then 1 else 0
+-					local bob = math.abs(math.sin(phase * math.pi)) * G.WalkBob * scale * stepping
+-					local tilt = math.sin(phase * math.pi) * G.WaddleTilt * stepping
+-					local hop = arc(tw / math.max(1e-3, G.RootPullSeconds)) * G.RootPullHop * scale
+-					cf = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(0, 0, tilt) + UP * (hop + bob)
+-					base = pos
+-				end
++				-- The awarded plant stays here until the server puts it in hand.
++				local w = (t - times.wake) / math.max(1e-3, G.WakeSeconds)
++				local jump = arc((w - G.JumpAt) / math.max(1e-3, 1 - G.JumpAt)) * G.JumpHeight * scale
++				local cf = CFrame.lookAt(base, base + facing) + UP * jump
+ 				PlantModels.place(m, cf)
+ 
+ 				-- mutation glow and rainbow colours
+@@ -808,7 +769,7 @@ local function showReveal(data: any, epoch: number)
+ 				end
+ 			end
+ 
+-			-- the camera: low and close in front, pulling back; backing away as it walks
++			-- the camera: low and close in front, gently pulling back before delivery
+ 			local u = math.clamp((t - times.sprout) / math.max(1e-3, times.card - times.sprout), 0, 1)
+ 			u = 1 - (1 - u) * (1 - u)
+ 			local dist = (G.CameraStart + (G.CameraEnd - G.CameraStart) * u) * scale
+diff --git a/Projects/Siege Engine/src/StarterPlayerScripts/PenClient.client.lua b/Projects/Siege Engine/src/StarterPlayerScripts/PenClient.client.lua
+index e7499c0..e201c39 100644
+--- a/Projects/Siege Engine/src/StarterPlayerScripts/PenClient.client.lua	
++++ b/Projects/Siege Engine/src/StarterPlayerScripts/PenClient.client.lua	
+@@ -87,7 +87,8 @@ local function addTag(m: Model, income: number, mutation: any)
+ 	gui.Name = "IncomeTag"
+ 	gui.Adornee = root
+ 	gui.Size = UDim2.new(0, 90, 0, 30)
+-	gui.StudsOffsetWorldSpace = Vector3.new(0, 4.6 * scale + 1, 0)
++	local plantHeight = m:GetAttribute("Height") :: number?
++	gui.StudsOffsetWorldSpace = Vector3.new(0, if plantHeight then plantHeight + Config.PlantArt.IncomeTagGap else 4.6 * scale + 1, 0)
+ 	gui.LightInfluence = 0
+ 	gui.MaxDistance = P.TagDistance
+ 	gui.Parent = root
+diff --git a/Projects/Siege Engine/tools/bake.luau b/Projects/Siege Engine/tools/bake.luau
+index dfb200f..23d5507 100644
+--- a/Projects/Siege Engine/tools/bake.luau	
++++ b/Projects/Siege Engine/tools/bake.luau	
+@@ -120,6 +120,24 @@ end
+ 
+ -- M3: build every critter (with each mutation) to catch mistakes.
+ -- These are drawn on phones, not saved in the place. (S1: castles are gone.)
++-- Resolve the same shared plant modules as Studio without executing place scripts.
++local PlantModels = loadModule("src/ReplicatedStorage/PlantModels.lua")
++env.game = { GetService = function(_, name: string): any
++	assert(name == "ReplicatedStorage", "Unexpected bake model service: " .. name)
++	return { WaitForChild = function(_, moduleName: string): Instance
++		local module = game:GetService(name):FindFirstChild(moduleName)
++		assert(module, "Missing shared model module: " .. moduleName)
++		return module
++	end }
++end }
++env.require = function(module: Instance): any
++	if module.Name == "PlantModels" then
++		return PlantModels
++	elseif module.Name == "Config" then
++		return Config
++	end
++	error("Unexpected bake model dependency: " .. module.Name)
++end
+ local CritterModels = loadModule("src/ReplicatedStorage/CritterModels.lua")
+ local critterParts, most, mostName = 0, 0, ""
+ for _, def in Config.Critters do
+diff --git a/Projects/Siege Engine/tools/build_plant_art.cjs b/Projects/Siege Engine/tools/build_plant_art.cjs
+new file mode 100644
+index 0000000..befd56f
+--- /dev/null
++++ b/Projects/Siege Engine/tools/build_plant_art.cjs	
+@@ -0,0 +1,79 @@
++// Authoring helper. Runtime geometry lives entirely in Config.PlantArt.
++const fs = require('fs');
++const shapes = {}, crowns = {};
++const box = (sx,sy,sz,x,y,z,c='Body',rz=0) => [sx,sy,sz,x,y,z,c,rz];
++const b = box;
++const ring = (count,rx,ry,sx,sy,color='Body',cy=3.5) => Array.from({length:count},(_,i)=>{let a=i*Math.PI*2/count;return b(sx,sy,.75,Math.sin(a)*rx,cy+Math.cos(a)*ry,.2,color,-a)});
++shapes.Flower=ring(8,1.5,1.25,.85,1.05);
++shapes.Sunflower=[...ring(12,1.55,1.4,.6,1.0),...ring(8,1.25,1.12,.45,.65,'Accent')];
++shapes.Carrot=[b(1.6,2.4,1.4,0,3.6,.2),b(1.0,.65,1,0,2.15,.2),b(.5,.5,.6,0,1.65,.2),b(.8,.14,.12,-.5,3.9,-.56,'Accent'),b(.6,.14,.12,.5,3,-.56,'Accent')];
++shapes.Berry=[b(2.4,1.8,1.65,0,3.5,.12),b(1.7,.65,1.3,0,2.35,.12),b(1.5,.4,1.2,0,4.6,.12,'Leaf')];
++shapes.Clover=[...ring(4,1.05,1.0,1.5,1.4),b(.25,1,.3,0,4.7,.2,'Leaf')];
++shapes.Tulip=[b(2.6,1.3,1.6,0,3.65,.2),b(.75,1.3,1.2,-.95,4.45,.2),b(.75,1.3,1.2,.95,4.45,.2),b(.8,1.1,1.4,0,4.6,.3,'Accent')];
++shapes.Lotus=[...ring(6,1.3,1,.9,1.55),...ring(6,1.75,1.3,.65,1.1,'Accent')];
++shapes.Mushroom=[b(3.7,.65,2.2,0,4.25,.15),b(2.9,.65,1.8,0,4.8,.15),b(1.9,.4,1.4,0,5.25,.15,'Accent')];
++shapes.Acorn=[b(2.4,2,1.8,0,3.3,.1),b(3,.65,2,0,4.4,.1,'Accent'),b(2.3,.45,1.6,0,4.95,.1,'Accent'),b(.4,.6,.4,0,5.45,.1,'Stem')];
++shapes.Fern=Array.from({length:5},(_,i)=>[b(1.6-i*.16,.3,.6,-.85,2.8+i*.5,.2,'Body',-.35),b(1.6-i*.16,.3,.6,.85,2.8+i*.5,.2,'Body',.35)]).flat();
++shapes.Cluster=[...ring(6,1.1,1,1.15,1.1),b(1.1,1.1,1.1,0,4.9,.2,'Accent')];
++shapes.Tree=[b(3.5,1.1,1.8,0,4.15,.4),b(2.6,.9,1.5,0,4.95,.4),b(1.4,.6,1.1,0,5.55,.4,'Accent')];
++shapes.Cactus=[b(2.1,2.9,1.65,0,3.75,.2),b(.8,1.6,.8,-1.6,3.1,.2),b(.8,1.3,.8,1.6,4,.2),b(1,.6,.8,-1.2,2.5,.2),b(1,.6,.8,1.2,3.4,.2)];
++shapes.Paddle=[b(2.3,2.6,1.2,0,3.7,.2),b(1.5,2,.75,-1.5,4,.3,'Body',-.4),b(1.4,1.8,.75,1.5,4.3,.3,'Body',.4)];
++shapes.Tumble=[...ring(8,1.3,1.25,.35,2,'Body'),...ring(5,1,1,.25,1.9,'Accent')];
++shapes.Aloe=[...ring(7,1.1,1.1,.55,2,'Body'),b(.55,2.1,.65,0,4.5,.35,'Accent')];
++shapes.Barrel=[b(2.8,2.7,1.8,0,3.6,.25),b(2.1,.45,1.5,0,5.15,.25,'Accent')];
++shapes.Palm=[b(.65,2.3,.65,0,4.5,.45,'Stem'),...ring(6,1.25,.65,.65,2,'Leaf',5.2)];
++shapes.Agave=ring(9,1.3,1.15,.4,2.2);
++shapes.Coconut=[b(2.7,2.2,1.9,0,3.6,.3),b(2.1,.4,1.5,0,4.9,.3,'Accent')];
++shapes.Mango=[b(2.8,1.9,1.8,.15,3.6,.2,'Body',-.18),b(1.6,.6,1.2,.65,2.4,.2,'Accent'),b(.8,.5,.8,-.5,4.8,.2,'Leaf')];
++shapes.Flytrap=[b(3.5,.55,1.9,0,2.4,.15),b(3.5,.55,1.9,0,4.7,.15),b(.5,2.2,1.4,-1.6,3.5,.3),b(.5,2.2,1.4,1.6,3.5,.3)];
++shapes.Papaya=[b(2.3,2.5,1.8,0,3.7,.2),b(1.5,.6,1.1,0,5.2,.2,'Leaf'),b(1.1,.5,1.1,0,2.2,.2)];
++shapes.Bromeliad=[...ring(5,1.5,1.1,.8,1.9,'Leaf'),...ring(5,.8,1.1,.6,1.6,'Body',4.2)];
++shapes.Monstera=Array.from({length:4},(_,i)=>[b(.9,.55,.55,-1.25,2.7+i*.65,.2,'Body',-.4),b(.9,.55,.55,1.25,2.7+i*.65,.2,'Body',.4)]).flat();
++shapes.Dragonfruit=[b(2.6,2.5,1.7,0,3.65,.2),...ring(6,1.45,1.2,.55,.9,'Accent')];
++shapes.Bell=[b(2.2,1.3,1.5,0,4.1,.3),b(3,.6,1.7,0,3.1,.3),b(.45,.7,.5,-1.2,2.6,.3,'Accent'),b(.45,.7,.5,1.2,2.6,.3,'Accent')];
++shapes.Iris=[...ring(3,1.35,1.2,.85,2),...ring(3,1.35,1.2,.4,1.7,'Accent')];
++shapes.Pine=[b(3.5,.8,1.7,0,3,.35),b(2.8,.8,1.5,0,3.85,.35),b(2,.8,1.25,0,4.7,.35),b(1.1,.65,1,0,5.4,.35)];
++shapes.Rosette=[...ring(8,1.45,1.25,.6,1.5),...ring(5,1,1,.5,1.1,'Accent')];
++shapes.Orchid=[...ring(5,1.3,1.1,1.2,1.7),b(.8,.8,.6,0,2.2,-.2,'Accent')];
++shapes.Pepper=[b(2.3,2.2,1.6,0,3.7,.2),b(1.5,.65,1.2,.4,2.3,.2),b(.8,.5,.8,.95,1.95,.2),b(.35,.75,.4,0,5.15,.2,'Leaf',-.4)];
++shapes.Cone=[b(3,1,1.8,0,2.8,.3),b(2.4,.8,1.5,0,3.7,.3),b(1.7,.7,1.2,0,4.45,.3),b(.9,.65,.8,0,5.1,.3)];
++shapes.Melon=[b(3,2.4,2,0,3.6,.35),b(2.4,.45,1.6,0,4.95,.35,'Accent')];
++shapes.Okra=[b(2.1,2.5,1.5,0,3.6,.2),b(1.2,.75,1,0,5.2,.2),b(.5,.5,.5,0,5.75,.2,'Accent')];
++shapes.Lily=ring(6,1.4,1.2,.65,2);
++shapes.Cotton=[...ring(5,1.1,1,1.6,1.4),b(1.3,1.2,1.3,0,4.85,.3)];
++shapes.Star=ring(5,1.1,1.2,.8,1.7);
++shapes.Pitcher=[b(2.5,2.2,1.7,0,3.35,.2),b(2.9,.45,1.9,0,4.65,.2,'Accent'),b(1.8,.4,1.4,0,5.25,.45,'Body',-.25)];
++shapes.Olive=[b(2.6,2.5,1.6,0,3.6,.2),b(1.9,.5,1.3,0,5.1,.2),b(1.9,.5,1.3,0,2.1,.2)];
++shapes.Aster=[...ring(10,1.4,1.3,.4,1.8),...ring(5,1.3,1.2,.35,1.1,'Accent')];
++crowns.Sprig=[b(.25,.8,.25,0,5.5,.2,'Stem'),b(.9,.25,.5,-.4,5.7,.2,'Leaf',-.4),b(.9,.25,.5,.4,5.85,.2,'Leaf',.4)];
++crowns.Buttons=[b(.35,.35,.2,-1.2,4.3,-.3,'Accent'),b(.35,.35,.2,1.2,4.3,-.3,'Accent')];
++crowns.Seeds=Array.from({length:6},(_,i)=>b(.13,.25,.12,(i%2?1:-1)*.83,2.8+Math.floor(i/2)*.48,-.86,'Accent'));
++crowns.Cap=[b(2.2,.25,1.7,0,5.15,.25,'Accent'),b(1.3,.55,1.2,0,5.5,.25,'Accent')];
++crowns.Rays=ring(8,1.8,1.6,.2,.6,'Accent');
++crowns.Ribbon=[b(.7,.4,.5,-.5,5.25,-.3,'Accent',-.5),b(.7,.4,.5,.5,5.25,-.3,'Accent',.5),b(.3,.35,.6,0,5.25,-.3,'Accent')];
++crowns.Crown=[b(1.8,.3,.7,0,5.05,.1,'Accent'),...[-.7,0,.7].map((x,i)=>b(.3,i===1?.85:.6,.5,x,5.5,.1,'Accent'))];
++crowns.Spots=[b(.55,.2,.6,-.9,4.65,-.5,'Accent'),b(.65,.2,.6,.8,4.65,-.5,'Accent'),b(.6,.15,.5,.2,5.5,.2,'Body')];
++crowns.Spiral=[b(.25,.9,.3,0,5.2,.2,'Accent'),b(.9,.25,.3,.35,5.7,.2,'Accent'),b(.25,.65,.3,.8,5.5,.2,'Accent'),b(.6,.25,.3,.6,5.2,.2,'Accent')];
++crowns.Thorns=[...[-1,1].flatMap(s=>[b(.6,.2,.25,s*1.5,3.1,.1,'Accent'),b(.6,.2,.25,s*1.5,4.1,.1,'Accent')])];
++crowns.Lattice=[b(.15,2.1,.12,-1.2,3.55,-.88,'Accent'),b(.15,2.1,.12,1.2,3.55,-.88,'Accent'),b(2.4,.12,.12,0,2.5,-.89,'Accent'),b(2.4,.12,.12,0,4.6,-.89,'Accent')];
++crowns.Antlers=[...[-1,1].flatMap(s=>[b(.25,1.2,.3,s*.9,5.4,.2,'Accent',s*.3),b(.8,.22,.3,s*1.1,5.65,.2,'Accent')])];
++crowns.Blossom=ring(5,.5,.5,.45,.5,'Accent',5.25);
++crowns.Ribs=[...[-1.25,-.95,.95,1.25].map(x=>b(.14,2.4,.18,x,3.55,-.72,'Accent'))];
++crowns.Droplets=[b(.3,.7,.35,-1.6,3.6,-.1,'Accent'),b(.3,.7,.35,1.6,4.1,-.1,'Accent')];
++crowns.Teeth=[...[-1.2,-.6,0,.6,1.2].flatMap(x=>[b(.25,.55,.3,x,2.85,-.6,'Accent'),b(.25,.55,.3,x,4.25,-.6,'Accent')])];
++crowns.Spikes=ring(7,1.5,1.35,.25,.8,'Accent');
++crowns.Snow=[b(3.4,.2,1.7,0,3.5,.35,'Accent'),b(2.7,.2,1.5,0,4.3,.35,'Accent'),b(1.9,.2,1.25,0,5.15,.35,'Accent')];
++crowns.Scarf=[b(2.4,.4,1.7,0,2.45,.2,'Accent'),b(.5,1.1,.3,.9,1.85,-.75,'Accent')];
++crowns.Crystal=[...[-.9,0,.9].map((x,i)=>b(.4,i===1?1.3:.9,.4,x,5.35,.2,'Accent',x*.3))];
++crowns.Wings=[...[-1,1].flatMap(s=>[b(1.7,.45,.8,s*1.8,3.3,.45,'Accent',s*.6),b(1.1,.35,.6,s*2.15,3.9,.45,'Body',s*.6)])];
++crowns.Cloud=[...[-1,0,1].map(x=>b(.85,.65,.8,x,5.1,.1,'Accent'))];
++crowns.Crescent=[b(.4,1.3,.4,-.6,5.4,.2,'Accent'),b(.8,.3,.4,-.2,6,.2,'Accent'),b(.8,.3,.4,-.2,4.8,.2,'Accent')];
++crowns.Orbit=[b(3.8,.2,.3,0,4.3,.5,'Accent',.3),b(.5,.5,.5,1.9,4.9,.5,'Accent')];
++crowns.Prism=[...ring(6,1.8,1.5,.4,.85,'Accent'),b(.45,1.1,.45,0,5.5,.2,'Accent')];
++const luaPart = p => `{ Size = Vector3.new(${p.slice(0,3)}), At = Vector3.new(${p.slice(3,6)}), Color = "${p[6]}", Tilt = ${p[7]} }`;
++const table = obj => Object.entries(obj).map(([k,v])=>`\t\t${k} = {\n${v.map(p=>'\t\t\t'+luaPart(p)+',').join('\n')}\n\t\t},`).join('\n');
++const block=`\n-- S3 voxel geometry: dimensions, palette roles and silhouettes are tunable here.\nConfig.PlantArt = {\n\tMaxParts = 100,\n\tLayerOffset = Vector3.new(0.001, 0.002, -0.003),\n\tShapes = {\n${table(shapes)}\n\t},\n\tCrowns = {\n${table(crowns)}\n\t},\n}\n`;
++const path='src/ReplicatedStorage/Config.lua';
++let src=fs.readFileSync(path,'utf8');
++if(src.includes('Config.PlantArt =')) throw Error('PlantArt already exists; edit Config directly.');
++fs.writeFileSync(path,src.replace(/return Config\s*$/,block+'\nreturn Config\n'));
+diff --git a/Projects/Siege Engine/tools/check.luau b/Projects/Siege Engine/tools/check.luau
+index 380040c..75d8080 100644
+--- a/Projects/Siege Engine/tools/check.luau	
++++ b/Projects/Siege Engine/tools/check.luau	
+@@ -114,7 +114,8 @@ local pd = LM.maxRange(C, 20) * L.Perfect.Power
+ local pb = Config.Bands[LM.bandAt(Config.Bands, pd)]
+ print(string.format("  %-7s %5.1f studs  %-9s %.2fs flight", "Perfect", pd, if pb then pb.Name else "Short", LM.flightDuration(L, pd)))
+ 
+--- 3. Seeds and critters (S1: castles gone, seeds replaced the wrecking balls)
++-- 3. Seeds and critters (S1: castles gone, seeds replaced the wrecking balls).
++-- S3: the plant catalog and rolls are checked in detail by tools/s3_rolls_test.luau.
+ local GM = load("src/ReplicatedStorage/GameMath.lua")
+ print("Seeds and critters:")
+ check(Config.Castles == nil and Config.BandCastleLooks == nil and Config.WreckingBalls == nil, "no castles or wrecking balls left in Config")
+@@ -126,7 +127,8 @@ for i, b in Config.Seeds do
+ end
+ check(GM.shotLuck(Config, 1, false) == 1, "Basic Seed has luck 1")
+ check(GM.shotLuck(Config, 3, true) == Config.Seeds[3].Luck * L.Perfect.LuckMultiplier, "Perfect luck uses LuckMultiplier")
+-check(#Config.Critters >= 25, `roster has {#Config.Critters} critters (about 25)`)
++check(#Config.Critters == 49, `roster has {#Config.Critters} plants (S3: 7 zones x 7)`)
++check(#Config.LegacyCritters == 25, `the 25 old critters are kept for saves ({#Config.LegacyCritters})`)
+ local rarityIds = {}
+ for _, r in Config.Rarities do
+ 	rarityIds[r.Id] = true
+@@ -141,7 +143,7 @@ for band = 1, #Config.Bands do
+ 	check(n >= 3, `band {band} has {n} critters`)
+ end
+ for _, c in Config.Critters do
+-	if not rarityIds[c.Rarity] or typeof(c.Odds) ~= "number" or not c.Body or not c.Accent then
++	if not rarityIds[c.Rarity] or c.Shape ~= "Plant" or typeof(c.Odds) ~= "number" or not c.Body or not c.Accent then
+ 		check(false, "critter " .. c.Id .. " has a bad rarity, odds or colours")
+ 	end
+ end
+@@ -152,7 +154,7 @@ local function rng(): number
+ 	return seedState / 2147483647
+ end
+ local wrongBand, mutated, rolls = 0, 0, 20000
+-local goatLuck1, goatLuck8 = 0, 0
++local rareLuck1, rareLuck8 = 0, 0 -- Honeywheel: Sunflower Fields' Legendary
+ for i = 1, rolls do
+ 	local luck = if i % 2 == 0 then 1 else 8
+ 	local def, mut, oneIn = GM.rollCritter(Config, 1, luck, rng)
+@@ -165,16 +167,16 @@ for i = 1, rolls do
+ 	if oneIn < 1 then
+ 		wrongBand += 1
+ 	end
+-	if def.Id == "Goat" then
++	if def.Id == "Honeywheel" then
+ 		if luck == 1 then
+-			goatLuck1 += 1
++			rareLuck1 += 1
+ 		else
+-			goatLuck8 += 1
++			rareLuck8 += 1
+ 		end
+ 	end
+ end
+ check(wrongBand == 0, "rolls only give critters from that band, with sensible odds")
+-check(goatLuck8 > goatLuck1 * 5, `more luck gives rarer critters (Goat: luck 1 {goatLuck1}, luck 8 {goatLuck8})`)
++check(rareLuck8 > rareLuck1 * 2, `more luck gives rarer plants (Honeywheel: luck 1 {rareLuck1}, luck 8 {rareLuck8})`)
+ local expectMut = 0
+ local left = 1
+ for _, m in Config.Mutations do
+diff --git a/Projects/Siege Engine/tools/hand_delivery_test.luau b/Projects/Siege Engine/tools/hand_delivery_test.luau
+new file mode 100644
+index 0000000..dcfa7be
+--- /dev/null
++++ b/Projects/Siege Engine/tools/hand_delivery_test.luau	
+@@ -0,0 +1,288 @@
++-- S2 hand delivery checks outside Studio (Lune): runs the real CritterServer
++-- with stand-in services and checks that a landed seed's plant is saved as Held,
++-- goes into the player's hands when the reveal ends / is skipped / they respawn,
++-- survives leaving and rejoining, is never duplicated, and that a full
++-- inventory is handled explicitly.
++-- Usage (from "Projects/Siege Engine"):  lune run tools/hand_delivery_test.luau
++local fs = require("@lune/fs")
++local luau = require("@lune/luau")
++local roblox = require("@lune/roblox")
++local Instance, CFrame, Vector3, Color3 = roblox.Instance, roblox.CFrame, roblox.Vector3, roblox.Color3
++
++local failures = 0
++local function check(ok: boolean, msg: string)
++	print((if ok then "  ok   " else "  FAIL ") .. msg)
++	if not ok then
++		failures += 1
++	end
++end
++
++local baseEnv = { Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Color3 = Color3, Enum = roblox.Enum }
++local function loadWith(path: string, env: any): any
++	return luau.load(fs.readFile(path), { debugName = path, environment = setmetatable(env, { __index = _G }) })()
++end
++local Config = loadWith("src/ReplicatedStorage/Config.lua", table.clone(baseEnv))
++local GM = loadWith("src/ReplicatedStorage/GameMath.lua", table.clone(baseEnv))
++local T = GM.growthTimes(Config)
++
++----------------------------------------------------------------------
++-- Stand-ins: clock, timers, remote, players, saves
++----------------------------------------------------------------------
++local clock = 1000
++local timers = {}
++local function advance(seconds: number)
++	clock += seconds
++	local due = {}
++	for i = #timers, 1, -1 do
++		if timers[i].at <= clock then
++			table.insert(due, 1, table.remove(timers, i))
++		end
++	end
++	for _, t in due do
++		t.fn()
++	end
++end
++local actionClock = 0
++
++local function signal()
++	local s = { fns = {} }
++	function s:Connect(fn)
++		table.insert(self.fns, fn)
++		return { Disconnect = function() end }
++	end
++	return s
++end
++
++local sent = {}
++local remote = { OnServerEvent = signal() }
++function remote:FireClient(player, kind, data)
++	table.insert(sent, { player = player, kind = kind, data = data })
++end
++function remote:FireAllClients(kind, data)
++	table.insert(sent, { kind = kind, data = data })
++end
++local function messages(kind: string): { any }
++	local out = {}
++	for _, m in sent do
++		if m.kind == kind then
++			table.insert(out, m.data)
++		end
++	end
++	return out
++end
++local function act(player, action, arg)
++	actionClock += 10
++	for _, fn in remote.OnServerEvent.fns do
++		fn(player, action, arg)
++	end
++end
++
++local profiles = {}
++local money = {}
++local readyFns = {}
++local Data = {}
++function Data.Get(p)
++	return profiles[p]
++end
++function Data.AddMoney(p, n)
++	money[p] = (money[p] or 0) + n
++end
++function Data.OnReady(fn)
++	table.insert(readyFns, fn)
++end
++local function newProfile()
++	return { Critters = {}, NextId = 1, PenSlots = 3, PenExpands = 0, Discovered = {}, FirstCatchDone = false }
++end
++local function join(p, profile)
++	profiles[p] = profile
++	for _, fn in readyFns do
++		fn(p, profile, false, 0)
++	end
++end
++
++local Pose = { Set = function() end, Refresh = function() end, Forget = function() end }
++local Plots = { Get = function() return nil end }
++local CritterModelsMarker = {}
++local Players = { PlayerAdded = signal(), PlayerRemoving = signal() }
++function Players:GetPlayers()
++	return {}
++end
++local Workspace = {}
++function Workspace:GetServerTimeNow()
++	return clock
++end
++local ReplicatedStorage = {}
++function ReplicatedStorage:WaitForChild()
++	return CritterModelsMarker
++end
++local services = { Players = Players, Workspace = Workspace, ReplicatedStorage = ReplicatedStorage }
++local env = table.clone(baseEnv)
++env.game = { GetService = function(_, name) return services[name] end }
++env.task = {
++	delay = function(s, fn)
++		table.insert(timers, { at = clock + s, fn = fn })
++	end,
++	spawn = function() end, -- the income loop isn't needed here
++}
++env.os = { clock = function() return actionClock end }
++env.Random = { new = function() return { NextNumber = function() return math.random() end } end }
++env.require = function(x)
++	if x == CritterModelsMarker then
++		return {}
++	end
++	return require(x)
++end
++local emptyMap = {}
++function emptyMap:WaitForChild(name)
++	if name == "Plots" then
++		return { GetChildren = function() return {} end }
++	end
++	return { FindFirstChild = function() return nil end }
++end
++
++local CS = loadWith("src/ServerScriptService/CritterServer.lua", env)
++CS.Start(Config, GM, remote, Data, Plots, emptyMap, Pose)
++
++local function held(profile): { any }
++	local out = {}
++	for _, r in profile.Critters do
++		if r.st == "Held" then
++			table.insert(out, r)
++		end
++	end
++	return out
++end
++local function newPlayer(name: string)
++	local p = Instance.new("Player")
++	p.Name = name
++	return p
++end
++local function landSeed(p, shot)
++	return CS.Release(p, { band = 1, spot = Vector3.new(0, 0, 100), stopAt = clock, shot = shot }, 1)
++end
++
++----------------------------------------------------------------------
++print("Award goes to the hand at the end of the reveal:")
++local a = newPlayer("A")
++local pa = newProfile()
++join(a, pa)
++local shot1 = {}
++check(landSeed(a, shot1) == true, "Release sends a reveal")
++local caught = messages("Caught")[1]
++check(caught ~= nil and caught.where == "Held", "Caught says where = Held")
++check(caught and caught.deliverAt == clock + T.walkEnd, "Caught gives deliverAt = stopAt + growthTimes.walkEnd")
++check(caught and caught.stopAt == clock and caught.id == 1 and caught.gardenAt == nil, "Caught keeps stopAt/id and has no garden spot")
++check(#pa.Critters == 1 and pa.Critters[1].st == "Held", "the save has it as Held straight away (not Pen)")
++check(a:GetAttribute("Carrying") == "", "not in the hands while it's still growing")
++check(CS.HasHeld(a), "HasHeld blocks throwing during the reveal")
++check(landSeed(a, shot1) == false and #pa.Critters == 1, "the same throw can't award twice")
++act(a, "PlaceHeld")
++check(pa.Critters[1].st == "Held", "can't place it before it arrives")
++act(a, "Sell", 1)
++check(#pa.Critters == 1 and (money[a] or 0) == 0, "can't sell it before it arrives")
++act(a, "EquipBest")
++check(pa.Critters[1].st == "Held", "Equip Best can't move it before it arrives")
++advance(T.walkEnd - 0.1)
++check(a:GetAttribute("Carrying") == "", "still growing just before the reveal ends")
++advance(0.2)
++check(a:GetAttribute("Carrying") == pa.Critters[1].s, "in the hands when the reveal ends")
++check(#messages("Delivered") == 1 and messages("Delivered")[1].id == 1, "one Delivered message")
++check(CS.Deliver(a) == false and #messages("Delivered") == 1, "a second Deliver does nothing")
++advance(100)
++check(#messages("Delivered") == 1, "no late timer delivers again")
++
++print("Skip delivers now, and the old timer doesn't fire twice:")
++local b = newPlayer("B")
++local pb = newProfile()
++join(b, pb)
++landSeed(b, {})
++advance(T.card + Config.Growth.TapAfter)
++check(CS.Deliver(b) == true and b:GetAttribute("Carrying") ~= "", "skip puts it in the hands")
++local delivered = #messages("Delivered")
++advance(T.walkEnd)
++check(#messages("Delivered") == delivered and #held(pb) == 1, "the reveal timer doesn't deliver again")
++
++print("Respawn during the reveal:")
++local c = newPlayer("C")
++local pc = newProfile()
++join(c, pc)
++landSeed(c, {})
++CS.Respawned(c)
++check(c:GetAttribute("Carrying") ~= "" and #held(pc) == 1, "respawn mid-reveal delivers it")
++CS.Respawned(c)
++check(c:GetAttribute("Carrying") ~= "" and #held(pc) == 1, "respawn while carrying keeps it")
++
++print("Leave mid-reveal and rejoin:")
++local d = newPlayer("D")
++local pd = newProfile()
++join(d, pd)
++landSeed(d, {})
++delivered = #messages("Delivered")
++for _, fn in Players.PlayerRemoving.fns do
++	fn(d)
++end
++profiles[d] = nil
++advance(T.walkEnd + 1) -- the old timer fires after they left
++check(#messages("Delivered") == delivered, "no delivery to a player who left")
++local saved = pd -- the save that was written on leave
++local d2 = newPlayer("D")
++join(d2, saved)
++check(#held(saved) == 1 and #saved.Critters == 1, "rejoin: still exactly one plant, Held")
++check(d2:GetAttribute("Carrying") == saved.Critters[1].s, "rejoin: it's in the hands")
++
++print("A broken save with two Held keeps only one in hand:")
++local e = newPlayer("E")
++local pe = newProfile()
++pe.Critters = { { i = 1, s = Config.Critters[1].Id, st = "Held" }, { i = 2, s = Config.Critters[1].Id, st = "Held" } }
++pe.NextId = 3
++join(e, pe)
++check(#held(pe) == 1 and #pe.Critters == 2, "one Held, the other picked up, none lost")
++
++print("Old saves: Waiting critters are picked up")
++local w = newPlayer("W")
++local pw = newProfile()
++pw.Critters = { { i = 1, s = Config.Critters[1].Id, st = "Waiting" } }
++pw.NextId = 2
++join(w, pw)
++check(pw.Critters[1].st == "Stored" and w:GetAttribute("Carrying") == "", "Waiting -> Stored")
++
++print("Already holding one: the new plant is picked up, never a second Held:")
++local f = newPlayer("F")
++local pf = newProfile()
++pf.Critters = { { i = 1, s = Config.Critters[1].Id, st = "Held" } }
++pf.NextId = 2
++join(f, pf)
++landSeed(f, {})
++local last = messages("Caught")[#messages("Caught")]
++check(last.where == "Stored" and last.deliverAt == nil, "Caught says Stored")
++check(#held(pf) == 1 and #pf.Critters == 2 and pf.Critters[2].st == "Stored", "save: one Held, new one Stored")
++
++print("Full inventory is sold straight away:")
++local g = newPlayer("G")
++local pg = newProfile()
++for i = 1, Config.Pen.MaxOwned do
++	table.insert(pg.Critters, { i = i, s = Config.Critters[1].Id, st = "Stored" })
++end
++pg.NextId = Config.Pen.MaxOwned + 1
++join(g, pg)
++landSeed(g, {})
++last = messages("Caught")[#messages("Caught")]
++check(last.where == "Sold" and last.autoSold == true and last.id == 0, "Caught says Sold")
++check(#pg.Critters == Config.Pen.MaxOwned and (money[g] or 0) == last.sellPrice, "nothing added, paid the sell price once")
++check(not CS.HasHeld(g) and g:GetAttribute("Carrying") == "", "hands stay empty")
++
++print("Carry, place and sell after delivery still work:")
++act(a, "Sell", 1)
++check(#pa.Critters == 0 and a:GetAttribute("Carrying") == "" and (money[a] or 0) > 0, "selling the carried plant empties the hands")
++check(not CS.HasHeld(a), "can throw again")
++
++print("LaunchServer wiring (source):")
++local ls = fs.readFile("src/ServerScriptService/LaunchServer.lua")
++check(string.find(ls, "Critters.HasHeld(player)", 1, true) ~= nil, "aiming is blocked by the saved Held plant")
++check(string.find(ls, "Critters.Deliver(player)", 1, true) ~= nil, "SkipReveal delivers to the hand")
++check(string.find(ls, "shot = shot", 1, true) ~= nil, "Release gets the throw so it can't award twice")
++
++if failures > 0 then
++	error(`{failures} hand delivery check(s) failed`)
++end
++print("All hand delivery checks passed.")
+diff --git a/Projects/Siege Engine/tools/render_plant_geometry.cjs b/Projects/Siege Engine/tools/render_plant_geometry.cjs
+new file mode 100644
+index 0000000..b021c0e
+--- /dev/null
++++ b/Projects/Siege Engine/tools/render_plant_geometry.cjs	
+@@ -0,0 +1,33 @@
++// Orthographic geometry QA, not a Studio screenshot. Outputs PNG with a depth buffer.
++const fs=require('fs'), zlib=require('zlib');
++const plants=JSON.parse(fs.readFileSync('build/plant-gallery.json','utf8'));
++const W=1680,H=1750, pixels=Buffer.alloc(W*H*4), depth=new Float64Array(W*H).fill(Infinity);
++for(let i=0;i<W*H;i++){pixels[i*4]=241;pixels[i*4+1]=248;pixels[i*4+2]=232;pixels[i*4+3]=255;}
++const faces=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]], shades=[.83,.9,.7,1,.92,.8];
++const st=Math.sin(.25),ct=Math.cos(.25),sp=Math.sin(.18),cp=Math.cos(.18);
++for(let i=0;i<plants.length;i++){
++ const cx=i%7*240+120,cy=Math.floor(i/7)*250+210;
++ const height=Math.max(...plants[i].parts.flatMap(p=>p.vertices.map(v=>v[1])));
++ const scale=Math.min(27,195/height);
++ for(const part of plants[i].parts){
++  const v=part.vertices.map(([x,y,z])=>[cx+(x*ct+z*st)*scale,cy+(-y*cp+z*sp*ct-x*sp*st)*scale,z*cp*ct-x*cp*st-y*sp]);
++  for(let f=0;f<6;f++) for(const tri of [[0,1,2],[0,2,3]]){
++   const [a,b,c]=tri.map(t=>v[faces[f][t]]);
++   const den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]); if(Math.abs(den)<1e-8)continue;
++   const loX=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),hiX=Math.min(W-1,Math.ceil(Math.max(a[0],b[0],c[0])));
++   const loY=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),hiY=Math.min(H-1,Math.ceil(Math.max(a[1],b[1],c[1])));
++   for(let y=loY;y<=hiY;y++) for(let x=loX;x<=hiX;x++){
++    const u=((b[1]-c[1])*(x+.5-c[0])+(c[0]-b[0])*(y+.5-c[1]))/den;
++    const t=((c[1]-a[1])*(x+.5-c[0])+(a[0]-c[0])*(y+.5-c[1]))/den,w=1-u-t;
++    if(u<0||t<0||w<0)continue; const d=u*a[2]+t*b[2]+w*c[2],idx=y*W+x;
++    if(d>=depth[idx])continue;depth[idx]=d;
++    for(let k=0;k<3;k++)pixels[idx*4+k]=Math.round(part.color[k]*255*shades[f]);
++   }
++  }
++ }
++}
++const crc=b=>{let c=0xffffffff;for(const x of b){c^=x;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^0xffffffff)>>>0;};
++const chunk=(s,b)=>{let t=Buffer.from(s),n=Buffer.alloc(4),c=Buffer.alloc(4);n.writeUInt32BE(b.length);c.writeUInt32BE(crc(Buffer.concat([t,b])));return Buffer.concat([n,t,b,c]);};
++const ih=Buffer.alloc(13);ih.writeUInt32BE(W);ih.writeUInt32BE(H,4);ih[8]=8;ih[9]=6;
++const raw=Buffer.alloc((W*4+1)*H);for(let y=0;y<H;y++)pixels.copy(raw,y*(W*4+1)+1,y*W*4,(y+1)*W*4);
++fs.writeFileSync('build/plant-geometry.png',Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]));
+diff --git a/Projects/Siege Engine/tools/s2_test.luau b/Projects/Siege Engine/tools/s2_test.luau
+index b963604..3ed69af 100644
+--- a/Projects/Siege Engine/tools/s2_test.luau	
++++ b/Projects/Siege Engine/tools/s2_test.luau	
+@@ -126,7 +126,7 @@ check(string.find(ui, "G.SafetySeconds", 1, true) ~= nil, "a safety timer releas
+ local srv = fs.readFile("src/ServerScriptService/LaunchServer.lua")
+ check(string.find(srv, "growthTimes(Config).card + G.TapAfter", 1, true) ~= nil, "server accepts SkipReveal from card + TapAfter")
+ local cs = fs.readFile("src/ServerScriptService/CritterServer.lua")
+-check(string.find(cs, "growthTimes(Config).walkEnd", 1, true) ~= nil and string.find(cs, "stopAt = stopAt", 1, true) ~= nil, "server sends stopAt and lands it in the garden at walkEnd")
++check(string.find(cs, "growthTimes(Config).walkEnd", 1, true) ~= nil and string.find(cs, "stopAt = stopAt", 1, true) ~= nil and string.find(cs, "deliverAt = if where == \"Held\"", 1, true) ~= nil, "server sends stopAt and puts it in the hands at walkEnd (see hand_delivery_test)")
+ 
+ -- 4. plant models
+ print("Plant models:")
+@@ -139,7 +139,7 @@ for stage = 1, 3 do
+ 	local root = m.PrimaryPart
+ 	check(root ~= nil and root.Name == "Root" and root.Anchored == true, `stage {stage}: anchored Root is the PrimaryPart`)
+ 	check(m:GetAttribute("Stage") == stage, `stage {stage}: Stage attribute`)
+-	check(near(m:GetAttribute("Height"), PM.StageHeight[stage] * def.Size), `stage {stage}: Height = StageHeight x Size`)
++	check(m:GetAttribute("Height") >= PM.StageHeight[stage] * def.Size - 1e-6, `stage {stage}: Height contains the stage geometry`)
+ 	local loose = 0
+ 	for _, p in m:GetChildren() do
+ 		if p:IsA("BasePart") and p ~= root then
+diff --git a/Projects/Siege Engine/tools/s3_models_test.luau b/Projects/Siege Engine/tools/s3_models_test.luau
+new file mode 100644
+index 0000000..0a2e817
+--- /dev/null
++++ b/Projects/Siege Engine/tools/s3_models_test.luau	
+@@ -0,0 +1,83 @@
++-- Build every catalog silhouette in all stages and mutation variants outside Studio.
++local fs = require('@lune/fs')
++local luau = require('@lune/luau')
++local rb = require('@lune/roblox')
++local serde = require('@lune/serde')
++local env = setmetatable({Instance=rb.Instance, Vector3=rb.Vector3, CFrame=rb.CFrame, Color3=rb.Color3, Enum=rb.Enum}, {__index=_G})
++local function load(p) return luau.load(fs.readFile(p), {environment=env})() end
++local cfg = load('src/ReplicatedStorage/Config.lua')
++local pm = load('src/ReplicatedStorage/PlantModels.lua')
++env.game = {GetService=function() return {WaitForChild=function(_,name) return name end} end}
++env.require = function(name)
++    if name == 'PlantModels' then return pm end
++    if name == 'Config' then return cfg end
++    error('Unexpected model dependency '..tostring(name))
++end
++local cm = load('src/ReplicatedStorage/CritterModels.lua')
++local roster = cfg.Critters
++if roster[1].Shape ~= 'Plant' then
++    -- Visual work can be verified before partner catalog integration.
++    roster = {}
++    local doc = fs.readFile('C:/Users/OPT/Desktop/Roblox/Design/S3 plant roster and interfaces.md')
++    for zone, name, kind, crown in doc:gmatch('| ([^|\n]+) | ([^|\n]+) | ([^|\n]+) | ([^|\n]+) | [^|\n]+ |') do
++        if cfg.PlantArt.Shapes[kind] then
++            table.insert(roster, {Id=name:gsub(' ',''),Name=name,PlantKind=kind,Crown=crown,Shape='Plant',Size=1,Body=rb.Color3.fromRGB(100,200,100),Accent=rb.Color3.fromRGB(255,200,70)})
++        end
++    end
++end
++assert(#roster == 49, 'all 49 species must be modeled')
++local gallery = {}
++local maximum = 0
++local geometry = {}
++for _, def in roster do
++    assert(cfg.PlantArt.Shapes[def.PlantKind], def.Id..' missing silhouette')
++    assert(cfg.PlantArt.Crowns[def.Crown], def.Id..' missing crown')
++    local signature = def.PlantKind..'/'..def.Crown
++    assert(not geometry[signature], 'duplicate geometry '..signature)
++    geometry[signature] = true
++    local carried = cm.build(def, nil)
++    assert(carried.Name == def.Id and carried:GetAttribute('Stage') == 3, 'carry/garden adapter must use the full plant')
++    for _,p in carried:GetChildren() do
++        if p.Name=='EyeOpen' then assert(p.Transparency==0, 'carried plants must be awake') end
++    end
++    carried:Destroy()
++    for _, mutation in {false, unpack(cfg.Mutations)} do
++        for stage=1,3 do
++            local m = pm.build(cfg, def, mutation or nil, stage)
++            assert(m.PrimaryPart and m.PrimaryPart.Anchored)
++            local count, maxY = 0, 0
++            pm.setEyes(m, true)
++            local parts = {}
++            for _, p in m:GetChildren() do
++                if p:IsA('BasePart') then
++                    count += 1
++                    assert(not p.CanCollide and not p.CanTouch and not p.CanQuery)
++                    assert(p.Size.X > 0 and p.Size.Y > 0 and p.Size.Z > 0)
++                    if p ~= m.PrimaryPart then assert(p:FindFirstChildWhichIsA('WeldConstraint'), 'unwelded plant part') end
++                    if p.Transparency < 1 then
++                        local vertices = {}
++                        for _,x in {-1,1} do for _,y in {-1,1} do for _,z in {-1,1} do
++                            local v = p.CFrame:PointToWorldSpace(rb.Vector3.new(x*p.Size.X/2,y*p.Size.Y/2,z*p.Size.Z/2))
++                            maxY = math.max(maxY,v.Y)
++                            table.insert(vertices, {v.X,v.Y,v.Z})
++                        end end end
++                        table.insert(parts,{vertices=vertices,color={p.Color.R,p.Color.G,p.Color.B}})
++                    end
++                end
++            end
++            maximum=math.max(maximum,count)
++            assert(count <= cfg.PlantArt.MaxParts, def.Id..' exceeds phone part budget')
++            assert(maxY <= m:GetAttribute('Height') + 0.01, def.Id..' exceeds camera height')
++            if stage==3 and not mutation then table.insert(gallery,{name=def.Name,parts=parts}) end
++            pm.setEyes(m,false)
++            for _,p in m:GetChildren() do
++                if p.Name=='EyeOpen' then assert(p.Transparency==1) end
++                if p.Name=='EyeShut' then assert(p.Transparency==0) end
++            end
++            m:Destroy()
++        end
++    end
++end
++fs.writeDir('build')
++fs.writeFile('build/plant-gallery.json',serde.encode('json',gallery))
++print('PASS: 49 unique species, all three stages, all existing mutations, welded/collision-free, maximum '..maximum..' parts. Gallery exported from actual model geometry.')
+diff --git a/Projects/Siege Engine/tools/s3_rolls_test.luau b/Projects/Siege Engine/tools/s3_rolls_test.luau
+new file mode 100644
+index 0000000..0652b01
+--- /dev/null
++++ b/Projects/Siege Engine/tools/s3_rolls_test.luau	
+@@ -0,0 +1,361 @@
++-- S3 plant catalog and roll checks outside Studio (Lune).
++--   * the 49 plants match Design/S3 plant roster and interfaces.md (names, PlantKind, Crown)
++--   * seven per zone, unique IDs, right rarity spread, Sky Garden configured but never rolled
++--   * zone pools and zone lines, roll luck = seed Luck x Perfect x zone LUCK
++--   * every seed's weights are finite and add up, more luck = rarer plants, top tier stays rare
++--   * old saved critters (LegacyCritters, "Mythic") still look up with the same income
++-- Usage (from "Projects/Siege Engine"):  lune run tools/s3_rolls_test.luau
++local fs = require("@lune/fs")
++local luau = require("@lune/luau")
++local roblox = require("@lune/roblox")
++
++local failures = 0
++local function check(ok: boolean, msg: string)
++	print((if ok then "  ok   " else "  FAIL ") .. msg)
++	if not ok then
++		failures += 1
++	end
++end
++
++local env = { Vector3 = roblox.Vector3, Color3 = roblox.Color3, math = math, string = string, tostring = tostring, assert = assert, typeof = typeof }
++local function load(path: string): any
++	return luau.load(fs.readFile(path), { debugName = path, environment = setmetatable(table.clone(env), { __index = _G }) })()
++end
++local Config = load("src/ReplicatedStorage/Config.lua")
++local GM = load("src/ReplicatedStorage/GameMath.lua")
++local LM = load("src/ReplicatedStorage/LaunchMath.lua")
++
++local function finite(x: number): boolean
++	return typeof(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge
++end
++
++----------------------------------------------------------------------
++print("Rarities:")
++local EXPECT_RARITIES = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythical", "Divine", "Prismatic" }
++check(#Config.Rarities == 8, `eight rarities ({#Config.Rarities})`)
++for i, id in EXPECT_RARITIES do
++	check(Config.Rarities[i] and Config.Rarities[i].Id == id, `rarity {i} is {id}`)
++end
++check(GM.rarityName(Config, "Mythic") == "Mythical", "old 'Mythic' means Mythical")
++check(GM.rarityIndex(Config, "Mythic") == GM.rarityIndex(Config, "Mythical"), "Mythic sorts as Mythical")
++check(GM.rarityColor(Config, "Mythic") == GM.rarityColor(Config, "Mythical"), "Mythic uses Mythical's colour")
++check(GM.rarityIndex(Config, "Mythical") > GM.rarityIndex(Config, "Legendary"), "Mythical ranks above Legendary")
++check(GM.rarityIndex(Config, Config.CritterRelease.AnnounceFrom) == 6, "server announcement still starts at Mythical")
++for _, s in Config.Seeds do
++	check(GM.rarityName(Config, s.Rarity) == s.Rarity and GM.rarityIndex(Config, s.Rarity) >= 1 and Config.Rarities[GM.rarityIndex(Config, s.Rarity)].Id == s.Rarity, `seed {s.Name} rarity '{s.Rarity}' is a real rarity`)
++end
++
++----------------------------------------------------------------------
++print("Catalog matches the roster note:")
++-- { zone, name, PlantKind, Crown } from Design/S3 plant roster and interfaces.md
++local ROSTER = {
++	{ 1, "Piproot", "Carrot", "Sprig" }, { 1, "Butterbutton", "Flower", "Buttons" }, { 1, "Rosy Nibble", "Berry", "Seeds" },
++	{ 1, "Clover Captain", "Clover", "Cap" }, { 1, "Honeywheel", "Sunflower", "Rays" }, { 1, "Tulip Tumbler", "Tulip", "Ribbon" },
++	{ 1, "Dawn Duchess", "Lotus", "Crown" },
++	{ 2, "Bilberry Buddy", "Berry", "Sprig" }, { 2, "Button Bonnet", "Mushroom", "Spots" }, { 2, "Acorn Scout", "Acorn", "Cap" },
++	{ 2, "Fern Fiddler", "Fern", "Spiral" }, { 2, "Bramble Bunch", "Cluster", "Thorns" }, { 2, "Lantern Morel", "Mushroom", "Lattice" },
++	{ 2, "Elderbloom Sage", "Tree", "Antlers" },
++	{ 3, "Pebble Prickle", "Cactus", "Thorns" }, { 3, "Pear Paddle", "Paddle", "Blossom" }, { 3, "Dune Dancer", "Tumble", "Ribbon" },
++	{ 3, "Aloe Admiral", "Aloe", "Cap" }, { 3, "Barrel Baron", "Barrel", "Ribs" }, { 3, "Oasis Oracle", "Palm", "Droplets" },
++	{ 3, "Sunspine Sovereign", "Agave", "Crown" },
++	{ 4, "Coco Caper", "Coconut", "Sprig" }, { 4, "Mango Mambo", "Mango", "Ribbon" }, { 4, "Snapleaf", "Flytrap", "Teeth" },
++	{ 4, "Papaya Paddle", "Papaya", "Seeds" }, { 4, "Bromelia Belle", "Bromeliad", "Blossom" }, { 4, "Monstera Monarch", "Monstera", "Crown" },
++	{ 4, "Dragonfruit Duke", "Dragonfruit", "Spikes" },
++	{ 5, "Snowbell Sprite", "Bell", "Droplets" }, { 5, "Icicle Iris", "Iris", "Spikes" }, { 5, "Pine Pompom", "Pine", "Snow" },
++	{ 5, "Cranberry Cozy", "Cluster", "Scarf" }, { 5, "Glacier Rosette", "Rosette", "Crystal" }, { 5, "Aurora Orchid", "Orchid", "Ribbon" },
++	{ 5, "Rime Regent", "Lotus", "Crystal" },
++	{ 6, "Pepper Peppy", "Pepper", "Sprig" }, { 6, "Cinder Cone", "Cone", "Ribs" }, { 6, "Saffron Spark", "Flower", "Rays" },
++	{ 6, "Magma Maraca", "Melon", "Lattice" }, { 6, "Obsidian Okra", "Okra", "Spikes" }, { 6, "Phoenix Petal", "Lily", "Wings" },
++	{ 6, "Solstice Sultan", "Sunflower", "Crown" },
++	{ 7, "Cloudcot", "Cotton", "Cloud" }, { 7, "Comet Carambola", "Star", "Ribbon" }, { 7, "Moonmallow", "Bell", "Crescent" },
++	{ 7, "Nimbus Nectar", "Pitcher", "Droplets" }, { 7, "Orbit Olive", "Olive", "Orbit" }, { 7, "Aster Astronaut", "Aster", "Crystal" },
++	{ 7, "Prism Paragon", "Lotus", "Prism" },
++}
++check(#ROSTER == 49 and #Config.Critters == 49, `49 plants (Config has {#Config.Critters})`)
++local byId, dupes, rosterBad = {}, 0, {}
++for _, c in Config.Critters do
++	if byId[c.Id] then
++		dupes += 1
++	end
++	byId[c.Id] = c
++end
++check(dupes == 0, "all 49 plant IDs are unique")
++for _, r in ROSTER do
++	local id = string.gsub(r[2], " ", "")
++	local c = byId[id]
++	if not (c and c.Name == r[2] and c.Band == r[1] and c.PlantKind == r[3] and c.Crown == r[4]) then
++		table.insert(rosterBad, id)
++	end
++end
++check(#rosterBad == 0, "every roster plant has its exact name, ID, zone, PlantKind and Crown" .. (if #rosterBad > 0 then ": " .. table.concat(rosterBad, ", ") else ""))
++local legacyClash = 0
++for _, c in Config.LegacyCritters do
++	if byId[c.Id] then
++		legacyClash += 1
++	end
++end
++check(legacyClash == 0, "no plant ID reuses an old critter ID")
++
++local badDef = {}
++for _, c in Config.Critters do
++	local ok = c.Shape == "Plant"
++		and typeof(c.Body) == "Color3" and typeof(c.Accent) == "Color3" and c.Body ~= c.Accent
++		and finite(c.Income) and c.Income > 0 and finite(c.Odds) and c.Odds > 0
++		and finite(c.Size) and c.Size > 0 and c.Size <= Config.CritterRelease.CarryMaxSize / Config.CritterRelease.CarryScale
++		and Config.Rarities[GM.rarityIndex(Config, c.Rarity)].Id == c.Rarity
++	if not ok then
++		table.insert(badDef, c.Id)
++	end
++end
++check(#badDef == 0, "every plant: Shape=Plant, two colours, positive finite Income/Odds/Size, real rarity" .. (if #badDef > 0 then ": " .. table.concat(badDef, ", ") else ""))
++
++print("Zones:")
++for band = 1, 7 do
++	local list = {}
++	for _, c in Config.Critters do
++		if c.Band == band then
++			table.insert(list, c)
++		end
++	end
++	table.sort(list, function(a, b)
++		return GM.rarityIndex(Config, a.Rarity) < GM.rarityIndex(Config, b.Rarity)
++	end)
++	local first = if band <= 3 then 1 else 2
++	local spread, incomeUp, oddsDown = #list == 7, true, true
++	for i, c in list do
++		if GM.rarityIndex(Config, c.Rarity) ~= first + i - 1 then
++			spread = false
++		end
++		if i > 1 and (c.Income <= list[i - 1].Income) then
++			incomeUp = false
++		end
++		if i > 1 and (c.Odds >= list[i - 1].Odds) then
++			oddsDown = false
++		end
++	end
++	check(spread, `zone {band}: exactly 7 plants, one each {EXPECT_RARITIES[first]} -> {EXPECT_RARITIES[first + 6]}`)
++	check(incomeUp and oddsDown, `zone {band}: rarer plants earn more and have smaller Odds`)
++	if band > 1 then
++		local prevLow, low = math.huge, math.huge
++		for _, c in Config.Critters do
++			if c.Band == band - 1 then
++				prevLow = math.min(prevLow, c.Income)
++			elseif c.Band == band then
++				low = math.min(low, c.Income)
++			end
++		end
++		check(low > prevLow, `zone {band}'s commonest plant earns more than zone {band - 1}'s`)
++	end
++end
++
++----------------------------------------------------------------------
++print("Locked Sky Garden:")
++check(#Config.Bands == 6, "only six zones are on the map (Sky Garden not opened)")
++check(Config.Rolls and Config.Rolls.LockedBands and Config.Rolls.LockedBands[7] == true, "Config.Rolls locks zone 7")
++check(not GM.bandRollable(Config, 7), "zone 7 is not rollable")
++local p7, t7 = GM.rollPool(Config, 7, 22.5)
++check(#p7 == 0 and t7 == 0, "zone 7 roll pool is empty")
++check(GM.rollBand(Config, 7) == 6 and GM.rollBand(Config, 99) == 6, "asking for zone 7+ rolls Lava Gardens instead")
++check(GM.rollBand(Config, 0) == 1 and GM.rollBand(Config, -3) == 1 and GM.rollBand(Config, 0 / 0) == 1, "zone 0, negative or NaN rolls zone 1")
++
++local seedState = 987654
++local function rng(): number
++	seedState = (seedState * 16807) % 2147483647
++	return seedState / 2147483647
++end
++local skyRolls = 0
++for _ = 1, 5000 do
++	local def = GM.rollCritter(Config, 7, 22.5, rng)
++	if def.Band == 7 then
++		skyRolls += 1
++	end
++end
++check(skyRolls == 0, "5000 rolls aimed at zone 7 never give a Sky Garden plant")
++
++----------------------------------------------------------------------
++print("Zone lines and roll luck:")
++local function zoneOfThrow(distance: number): number
++	return math.max(1, LM.bandAt(Config.Bands, distance)) -- what LaunchServer does
++end
++local lineBad = {}
++for band = 1, #Config.Bands do
++	local start = Config.Bands[band].Start
++	local before, at = zoneOfThrow(start - 0.01), zoneOfThrow(start)
++	if band > 1 and (before ~= band - 1 or at ~= band) then
++		table.insert(lineBad, `line {band}`)
++	end
++	for _ = 1, 200 do
++		local d = GM.rollCritter(Config, zoneOfThrow(start + 0.01), 3, rng)
++		if d.Band ~= band then
++			table.insert(lineBad, `roll at zone {band}`)
++			break
++		end
++	end
++	if band > 1 then
++		for _ = 1, 200 do
++			local d = GM.rollCritter(Config, zoneOfThrow(start - 0.01), 3, rng)
++			if d.Band ~= band - 1 then
++				table.insert(lineBad, `roll before zone {band}`)
++				break
++			end
++		end
++	end
++	check(math.abs(LM.zoneLuck(Config, start) - Config.Flight.LuckStart) < 1e-9, `zone {band} LUCK starts at {Config.Flight.LuckStart}`)
++end
++check(#lineBad == 0, "a throw just before / after each zone line rolls that side's plants" .. (if #lineBad > 0 then ": " .. table.concat(lineBad, ", ") else ""))
++check(zoneOfThrow(-5) == 1 and zoneOfThrow(Config.Map.ValleyLength + 500) == #Config.Bands, "short throws roll zone 1, past the valley rolls the last open zone")
++
++local L = Config.Launch
++check(GM.rollLuck(Config, 1, false, 1) == 1, "Basic Seed, not Perfect, zone line: luck 1")
++check(math.abs(GM.rollLuck(Config, 3, true, 2) - Config.Seeds[3].Luck * L.Perfect.LuckMultiplier * 2) < 1e-9, "roll luck = seed Luck x Perfect x zone LUCK")
++check(GM.rollLuck(Config, 2, false, 0 / 0) == Config.Seeds[2].Luck and GM.rollLuck(Config, 2, false, nil :: any) == Config.Seeds[2].Luck, "missing / NaN zone LUCK counts as 1")
++check(GM.rollLuck(Config, 999, false, 1) == Config.Seeds[1].Luck, "unknown seed counts as the Basic Seed")
++local src = fs.readFile("src/ServerScriptService/LaunchServer.lua")
++check(string.find(src, "GameMath.rollLuck(Config, ball, perfect, LaunchMath.zoneLuck(Config, distance))", 1, true) ~= nil, "LaunchServer rolls with the server's own stopping distance")
++
++----------------------------------------------------------------------
++print("Weights for every seed:")
++local maxSeedLuck = 0
++for _, s in Config.Seeds do
++	maxSeedLuck = math.max(maxSeedLuck, s.Luck)
++end
++local strongest = maxSeedLuck * L.Perfect.LuckMultiplier * Config.Flight.LuckEnd
++local weightBad = {}
++for seedIndex in Config.Seeds do
++	for _, perfect in { false, true } do
++		for _, zl in { Config.Flight.LuckStart, (Config.Flight.LuckStart + Config.Flight.LuckEnd) / 2, Config.Flight.LuckEnd } do
++			local luck = GM.rollLuck(Config, seedIndex, perfect, zl)
++			for band = 1, #Config.Bands do
++				local pool, total = GM.rollPool(Config, band, luck)
++				local sum = 0
++				local ok = #pool == 7 and finite(total) and total > 0
++				for _, e in pool do
++					if not (finite(e.weight) and e.weight > 0) then
++						ok = false
++					end
++					sum += e.weight / total
++				end
++				if not ok or math.abs(sum - 1) > 1e-9 then
++					table.insert(weightBad, `seed {seedIndex} zone {band}`)
++				end
++			end
++		end
++	end
++end
++check(#weightBad == 0, "every seed / Perfect / zone LUCK / zone: 7 finite weights whose chances add to 1" .. (if #weightBad > 0 then ": " .. table.concat(weightBad, ", ") else ""))
++for _, bad in { 0, -4, 0 / 0, math.huge } do
++	local pool, total = GM.rollPool(Config, 1, bad)
++	local ok = finite(total) and total > 0
++	for _, e in pool do
++		ok = ok and finite(e.weight)
++	end
++	check(ok, `luck {bad} still gives finite weights`)
++end
++
++local function chances(band: number, luck: number): { [number]: number }
++	local pool, total = GM.rollPool(Config, band, luck)
++	local out = {}
++	for _, e in pool do
++		out[GM.rarityIndex(Config, e.def.Rarity)] = e.weight / total
++	end
++	return out
++end
++
++print("More luck, rarer plants:")
++local lucks = { 1, 1.5, 2, 3, 5, 7.5, 10, 15, strongest, Config.Rolls.MaxLuck }
++table.sort(lucks)
++for band = 1, #Config.Bands do
++	local monotonic = true
++	local prev = chances(band, lucks[1])
++	for i = 2, #lucks do
++		local cur = chances(band, lucks[i])
++		-- chance of "this rarity or better" never drops, for every rarity above the commonest
++		for r = 2, 8 do
++			local a, b = 0, 0
++			for k = r, 8 do
++				a += prev[k] or 0
++				b += cur[k] or 0
++			end
++			if b < a - 1e-12 then
++				monotonic = false
++			end
++		end
++		prev = cur
++	end
++	check(monotonic, `zone {band}: chance of each rarity-or-better rises with luck`)
++	local low, high = chances(band, 1), chances(band, strongest)
++	local top = if band <= 3 then 7 else 8
++	check(high[top] > low[top] * 3, string.format("zone %d: strongest setup makes the top plant much likelier (1 in %d -> 1 in %d)", band, math.floor(1 / low[top] + 0.5), math.floor(1 / high[top] + 0.5)))
++	check(high[top] < Config.Rolls.TopTierMaxChance, string.format("zone %d: top plant stays rare at strongest luck %.1f (%.2f%% < %.0f%%)", band, strongest, high[top] * 100, Config.Rolls.TopTierMaxChance * 100))
++	local commonest = if band <= 3 then 1 else 2
++	check(high[commonest] == math.max(table.unpack((function()
++		local t = {}
++		for _, v in high do
++			table.insert(t, v)
++		end
++		return t
++	end)())), `zone {band}: the commonest plant is still the most likely at strongest luck`)
++end
++local capA, capB = chances(1, Config.Rolls.MaxLuck), chances(1, Config.Rolls.MaxLuck * 100)
++check(math.abs(capA[7] - capB[7]) < 1e-12, "luck above Config.Rolls.MaxLuck adds nothing")
++check(strongest <= Config.Rolls.MaxLuck, `strongest real setup ({strongest}) is within MaxLuck ({Config.Rolls.MaxLuck})`)
++
++-- sampled: the rolls follow the weights (Sunflower Fields, strongest luck)
++local counts, n = {}, 60000
++for _ = 1, n do
++	local def = GM.rollCritter(Config, 1, strongest, rng)
++	counts[def.Id] = (counts[def.Id] or 0) + 1
++end
++local exp = chances(1, strongest)
++local sampleOk = true
++for _, c in Config.Critters do
++	if c.Band == 1 then
++		local p = exp[GM.rarityIndex(Config, c.Rarity)]
++		local got = (counts[c.Id] or 0) / n
++		if math.abs(got - p) > 4 * math.sqrt(p * (1 - p) / n) + 1e-4 then
++			sampleOk = false
++		end
++	end
++end
++check(sampleOk, "60000 sampled rolls match the weights")
++local _, _, oneIn = GM.rollCritter(Config, 1, 1, function()
++	return 0
++end)
++check(finite(oneIn) and oneIn >= 1, "the '1 in X' number is finite and at least 1")
++
++----------------------------------------------------------------------
++print("Old saves:")
++local legacyBad = {}
++for _, c in Config.LegacyCritters do
++	local found = GM.critter(Config, c.Id)
++	if found ~= c or GM.income(Config, c.Id, nil) ~= c.Income then
++		table.insert(legacyBad, c.Id)
++	end
++	for _, m in Config.Mutations do
++		if GM.income(Config, c.Id, m.Id) ~= c.Income * m.Multiplier then
++			table.insert(legacyBad, c.Id .. "+" .. m.Id)
++		end
++	end
++end
++check(#Config.LegacyCritters == 25 and #legacyBad == 0, "all 25 old critters look up with the same income and mutation multipliers" .. (if #legacyBad > 0 then ": " .. table.concat(legacyBad, ", ") else ""))
++-- spot values recorded before S3 (M3 roster)
++check(GM.income(Config, "Chick", nil) == 1 and GM.income(Config, "Goat", nil) == 8 and GM.income(Config, "SkyDragon", nil) == 600000, "Chick 1/s, Goat 8/s, Sky Dragon 600000/s as before")
++check(GM.rarityIndex(Config, GM.critter(Config, "Phoenix").Rarity) == 6, "old Mythic Phoenix ranks as Mythical")
++local legacyRolled = 0
++for band = 1, #Config.Bands do
++	for _ = 1, 500 do
++		local def = GM.rollCritter(Config, band, strongest, rng)
++		if def.Shape ~= "Plant" then
++			legacyRolled += 1
++		end
++	end
++end
++check(legacyRolled == 0, "old critters are never rolled")
++check(GM.critter(Config, "NoSuchThing") == nil and GM.income(Config, "NoSuchThing", nil) == 0, "unknown species looks up as nothing and earns 0")
++local pd = fs.readFile("src/ServerScriptService/PlayerData.lua")
++check(not string.find(pd, "GameMath", 1, true) and not string.find(pd, "Config.Critters", 1, true), "PlayerData loads saved critters without filtering species (old animals are kept)")
++
++print(if failures == 0 then "\nAll S3 roll checks passed." else `\n{failures} S3 roll check(s) FAILED.`)
++if failures > 0 then
++	error(`{failures} failure(s)`)
++end

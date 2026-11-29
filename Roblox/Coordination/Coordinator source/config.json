@@ -1,0 +1,28 @@
+{
+  "node": "C:\\Users\\OPT\\AppData\\Local\\OpenAI\\Codex\\runtimes\\cua_node\\bfa21d187eb00b05\\bin\\node.exe",
+  "codex": "C:\\Users\\OPT\\AppData\\Local\\OpenAI\\Codex\\bin\\c38161ad8494f88c\\codex.exe",
+  "claude": "C:\\Users\\OPT\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe\\claude.exe",
+  "git": "C:\\Program Files\\Git\\cmd\\git.exe",
+  "commitName": "costhaven-byte",
+  "commitEmail": "296179193+costhaven-byte@users.noreply.github.com",
+  "codexWorkspace": "C:\\Users\\OPT\\Documents\\Codex\\Roblox-collaboration\\Codex",
+  "codexBranch": "codex/visuals",
+  "claudeWorkspace": "C:\\Users\\OPT\\Documents\\Codex\\Roblox-collaboration\\Claude",
+  "vault": "C:\\Users\\OPT\\Desktop\\Roblox",
+  "handoffDirectory": "C:\\Users\\OPT\\Desktop\\Roblox\\Coordination\\Handoffs\\Claude",
+  "sharedRules": "C:\\Users\\OPT\\Desktop\\Roblox\\Coordination\\Shared rules.md",
+  "currentState": "C:\\Users\\OPT\\Desktop\\Roblox\\Coordination\\Current state.md",
+  "workersEnabled": true,
+  "maxFixRounds": 0,
+  "workerTimeoutMs": 600000,
+  "taskTimeoutMs": 1800000,
+  "claudeMaxTurns": 12,
+  "pollIntervalMs": 15000,
+  "claudeBranch": "claude/s2",
+  "taskRouting": {
+    "gameplay": "claude",
+    "server": "claude",
+    "visuals": "codex",
+    "ui": "codex"
+  }
+}

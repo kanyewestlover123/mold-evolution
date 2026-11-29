@@ -1,0 +1,14 @@
+import fs from 'node:fs/promises';
+import {readJson,runProcess,writeJson,fingerprint,changedPaths} from 'file:///C:/Users/OPT/Documents/Codex/Roblox-collaboration/Coordinator/lib.mjs';
+const root='C:/Users/OPT/Documents/Codex/Roblox-collaboration/Coordinator';
+const cfg=await readJson(root+'/config.json');
+const before=await fingerprint(cfg.codexWorkspace);
+const prompt=`Perform the single required Claude read-only partner review of Codex S3 visuals/shared model adapter. Read ${cfg.sharedRules} and ${cfg.currentState}, live Design/S3 plant roster and interfaces.md and Coordination/Handoffs/Codex/2026-11-15 S3 visual interface.md. Workspace ${cfg.codexWorkspace}. Diff ${root}/jobs/s3-visual-review.diff. Inspect Config.PlantArt and plant catalog too. Review 49 plant kinds/crowns, three stages, existing mutation/carry/garden compatibility, no client rewards, hand reveal cleanup/camera and income label height. Codex independently changed tools/bake.luau to resolve shared plant module dependencies in Lune. Model fixture checks pass all49/stages/mutations, max45 parts. Rojo build and map bake passed; Studio is not tested. Gameplay/catalog is owned by Claude and receives separate Codex review. Do not edit, run shell, start agents or rereview unrelated reviewed server hand delivery. Read, Glob, Grep only. Return schema verdict pass/changes/blocked with concrete blocking findings only. No publication or next milestone.`;
+const toolList='Read,Glob,Grep';
+const result=await runProcess(cfg.claude,['-p','--restricted','--disable-slash-commands','--tools',toolList,'--allowedTools',toolList,'--setting-sources','','--settings',root+'/claude-review-settings.json','--strict-mcp-config','--mcp-config',root+'/empty-mcp.json','--no-session-persistence','--max-turns','20','--output-format','json','--json-schema',JSON.stringify(await readJson(root+'/schemas/review.json')),'--add-dir',cfg.vault,'--add-dir',cfg.codexWorkspace,'--add-dir',root+'/jobs'],{cwd:cfg.claudeWorkspace,input:prompt,timeoutMs:600000,logPrefix:root+'/jobs/s3-visual-review'});
+const envelope=JSON.parse(result.stdout);
+const changed=changedPaths(before,await fingerprint(cfg.codexWorkspace));
+const review={review:envelope.structured_output,modelUsage:envelope.modelUsage,changedPaths:changed,isError:envelope.is_error};
+await writeJson(root+'/jobs/s3-visual-review.json',review);
+await fs.writeFile(cfg.vault+'/Coordination/Handoffs/Codex/2026-11-15 S3 visual partner review.md','# S3 visual partner review\n\n'+JSON.stringify(review,null,2)+'\n');
+console.log(JSON.stringify(review));

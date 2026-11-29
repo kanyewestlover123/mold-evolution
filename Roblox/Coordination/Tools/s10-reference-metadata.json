@@ -1,0 +1,29 @@
+[
+  {
+    "file": "v14044g50000dbs7g87og65ln5rfjml0.mp4",
+    "duration": 38.467,
+    "fps": 30.0,
+    "width": 576,
+    "height": 1024,
+    "sha256": "15f55a6e98c1107fe36b9188643ada985dcffde38450c38f9ba0e1ead91b60f4",
+    "sheet": "S10 new reference 1 contact sheet.jpg"
+  },
+  {
+    "file": "v26044gc0000dbpl8g7og65sdjc408eg.mp4",
+    "duration": 44.367,
+    "fps": 30.0,
+    "width": 576,
+    "height": 1024,
+    "sha256": "9eb320309c8dba0cbdd228b52a8770e486ea0384f91b4988305f1424619706af",
+    "sheet": "S10 new reference 2 contact sheet.jpg"
+  },
+  {
+    "file": "v14025g50000dbs3msvog65uf9v43s7g.mp4",
+    "duration": 29.7,
+    "fps": 30.0,
+    "width": 576,
+    "height": 768,
+    "sha256": "cb8bbb50eae5e27137d502a7d2f1126b363f21a13a8602fc5911be95322c3a84",
+    "sheet": "S10 new reference 3 contact sheet.jpg"
+  }
+]

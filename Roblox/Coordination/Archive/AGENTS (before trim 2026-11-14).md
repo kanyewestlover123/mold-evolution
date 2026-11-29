@@ -1,0 +1,36 @@
+# Collaboration routing
+
+Before a new task, read Coordination/Shared rules.md and Coordination/Current state.md.
+This is the canonical shared knowledge vault. New isolated agent work uses the code
+folder assigned there; this overrides older code-saving paths below for those tasks.
+The existing Claude S2 session may keep its original game folder until it records a
+handoff and its pending changes are compared. Do not move, reset, merge, or publish
+that unfinished work just because new agent folders exist. Preserve all game rules below.
+
+# Codex instructions for this vault
+
+This folder is an Obsidian vault for **Throw Seeds for Plants** (it started as **Siege Engine**), a Roblox simulator. Everything Codex builds goes here.
+
+## Saving to the vault (every time, without being asked)
+
+- Every design doc, note, plan, script and reference the user shares or Codex makes gets saved in this vault.
+- `Design/`: design docs. `References/Images/` and `References/Videos/`: reference media, each listed in [[References/References]].
+- `Projects/Siege Engine/`: game code (Luau scripts, config), with a Markdown note explaining each part. The folder keeps its old name so the Studio and Rojo setup keeps working.
+- `Milestones/`: one note per milestone (what was built, what to test, playtest results).
+- Use Obsidian `[[wikilinks]]` and tags (`#roblox`, `#throw-seeds`, `#milestone`). Keep [[Throw Seeds for Plants]] (the home note) up to date.
+- Never edit or delete anything inside `.obsidian/` (Obsidian's own settings).
+
+## Throw Seeds for Plants: rules for Codex
+
+- The full plan is in `Design/THROW_SEEDS_BUILD_BRIEF.md`. Read it before every session.
+- The game switched from Siege Engine to Throw Seeds for Plants. THROW_SEEDS_BUILD_BRIEF.md replaces SIEGE_ENGINE_BUILD_BRIEF.md, SIEGE_ENGINE_ADDENDUM_1.md and the Codex Docs design doc. Ignore those old files unless I point you to them.
+- Don't restart from scratch. The brief lists what to keep and reskin from the Siege build and what to remove.
+- `References/Images/STYLE_REFERENCE.webp` shows the look to match: Throw Food For Animals' voxel stud style.
+- Build one milestone at a time. When a milestone is done, stop, list what to test, and wait for me to playtest. Don't start the next milestone until I say so.
+- I don't code. Explain anything I need to do in Roblox Studio in plain steps, no jargon.
+- Put every number (prices, distances, odds, income, timers, mutation multipliers) in one config module so I can tune the game without touching code.
+- The server decides every result (rolls, mutations, money). The client only shows things.
+- Phones first: big buttons, one thumb, no tap spamming, stays smooth on a mid-range phone.
+- Bright, sunny and blocky everywhere. No dark areas, no neon glow UI.
+- Never change a system from an earlier milestone unless the brief or I ask for it. If something in the brief doesn't work, tell me and suggest a fix instead of quietly changing it.
+- Sound effects come last, after all milestones. Don't add sounds until I ask.

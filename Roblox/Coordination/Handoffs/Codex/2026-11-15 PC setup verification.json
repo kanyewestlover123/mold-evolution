@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-15",
+  "task": "PC transfer verification only",
+  "milestone": "S3 complete; S4 not authorized; no sounds",
+  "canonicalVault": "C:/Users/Selim/Desktop/Roblox",
+  "packageManifest": {
+    "failures": 0,
+    "files": 1384
+  },
+  "restoredSnapshot": {
+    "missingFiles": 0,
+    "filesChecked": 1378,
+    "differences": 11,
+    "explanation": "Only expected Current state routing, collaboration routing JSON, coordinator configuration, and repaired Git worktree pointers differ. All other manifest files, including Obsidian settings and game files, match."
+  },
+  "savedPlace": {
+    "path": "C:/Users/Selim/Desktop/Roblox/Projects/Siege Engine/SiegeEngine.rbxl",
+    "matchesS3": true,
+    "studioPlaytest": "Not performed on this PC",
+    "sha256": "991307822FF7311A9D75AEC88CFBD796FCA7B92D13DC713955328CE618FE02BB"
+  },
+  "git": {
+    "vaultTrackedChanges": "Preserved from package; no game files edited",
+    "Integration": "integration/s3-review @ 94cf7e4",
+    "Claude": "claude/s2 @ 86363db",
+    "worktreesRepaired": true,
+    "partnerTrackedChanges": "None",
+    "Repository": "collaboration/local-setup @ 2e972f5",
+    "Codex": "codex/visuals @ e6bcab1"
+  },
+  "installed": {
+    "bundledRojo": "7.7.1",
+    "copiedStudioPluginsMatch": true,
+    "Obsidian": true,
+    "Studio": true,
+    "Git": "2.54.0.windows.1",
+    "ClaudeCode": "2.1.302",
+    "bundledLune": "0.10.5",
+    "Codex": "0.169.0-alpha.11.1",
+    "Node": "24.15.0"
+  },
+  "remaining": [
+    "Open the restored Desktop/Roblox vault in Obsidian and Codex; Obsidian currently opens the extracted transfer folder.",
+    "Claude Code auth status reports loggedIn=false; sign-in remains required. Codex reports logged in using ChatGPT.",
+    "The active rojo command resolves to a Rokit shim and fails to find Rojo in a project manifest. Start Siege Engine.bat selects this command, so live sync is not ready. The bundled TransferTools/rojo.exe works.",
+    "Lune is absent from the current shell PATH. The bundled TransferTools/lune.exe works.",
+    "Coordinator config has a blank Codex executable path. workersEnabled=false; no coordinator process was found. Preserve hold.",
+    "Historical coordinator records still mention S2 approval and waiting for S3 playtest; these are stale relative to Selim confirming S3 complete. Reconcile before any future coordinator activation.",
+    "PC assistant defaults were not verified to match laptop defaults. Codex config has no explicit model/reasoning entries. Claude uses opus with no explicit effort value.",
+    "An additional RojoManagedPlugin.rbxm is installed alongside the copied Rojo.rbxm; possible duplicate plugin entry needs Studio inspection.",
+    "Open the usual SiegeEngine.rbxl and press Play to verify PC runtime."
+  ],
+  "changesMade": "Verification record only; no configuration changes, worker start, game edits, Git push, merge, or publication."
+}

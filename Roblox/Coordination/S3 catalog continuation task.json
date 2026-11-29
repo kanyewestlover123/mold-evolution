@@ -1,0 +1,32 @@
+{
+  "mode": "implementation",
+  "id": "s3-catalog-finish-20261115",
+  "playtestCheckpoint": "none",
+  "reviewReason": "Catalog replacement must preserve saved animals and income; server rolls must use correct zone and luck without duplicate rewards.",
+  "userRequest": "continue s3, confirm you are using the correct default models first",
+  "independentReview": "required",
+  "acceptanceCriteria": [
+    "Continue preserved partial catalog commit e56423c. Do not rebuild the catalog from scratch. Main remaining work: add focused tools/s3_rolls_test.luau; fix stale Goat counters in tools/check.luau which now declares rareLuck1/8 but still increments goatLuck1/8; run required checks and fix genuine issues. Keep this continuation tightly focused. Run within 30 turns. No model settings changes.",
+    "S2 hand fix must be complete before this task. Implement S3 catalog/server only. Read Design/S3 plant roster and interfaces.md in live vault: exact 49 names, PlantKind and Crown keys, required Shape=Plant and palettes. Seven per band 1..7, first six active, Sky band7 configured but never rolled until future unlock. Codex separately owns Config.PlantArt geometry and PlantModels; do not edit model code.",
+    "Use Config.Critters for new plant definitions, Config.LegacyCritters for saved old definitions; GameMath.critter must find both but rolls only active plants. Preserve saves, discovered records, species incomes and old mutation behavior. Correct eight rarity labels Common Uncommon Rare Epic Legendary Mythical Divine Prismatic, preserve legacy Mythic alias. Seed config currently uses Mythic: normalize lookup safely. Seven entries per zone cannot cover eight rarities; use Common through Divine in bands1-3 and Uncommon through Prismatic bands4-7.",
+    "Calculate roll luck server-side using seed Luck, Perfect and existing LaunchMath.zoneLuck(Config, actual distance). Do not change the displayed per-zone luck formula or existing movement/training systems. Bound weighting growth through tunable Config constants so high tiers remain rare at maximum seed/zone luck. Config contains all odds,incomes,scales,tuning. Preserve sensible progression and existing pacing checks; do not change unrelated systems to force checks to pass.",
+    "Add focused behavioral catalog/roll tests: exact7 each, all49 IDs unique, correct zone pools/boundaries, locked Sky exclusion, all seeds weights normalize finite, rarity chance monotonic with luck, highest tier rare at strongest setup, legacy lookup/income preserved. Check PlayerData validation does not delete old animals. Run general Lune checks and Rojo build; report any check failure accurately.",
+    "Fresh bounded task: read targeted relevant source, not entire vault. Palette RGB choices are delegated designs, choose bright colors per roster. Do not add S4 or later features."
+  ],
+  "domain": "gameplay",
+  "riskAreas": [
+    "rewards",
+    "saved_data",
+    "money",
+    "shared_system"
+  ],
+  "approvedByUser": true,
+  "allowedPaths": [
+    "Projects/Siege Engine/src/ReplicatedStorage/Config.lua",
+    "Projects/Siege Engine/src/ReplicatedStorage/GameMath.lua",
+    "Projects/Siege Engine/src/ServerScriptService/LaunchServer.lua",
+    "Projects/Siege Engine/src/ServerScriptService/PlayerData.lua",
+    "Projects/Siege Engine/tools/s3_rolls_test.luau",
+    "Projects/Siege Engine/tools/check.luau"
+  ]
+}

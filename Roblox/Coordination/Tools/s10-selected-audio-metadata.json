@@ -1,0 +1,85 @@
+[
+  {
+    "id": 9113651645,
+    "Name": "Button Push 14 (SFX)",
+    "AssetTypeId": 3,
+    "Description": "Button Push, Video Game, Firing Button\n\nDuration: 2.0 seconds\nCategory: Games\nAsset Type: Sound Effect\n\nCourtesy of Pro Sound Effects.",
+    "IsPublicDomain": true,
+    "Creator": "ProSoundEffects",
+    "deliveryAvailable": true,
+    "deliveryError": null,
+    "Selected": true
+  },
+  {
+    "id": 9119802009,
+    "Name": "Synth Chime Single Synth Tone 3 (SFX)",
+    "AssetTypeId": 3,
+    "Description": "Synth Chime, Single Synth Tone, Similar to Department Store P.A. Chime, Signal, Notify, UI\n\nDuration: 1.6 seconds\nCategory: User Interface\nAsset Type: Sound Effect\n\nCourtesy of Pro Sound Effects.",
+    "IsPublicDomain": true,
+    "Creator": "ProSoundEffects",
+    "deliveryAvailable": true,
+    "deliveryError": null,
+    "Selected": true
+  },
+  {
+    "id": 9125644410,
+    "Name": "Magic Twirling Small High Pitch Spinning Chi (SFX)",
+    "AssetTypeId": 3,
+    "Description": "Magic Twirling, Small High Pitch Spinning Chime, Short Oscillating Burst, Sparkly\n\nFull Name: Magic Twirling Small High Pitch Spinning Chime 1\nDuration: 2.1 seconds\nCategory: Energy\nAsset Type: Sound Effect\n\nCourtesy of Pro Sound Effects.",
+    "IsPublicDomain": true,
+    "Creator": "ProSoundEffects",
+    "deliveryAvailable": true,
+    "deliveryError": null,
+    "Selected": true
+  },
+  {
+    "id": 9114084427,
+    "Name": "Dirt Digging With Pick 15 (SFX)",
+    "AssetTypeId": 3,
+    "Description": "Dirt Digging, With Pick, CU, Some Metal Ring on Impact and Removal, Various Versions\n\nDuration: 1.0 seconds\nCategory: Tools - Hand\nAsset Type: Sound Effect\n\nCourtesy of Pro Sound Effects.",
+    "IsPublicDomain": true,
+    "Creator": "ProSoundEffects",
+    "deliveryAvailable": true,
+    "deliveryError": null,
+    "Selected": true
+  },
+  {
+    "id": 9113841825,
+    "Name": "Cloth Whooshes Sharp Whooshes 21 (SFX)",
+    "AssetTypeId": 3,
+    "Description": "Cloth Whoosh, Sharp Whoosh, Fast Swooshing Pass By, Hiss\n\nDuration: 3.0 seconds\nCategory: Swishes\nAsset Type: Sound Effect\n\nCourtesy of Pro Sound Effects.",
+    "IsPublicDomain": true,
+    "Creator": "ProSoundEffects",
+    "deliveryAvailable": true,
+    "deliveryError": null,
+    "Selected": true
+  },
+  {
+    "id": 128564818526850,
+    "Name": "Coin Sound",
+    "AssetTypeId": 3,
+    "Description": "Audio",
+    "IsPublicDomain": true,
+    "Creator": "PrimoDeathStorm",
+    "deliveryAvailable": false,
+    "deliveryError": [
+      {
+        "code": 401,
+        "message": "Authentication required to access Asset.",
+        "customErrorCode": 11
+      }
+    ],
+    "Selected": false
+  },
+  {
+    "id": 9119834851,
+    "Name": "Synth Sparkle Tone High Pitch Tone Burst 11 (SFX)",
+    "AssetTypeId": 3,
+    "Description": "Synth Sparkle Tone, High Pitch Tone Burst, Echoey Ring, UI\n\nDuration: 0.7 seconds\nCategory: User Interface\nAsset Type: Sound Effect\n\nCourtesy of Pro Sound Effects.",
+    "IsPublicDomain": true,
+    "Creator": "ProSoundEffects",
+    "deliveryAvailable": true,
+    "deliveryError": null,
+    "Selected": true
+  }
+]

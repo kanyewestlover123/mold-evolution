@@ -1,0 +1,16 @@
+# Obsidian: personal layout/cache (each person keeps their own)
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.trash/
+
+# Large media: GitHub rejects files over 100 MB, so videos stay local
+References/Videos/*.mp4
+References/Videos/*.mov
+References/Videos/*.webm
+References/Videos/*.mkv
+
+# System junk
+.DS_Store
+Thumbs.db
+desktop.ini
