@@ -12,6 +12,7 @@ local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
 local Hatch = require(Shared.Core.Hatch)
 local Inventory = require(Shared.Core.Inventory)
+local Strength = require(Shared.Core.Strength)
 
 local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
@@ -20,8 +21,14 @@ local WorldService = require(script.Parent.WorldService)
 local SporeService = {}
 
 local rarityOrder: { string } = {}
+local rarityPower: { [string]: number } = {}
+local sporePower: { [string]: number } = {}
 for _, r in Balance.rarities do
 	table.insert(rarityOrder, r.name)
+	rarityPower[r.name] = r.power
+end
+for _, spore in Balance.spores do
+	sporePower[spore.id] = rarityPower[spore.rarity]
 end
 
 local rng = Random.new()
@@ -107,6 +114,25 @@ local function equip(player: Player, id: unknown, variant: unknown)
 	DataService.changed(player)
 end
 
+local function equipBest(player: Player)
+	local data = DataService.get(player)
+	if not data then
+		return
+	end
+	data.equippedSpores = Inventory.best(
+		data.spores,
+		PlayerService.slots(player),
+		function(id, variant)
+			local power = sporePower[id]
+			return if power
+				then power * Strength.variantMultiplier(variant, Balance.params)
+				else nil
+		end
+	)
+	PlayerService.refreshAppearance(player)
+	DataService.changed(player)
+end
+
 local function unequip(player: Player, id: unknown, variant: unknown)
 	local d = DataService.get(player)
 	if not d or typeof(id) ~= "string" or not Inventory.isVariant(variant) then
@@ -187,6 +213,7 @@ function SporeService.start()
 		end
 	end)
 	Net.onServer("EquipSpore", 0.1, equip)
+	Net.onServer("EquipBest", 0.25, equipBest)
 	Net.onServer("UnequipSpore", 0.1, unequip)
 	Net.onServer("FuseSpore", 0.2, fuse)
 

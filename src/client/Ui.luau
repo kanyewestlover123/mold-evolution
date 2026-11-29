@@ -1,71 +1,120 @@
 --!strict
--- Ui: tiny helpers for placeholder UI. Every screen starts from Assets.ui(id)
--- (a plain labelled frame until the friend's design lands); these helpers
--- only add the text and buttons the mechanics need.
-
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 local Assets = require(ReplicatedStorage:WaitForChild("Shared").Assets)
 
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Theme = require(script.Parent.Theme)
+local colors = Theme.colors
+
 local Ui = {}
+Ui.colors = colors
+Ui.block = Theme.block
+Ui.rarity = Theme.rarity
 
-local gui: ScreenGui? = nil
+local canvas: Frame? = nil
+local palette: { [string]: Color3 } = {
+	ui_is_display = colors.green,
+	ui_coins = colors.yellow,
+	ui_xp_level = colors.blue,
+	ui_boosts = colors.blue,
+	ui_vip_badge = colors.yellow,
+	ui_health_bar = colors.red,
+	ui_enemy_bar = colors.red,
+	ui_disinfected = colors.red,
+	ui_zone_cleared = colors.green,
+	ui_reveal_legendary = colors.orange,
+	ui_reveal_secret = Theme.rarity("Secret"),
+	ui_egg_hatch = colors.yellow,
+	ui_inventory = colors.green,
+	ui_store = colors.yellow,
+	ui_fuse = colors.orange,
+	ui_rebirth = colors.blue,
+}
 
-function Ui.root(): ScreenGui
-	if gui then
-		return gui
+function Ui.root(): Frame
+	if canvas then
+		return canvas
 	end
-	local g = Instance.new("ScreenGui")
-	g.Name = "MoldUI"
-	g.ResetOnSpawn = false
-	g.IgnoreGuiInset = false
-	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	gui = g
-	return g
-end
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
+	playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "MoldUI"
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = playerGui
 
---- A manifest UI asset placed on screen.
-function Ui.panel(id: string, pos: UDim2, size: UDim2, parent: Instance?): GuiObject
-	local f = Assets.ui(id)
-	f.Position = pos
-	f.Size = size
-	f.Parent = parent or Ui.root()
-	return f
-end
+	local area = Instance.new("Frame")
+	area.Name = "SafeArea"
+	area.Size = UDim2.fromScale(1, 1)
+	area.BackgroundTransparency = 1
+	area.Parent = gui
 
---- A full screen (store, inventory, hatch): drawn above the HUD, and opaque
---- while it is still a placeholder so HUD text does not bleed through. A real
---- asset from the friend keeps its own transparency.
-local SCREEN_Z = 10
-
-function Ui.screen(id: string, pos: UDim2, size: UDim2): GuiObject
-	local f = Ui.panel(id, pos, size)
-	f.ZIndex = SCREEN_Z
-	if f:GetAttribute("IsPlaceholder") == true then
-		f.BackgroundTransparency = 0
+	local frame = Instance.new("Frame")
+	frame.Name = "Canvas"
+	frame.BackgroundTransparency = 1
+	frame.Parent = area
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+	local function layout()
+		local size = area.AbsoluteSize
+		local factor = math.clamp(math.min(size.X / 844, size.Y / 390), 0.25, 1.65)
+		scale.Scale = factor
+		frame.Size = UDim2.fromOffset(size.X / factor, size.Y / factor)
 	end
-	return f
+	area:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	layout()
+	canvas = frame
+	return frame
 end
 
-function Ui.text(parent: Instance, name: string, text: string, pos: UDim2, size: UDim2): TextLabel
+function Ui.panel(id: string, pos: UDim2, size: UDim2, parent: Instance?): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = id
+	frame.Position = pos
+	frame.Size = size
+	Theme.block(frame, palette[id] or colors.panel, id ~= "ui_enemy_bar")
+	frame.Parent = parent or Ui.root()
+	return frame
+end
+
+function Ui.screen(id: string, pos: UDim2, size: UDim2): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = id
+	frame.Position = pos
+	frame.Size = size
+	frame.ZIndex = 10
+	frame.Active = true
+	Theme.block(frame, colors.panel, false, 16)
+	local header = Ui.panel(id, UDim2.fromOffset(12, 10), UDim2.new(1, -62, 0, 43), frame)
+	header.Name = "Header"
+	header.ZIndex = 0
+	frame.Parent = Ui.root()
+	return frame
+end
+
+function Ui.text(
+	parent: Instance,
+	name: string,
+	text: string,
+	pos: UDim2,
+	size: UDim2,
+	maxSize: number?
+): TextLabel
 	local existing = parent:FindFirstChild(name)
 	if existing and existing:IsA("TextLabel") then
 		existing.Text = text
 		return existing
 	end
-	local t = Instance.new("TextLabel")
-	t.Name = name
-	t.Position = pos
-	t.Size = size
-	t.BackgroundTransparency = 1
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.TextScaled = true
-	t.Font = Enum.Font.GothamBold
-	t.Text = text
-	t.Parent = parent
-	return t
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.Position = pos
+	label.Size = size
+	label.BackgroundTransparency = 1
+	label.Text = text
+	Theme.type(label, maxSize or 22)
+	label.Parent = parent
+	return label
 end
 
 function Ui.button(
@@ -74,65 +123,84 @@ function Ui.button(
 	text: string,
 	pos: UDim2,
 	size: UDim2,
-	onClick: () -> ()
+	onClick: () -> (),
+	color: Color3?
 ): TextButton
-	local b = Instance.new("TextButton")
-	b.Name = name
-	b.Position = pos
-	b.Size = size
-	b.BackgroundColor3 = Color3.fromRGB(60, 60, 75)
-	b.BorderSizePixel = 0
-	b.TextColor3 = Color3.new(1, 1, 1)
-	b.TextScaled = true
-	b.Font = Enum.Font.GothamBold
-	b.Text = text
-	b.AutoButtonColor = true
-	b.Parent = parent
-	b.Activated:Connect(onClick)
-	return b
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Position = pos
+	button.Size = size
+	button.TextTransparency = 1
+	button.Text = text
+	button.AutoButtonColor = true
+	local tint = color or (if name == "Close" or name == "Leave" then colors.red else colors.green)
+	Theme.block(button, tint, true)
+	local label =
+		Ui.text(button, "Caption", text, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, -5), 20)
+	button:GetPropertyChangedSignal("Text"):Connect(function()
+		label.Text = button.Text
+	end)
+	button.Parent = parent
+	button.Activated:Connect(onClick)
+	return button
 end
 
---- A bar (fill frame inside a background). Returns the fill to resize.
+function Ui.pop(object: GuiObject)
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.85
+	scale.Parent = object
+	local tween =
+		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 })
+	tween.Completed:Once(function()
+		scale:Destroy()
+	end)
+	tween:Play()
+end
+
 function Ui.bar(parent: Instance, name: string, pos: UDim2, size: UDim2, color: Color3): Frame
 	local bg = Instance.new("Frame")
 	bg.Name = name
 	bg.Position = pos
 	bg.Size = size
-	bg.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	bg.BackgroundColor3 = colors.well
 	bg.BorderSizePixel = 0
+	Theme.corner(bg, 7)
 	bg.Parent = parent
+
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(1, 1)
 	fill.BackgroundColor3 = color
 	fill.BorderSizePixel = 0
+	Theme.corner(fill, 7)
 	fill.Parent = bg
 	return fill
 end
 
---- A scrolling list that grows downwards.
 function Ui.list(parent: Instance, pos: UDim2, size: UDim2): ScrollingFrame
-	local s = Instance.new("ScrollingFrame")
-	s.Name = "List"
-	s.Position = pos
-	s.Size = size
-	s.BackgroundTransparency = 1
-	s.BorderSizePixel = 0
-	s.ScrollBarThickness = 6
-	s.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	s.CanvasSize = UDim2.new()
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "List"
+	list.Position = pos
+	list.Size = size
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = 5
+	list.ScrollBarImageColor3 = colors.muted
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	list.CanvasSize = UDim2.new()
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 4)
+	layout.Padding = UDim.new(0, 6)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = s
-	s.Parent = parent
-	return s
+	layout.Parent = list
+	list.Parent = parent
+	return list
 end
 
 function Ui.clearList(list: ScrollingFrame)
-	for _, c in list:GetChildren() do
-		if not c:IsA("UIListLayout") then
-			c:Destroy()
+	for _, child in list:GetChildren() do
+		if not child:IsA("UIGridStyleLayout") and not child:IsA("UIPadding") then
+			child:Destroy()
 		end
 	end
 end
@@ -146,6 +214,36 @@ function Ui.short(n: number): string
 	end
 	return (if i == 1 then string.format("%d", math.floor(n)) else string.format("%.1f", n))
 		.. units[i]
+end
+
+function Ui.preview(parent: Instance, id: string, position: UDim2, size: UDim2): ViewportFrame
+	local viewport = Instance.new("ViewportFrame")
+	viewport.Name = "Preview"
+	viewport.BackgroundTransparency = 1
+	viewport.Position = position
+	viewport.Size = size
+	viewport.Ambient = Color3.fromRGB(175, 175, 175)
+	viewport.LightColor = Color3.fromRGB(255, 248, 224)
+
+	local model = Assets.get(id)
+	for _, child in model:GetDescendants() do
+		if child:IsA("BillboardGui") or child:IsA("ProximityPrompt") then
+			child:Destroy()
+		end
+	end
+	local center, bounds = model:GetBoundingBox()
+	local distance = math.max(bounds.X, bounds.Y, bounds.Z, 0.1) * 1.65
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 43
+	camera.CFrame = CFrame.lookAt(
+		center.Position + Vector3.new(0.35, 0.23, -1).Unit * distance,
+		center.Position
+	)
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+	model.Parent = viewport
+	viewport.Parent = parent
+	return viewport
 end
 
 return Ui

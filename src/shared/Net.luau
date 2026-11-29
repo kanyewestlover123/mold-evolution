@@ -21,6 +21,7 @@ export type EventName =
 	| "Hatch" -- (eggIndex: number, count: number) 1, or 3 with the pass
 	| "SetAutoHatch" -- (eggIndex: number | nil) auto-hatch pass only
 	| "EquipSpore" -- (sporeId: string, variant: string)
+	| "EquipBest" -- ()
 	| "UnequipSpore" -- (sporeId: string, variant: string)
 	| "FuseSpore" -- (sporeId: string, variant: string)
 	| "Rebirth" -- ()
@@ -42,6 +43,7 @@ local ALL: { EventName } = {
 	"Hatch",
 	"SetAutoHatch",
 	"EquipSpore",
+	"EquipBest",
 	"UnequipSpore",
 	"FuseSpore",
 	"Rebirth",

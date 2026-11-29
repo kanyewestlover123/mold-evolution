@@ -95,6 +95,27 @@ return {
 		assert(not Inventory.canEquip(counts, eq, "u", "normal", 3), "slots full")
 	end,
 
+	["equip best ranks variants and respects owned copies and slots"] = function()
+		local counts = {
+			a = { normal = 5, gold = 1 },
+			b = { rainbow = 2 },
+			unknown = { rainbow = 99 },
+		}
+		local equipped = Inventory.best(counts, 4, function(id, variant)
+			if id == "a" then
+				return if variant == "gold" then 10 else 5
+			elseif id == "b" then
+				return 8
+			end
+			return nil
+		end)
+		assert(#equipped == 4)
+		assert(equipped[1].id == "a" and equipped[1].variant == "gold")
+		assert(equipped[2].id == "b" and equipped[3].id == "b")
+		assert(equipped[4].id == "a" and equipped[4].variant == "normal")
+		assert(counts.b.rainbow == 2)
+	end,
+
 	["sanitize drops unowned, unknown and over-slot entries"] = function()
 		local counts = {}
 		Inventory.add(counts, "s", "normal", 1)

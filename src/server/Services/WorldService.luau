@@ -85,7 +85,7 @@ end
 local SIGN_LINE_STUDS = 2
 local SIGN_NEAR_LIMIT_STUDS = 30
 
-local function sign(model: Model, lines: string, height: number?, width: number?)
+local function sign(model: Model, lines: string, height: number?, width: number?, accent: Color3?)
 	local part = model.PrimaryPart
 	if not part then
 		return
@@ -103,11 +103,27 @@ local function sign(model: Model, lines: string, height: number?, width: number?
 	gui.DistanceLowerLimit = SIGN_NEAR_LIMIT_STUDS
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.TextStrokeTransparency = 0.3
+	t.BackgroundTransparency = if accent then 0 else 1
+	t.BackgroundColor3 = accent or Color3.fromHex("3C4249")
+	t.BorderSizePixel = 0
+	t.TextColor3 = Color3.fromHex("F4F7F2")
+	t.TextStrokeTransparency = 0
 	t.TextScaled = true
-	t.Font = Enum.Font.GothamBold
+	t.Font = Enum.Font.FredokaOne
+	if accent then
+		local rounding = Instance.new("UICorner")
+		rounding.CornerRadius = UDim.new(0.2, 0)
+		rounding.Parent = t
+		local border = Instance.new("UIStroke")
+		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		border.Color = Color3.fromHex("14181B")
+		border.Thickness = 2
+		border.Parent = t
+		local gradient = Instance.new("UIGradient")
+		gradient.Rotation = 90
+		gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(162, 162, 162))
+		gradient.Parent = t
+	end
 	t.Text = lines
 	t.Parent = gui
 	gui.Parent = part
@@ -222,7 +238,10 @@ local function buildHub()
 		local stand = place(m.id, Vector3.new(x, W.groundY + 1, -half + 22), shop)
 		sign(
 			stand,
-			`{m.name}\nx{short(m.multiplier)}  |  {if m.price == 0 then "FREE" else short(m.price)}`
+			`{m.name}\n×{short(m.multiplier)}  ·  {if m.price == 0 then "FREE" else short(m.price)}`,
+			nil,
+			nil,
+			Color3.fromHex("3E9A12")
 		)
 		stand:SetAttribute("MoldId", m.id)
 		WorldService.moldStands[m.id] = stand
@@ -267,7 +286,13 @@ local function buildHub()
 	for i, z in Balance.zones do
 		local x = -(n - 1) * 5 + (i - 1) * 10
 		local portal = place(z.portalId, Vector3.new(x, W.groundY, half - 14), portals)
-		sign(portal, `{i}. {z.name}\nRecommended IS {short(z.recommendedIS)}`, 8)
+		sign(
+			portal,
+			`{i} · {z.name}\nRECOMMENDED IS {short(z.recommendedIS)}`,
+			8,
+			nil,
+			Color3.fromHex("1479C9")
+		)
 		local trigger = invisiblePart(
 			"Trigger",
 			portal:GetExtentsSize() + Vector3.new(0, 0, 2),
@@ -326,7 +351,13 @@ local function buildArena(i: number)
 	if i < #Balance.zones then
 		local nextZone = Balance.zones[i + 1]
 		local portal = place(nextZone.portalId, c + Vector3.new(0, 0, -half + 3), folder)
-		sign(portal, `Next: {nextZone.name}\nRecommended IS {short(nextZone.recommendedIS)}`, 8, 16)
+		sign(
+			portal,
+			`NEXT · {nextZone.name}\nRECOMMENDED IS {short(nextZone.recommendedIS)}`,
+			8,
+			16,
+			Color3.fromHex("1479C9")
+		)
 		local trigger =
 			invisiblePart("Trigger", portal:GetExtentsSize(), portal:GetPivot(), false, portal)
 		onTouch(trigger, function(player)

@@ -39,130 +39,162 @@ end
 
 function HudController.start()
 	local root = Ui.root()
+	local color = Ui.colors
+	local at, size = UDim2.new, UDim2.fromOffset
 
-	local isPanel = Ui.panel("ui_is_display", UDim2.new(0.5, -160, 0, 8), UDim2.fromOffset(320, 56))
-	-- Coins, boosts and the VIP badge sit top-right: the chat owns the
-	-- top-left and the screen buttons the bottom-left, so nothing collides
-	-- on short (phone / small window) screens.
-	local coinsPanel = Ui.panel("ui_coins", UDim2.new(1, -188, 0, 8), UDim2.fromOffset(180, 40))
-	local xpPanel = Ui.panel("ui_xp_level", UDim2.new(0.5, -160, 0, 70), UDim2.fromOffset(320, 30))
-	local xpFill = Ui.bar(
-		xpPanel,
-		"Bar",
-		UDim2.fromOffset(4, 14),
-		UDim2.new(1, -8, 0, 12),
-		Color3.fromRGB(90, 170, 255)
-	)
-	local boostPanel = Ui.panel("ui_boosts", UDim2.new(1, -188, 0, 54), UDim2.fromOffset(180, 74))
-	local vipBadge = Ui.panel("ui_vip_badge", UDim2.new(1, -88, 0, 134), UDim2.fromOffset(80, 28))
-	Ui.text(vipBadge, "Value", "VIP", UDim2.fromScale(0, 0.3), UDim2.fromScale(1, 0.7))
-	vipBadge.Visible = false
+	local xpPanel = Ui.panel("ui_xp_level", at(0.5, -135, 0, 8), size(270, 38))
+	local xpFill = Ui.bar(xpPanel, "Bar", size(52, 6), at(1, -60, 0, 24), color.blue)
+	local level = Ui.text(xpPanel, "Level", "LV 1", size(3, 0), size(46, 34), 16)
+	local xp = Ui.text(xpPanel, "XP", "", size(52, 3), at(1, -60, 0, 28), 15)
+	local vip = Ui.panel("ui_vip_badge", at(1, -92, 0, 10), size(76, 36))
+	Ui.text(vip, "Value", "VIP", size(0, 0), at(1, 0, 1, -5))
+	vip.Visible = false
 
-	-- Buttons
-	local x = 8
-	for _, b in { { "Inventory", "inventory" }, { "Store", "store" } } do
-		Ui.button(root, b[1], b[1], UDim2.new(0, x, 1, -52), UDim2.fromOffset(110, 40), function()
-			HudController.open(b[2])
-		end)
-		x += 118
-	end
-	local rebirthBtn = Ui.button(
+	local isValue = Ui.text(root, "InfectionStrength", "", at(0, 18, 1, -113), size(150, 38), 34)
+	isValue.TextXAlignment = Enum.TextXAlignment.Left
+	local mold = Ui.panel("ui_is_display", at(0, 158, 1, -108), size(112, 27))
+	local moldValue = Ui.text(mold, "Value", "", size(4, 0), at(1, -8, 1, -4), 15)
+	local detail = Ui.text(root, "StrengthDetail", "", at(0, 18, 1, -77), size(250, 20), 14)
+	detail.TextXAlignment = Enum.TextXAlignment.Left
+	local coins = Ui.text(root, "Coins", "", at(0, 18, 1, -52), size(240, 37), 31)
+	coins.TextColor3 = color.yellow
+	coins.TextXAlignment = Enum.TextXAlignment.Left
+	local gain = Ui.text(root, "StrengthGain", "", at(0.5, -38, 0.54, -10), size(76, 35), 26)
+	gain.TextColor3 = color.green
+
+	Ui.button(root, "Store", "STORE", at(0, 16, 0.24, -10), size(82, 62), function()
+		HudController.open("store")
+	end, color.red)
+	Ui.button(root, "Inventory", "SPORES", at(0, 16, 0.24, 64), size(82, 62), function()
+		HudController.open("inventory")
+	end, color.yellow)
+	local rebirth = Ui.button(
 		root,
 		"RebirthButton",
-		"Rebirth!",
-		UDim2.new(0, x, 1, -52),
-		UDim2.fromOffset(110, 40),
+		"REBIRTH",
+		at(1, -104, 0.24, -10),
+		size(88, 62),
 		function()
-			Net.send("Rebirth")
-		end
+			HudController.open("rebirth")
+		end,
+		color.blue
 	)
-	rebirthBtn.Visible = false
+	local ready = Ui.panel("ui_disinfected", at(1, -21, 0, -8), size(24, 24), rebirth)
+	Ui.text(ready, "Alert", "!", size(0, 0), at(1, 0, 1, -3))
+	ready.Visible = false
 
-	Ui.button(
-		boostPanel,
+	local trainingBuy = Ui.button(
+		root,
 		"BuyTraining",
-		"+ Train",
-		UDim2.new(0, 4, 1, -24),
-		UDim2.new(0.5, -6, 0, 20),
+		"",
+		at(1, -126, 1, -105),
+		size(108, 38),
 		function()
 			Net.send("BuyProduct", "trainingBoost")
-		end
+		end,
+		color.blue
 	)
-	Ui.button(
-		boostPanel,
-		"BuyCoin",
-		"+ Coins",
-		UDim2.new(0.5, 2, 1, -24),
-		UDim2.new(0.5, -6, 0, 20),
-		function()
-			Net.send("BuyProduct", "coinBoost")
-		end
-	)
+	local coinsBuy = Ui.button(root, "BuyCoin", "", at(1, -126, 1, -57), size(108, 38), function()
+		Net.send("BuyProduct", "coinBoost")
+	end, color.yellow)
 
+	local confirm = Ui.screen("ui_rebirth", at(0.5, -230, 0.5, -124), size(460, 248))
+	confirm.Visible = false
+	Ui.text(confirm, "Title", "REBIRTH", size(20, 13), size(380, 34), 28)
+	local status = Ui.text(confirm, "Status", "", size(20, 64), size(420, 42), 24)
+	Ui.text(
+		confirm,
+		"Benefit",
+		"Gain +2% infection strength per rebirth.",
+		size(20, 110),
+		size(420, 25),
+		20
+	)
+	Ui.text(
+		confirm,
+		"Reset",
+		"Level and training reset. Keep coins, molds, spores and zones.",
+		size(20, 141),
+		size(420, 28),
+		17
+	)
+	local accept = Ui.button(
+		confirm,
+		"Confirm",
+		"REBIRTH",
+		size(101, 184),
+		size(258, 46),
+		function()
+			local state = ClientState.data
+			if state and state.canRebirth then
+				Net.send("Rebirth")
+				confirm.Visible = false
+			end
+		end,
+		color.blue
+	)
+	Ui.button(confirm, "Close", "X", size(413, 11), size(35, 40), function()
+		confirm.Visible = false
+	end)
+	HudController.registerScreen("rebirth", function()
+		confirm.Visible = true
+		Ui.pop(confirm)
+	end, confirm)
+
+	local offline = Ui.text(
+		root,
+		"OfflineWarning",
+		"Studio data is not saved",
+		at(1, -187, 1, -18),
+		size(176, 16),
+		12
+	)
+	offline.Visible = false
+	local previousTrained: number? = nil
+	local gainVersion = 0
 	ClientState.onChange(function(s)
-		Ui.text(
-			isPanel,
-			"Value",
-			`IS {Ui.short(s.infectionStrength)}   (mold x{Ui.short(s.moldMultiplier)})`,
-			UDim2.fromScale(0, 0.25),
-			UDim2.fromScale(1, 0.45)
-		)
-		Ui.text(
-			isPanel,
-			"Detail",
-			`Trained {Ui.short(s.trainedIS)} | Spores +{Ui.short(s.sporePower)} | Rebirths {s.rebirths}`,
-			UDim2.fromScale(0, 0.7),
-			UDim2.fromScale(1, 0.28)
-		)
-		Ui.text(
-			coinsPanel,
-			"Value",
-			`{Ui.short(s.coins)} coins`,
-			UDim2.fromScale(0, 0.3),
-			UDim2.fromScale(1, 0.7)
-		)
-		Ui.text(
-			xpPanel,
-			"Value",
-			`Level {s.level}  ({Ui.short(s.xp)} / {Ui.short(s.xpToMax)} XP)`,
-			UDim2.fromScale(0, 0),
-			UDim2.new(1, 0, 0, 14)
-		)
+		level.Text = `LV {s.level}`
+		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)} XP`
 		xpFill.Size =
 			UDim2.fromScale(if s.xpToMax > 0 then math.clamp(s.xp / s.xpToMax, 0, 1) else 0, 1)
-		Ui.text(
-			boostPanel,
-			"Value",
-			`Training {s.trainingBoost}x  |  Coins {s.coinBoost}x`,
-			UDim2.fromOffset(0, 14),
-			UDim2.new(1, 0, 0, 28)
-		)
-		vipBadge.Visible = s.vip
-		rebirthBtn.Visible = s.canRebirth
-		if s.offline then
-			Ui.text(
-				root,
-				"OfflineWarning",
-				"Studio: data is NOT saved",
-				UDim2.new(1, -260, 1, -30),
-				UDim2.fromOffset(250, 22)
-			)
+		isValue.Text = `{Ui.short(s.infectionStrength)} IS`
+		moldValue.Text = `MOLD x{Ui.short(s.moldMultiplier)}`
+		detail.Text = `Trained {Ui.short(s.trainedIS)}  ·  Spores +{Ui.short(s.sporePower)}`
+		coins.Text = `{Ui.short(s.coins)} COINS`
+		vip.Visible = s.vip
+		ready.Visible = s.canRebirth
+		trainingBuy.Text = `x{s.trainingBoost} TRAIN +`
+		coinsBuy.Text = `x{s.coinBoost} COINS +`
+		status.Text = `Level {s.level} / 100     •     {s.rebirths} rebirths`
+		accept.Text = if s.canRebirth then "REBIRTH" else "REQUIRES LEVEL 100"
+		accept.Interactable = s.canRebirth
+		offline.Visible = s.offline == true
+
+		local trained = s.trainedIS
+		if previousTrained and trained > previousTrained then
+			gainVersion += 1
+			local version = gainVersion
+			gain.Text = `+{Ui.short(trained - previousTrained)}`
+			task.delay(0.55, function()
+				if version == gainVersion then
+					gain.Text = ""
+				end
+			end)
 		end
+		previousTrained = trained
 	end)
 
-	-- Notifications: one line, fades after a few seconds
-	local toast =
-		Ui.text(root, "Toast", "", UDim2.new(0.5, -250, 0.22, 0), UDim2.fromOffset(500, 30))
-	toast.TextStrokeTransparency = 0.2
-	local seq = 0
+	local toast = Ui.text(root, "Toast", "", at(0.5, -250, 0, 51), size(500, 30))
+	toast.ZIndex = 25
+	local sequence = 0
 	local notify = Net.client("Notify")
 	if notify then
-		notify.OnClientEvent:Connect(function(text: string)
-			seq += 1
-			local mine = seq
-			toast.Text = text
+		notify.OnClientEvent:Connect(function(message: string)
+			sequence += 1
+			local version = sequence
+			toast.Text = message
 			task.delay(3, function()
-				if seq == mine then
+				if sequence == version then
 					toast.Text = ""
 				end
 			end)

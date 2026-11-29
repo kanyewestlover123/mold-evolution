@@ -1,123 +1,128 @@
 --!strict
--- StoreController: the Robux store screen. Prices shown come from
--- Config/Monetization (placeholders). Buttons send intent; the server picks
--- the product and prompts it.
-
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
 local Monetization = require(Shared.Config.Monetization)
-
 local Ui = require(script.Parent.Parent.Ui)
 local ClientState = require(script.Parent.Parent.ClientState)
 local HudController = require(script.Parent.HudController)
 
 local StoreController = {}
+local panel: Frame
+local cards: ScrollingFrame
+local color = Ui.colors
+local at, size = UDim2.new, UDim2.fromOffset
 
-local panel: GuiObject
-local list: ScrollingFrame
-
-local function price(p: number): string
-	return if p > 0 then `R$ {p}` else "R$ ?"
-end
+type Product = {
+	kind: string,
+	title: string,
+	description: string,
+	tint: Color3,
+	price: number,
+	unavailable: string?,
+}
 
 local function render()
-	local s = ClientState.data
-	if not s or not panel.Visible then
+	local state = ClientState.data
+	if not state or not panel.Visible then
 		return
 	end
-	Ui.clearList(list)
-	local items: { { string } } = {}
-	local function add(label: string, kind: string, owned: boolean)
-		table.insert(items, { label, kind, if owned then "1" else "" })
-	end
-	add(
-		`VIP: x1.25 IS, coins, XP; +1 slot; mold discount; VIP altar  {price(
-			Monetization.passes.vip.price
-		)}`,
-		"vip",
-		s.vip
-	)
-	add(`3x hatch  {price(Monetization.passes.hatch3x.price)}`, "hatch3x", s.hatch3x)
-	add(`Auto-hatch  {price(Monetization.passes.autoHatch.price)}`, "autoHatch", s.autoHatch)
-	if s.missingSlots > 0 then
-		add(
-			`Fill spore slots to {s.slotCap} (+{s.missingSlots})  {price(
-				Monetization.slotFill[s.missingSlots].price
-			)}`,
-			"slotFill",
-			false
-		)
-	else
-		add("Spore slots: all open", "slotFill", true)
-	end
-	local tStep = s.trainingBoostSteps + 1
-	local nextT = Monetization.trainingBoost[tStep]
-	add(
-		if nextT
-			then `Training boost {s.trainingBoost}x -> {s.trainingBoost + 1}x  {price(nextT.price)}`
-			else "Training boost: max 6x",
-		"trainingBoost",
-		nextT == nil
-	)
-	local cStep = s.coinBoostSteps + 1
-	local nextC = Monetization.coinBoost[cStep]
-	add(
-		if nextC
-			then `Coin boost {s.coinBoost}x -> {s.coinBoost + 1}x  {price(nextC.price)}`
-			else "Coin boost: max 6x",
-		"coinBoost",
-		nextC == nil
-	)
-	for i, it in items do
-		local f = Instance.new("Frame")
-		f.Size = UDim2.new(1, -8, 0, 40)
-		f.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
-		f.BorderSizePixel = 0
-		f.LayoutOrder = i
-		f.Parent = list
-		local t = Ui.text(f, "Label", it[1], UDim2.fromOffset(6, 2), UDim2.new(0.72, -6, 1, -4))
-		t.TextXAlignment = Enum.TextXAlignment.Left
-		if it[3] == "" then
-			local kind = it[2]
-			Ui.button(
-				f,
-				"Buy",
-				"Buy",
-				UDim2.new(0.74, 0, 0, 5),
-				UDim2.new(0.24, 0, 1, -10),
-				function()
-					Net.send("BuyProduct", kind)
-				end
-			)
-		else
-			Ui.text(f, "Owned", "Owned", UDim2.new(0.74, 0, 0, 5), UDim2.new(0.24, 0, 1, -10))
-		end
+
+	local training = Monetization.trainingBoost[state.trainingBoostSteps + 1]
+	local coins = Monetization.coinBoost[state.coinBoostSteps + 1]
+	local slots = Monetization.slotFill[state.missingSlots]
+	local products: { Product } = {
+		{
+			kind = "vip",
+			title = "VIP",
+			description = "×1.25 IS, coins and XP\n+1 slot and VIP altar",
+			tint = color.yellow,
+			price = Monetization.passes.vip.price,
+			unavailable = if state.vip then "OWNED" else nil,
+		},
+		{
+			kind = "trainingBoost",
+			title = "TRAINING +1×",
+			description = `Now ×{state.trainingBoost} · up to ×6`,
+			tint = color.blue,
+			price = if training then training.price else 0,
+			unavailable = if training then nil else "MAXED",
+		},
+		{
+			kind = "coinBoost",
+			title = "COINS +1×",
+			description = `Now ×{state.coinBoost} · up to ×6`,
+			tint = color.orange,
+			price = if coins then coins.price else 0,
+			unavailable = if coins then nil else "MAXED",
+		},
+		{
+			kind = "slotFill",
+			title = "FILL SLOTS",
+			description = `{state.slots} / {state.slotCap} slots open`,
+			tint = color.pink,
+			price = if slots then slots.price else 0,
+			unavailable = if slots then nil else "ALL SLOTS OPEN",
+		},
+		{
+			kind = "hatch3x",
+			title = "3× HATCH",
+			description = "Open 3 eggs at once",
+			tint = color.green,
+			price = Monetization.passes.hatch3x.price,
+			unavailable = if state.hatch3x then "OWNED" else nil,
+		},
+		{
+			kind = "autoHatch",
+			title = "AUTO HATCH",
+			description = "Keep hatching at the egg stand",
+			tint = color.blue,
+			price = Monetization.passes.autoHatch.price,
+			unavailable = if state.autoHatch then "OWNED" else nil,
+		},
+	}
+
+	Ui.clearList(cards)
+	for i, product in products do
+		local card = Instance.new("Frame")
+		card.Name = product.kind
+		card.LayoutOrder = i
+		Ui.block(card, product.tint, true)
+		Ui.text(card, "Name", product.title, size(7, 5), at(1, -14, 0, 28), 22)
+		Ui.text(card, "Description", product.description, size(8, 32), at(1, -16, 0, 37), 15)
+		local caption = product.unavailable
+			or (if product.price > 0 then `R$ {product.price}` else "GET PASS")
+		local buy = Ui.button(card, "Buy", caption, at(0, 10, 1, -39), at(1, -20, 0, 30), function()
+			Net.send("BuyProduct", product.kind)
+		end, if product.unavailable then color.well else color.green)
+		buy.Interactable = product.unavailable == nil
+		card.Parent = cards
 	end
 end
 
 function StoreController.start()
-	panel = Ui.screen("ui_store", UDim2.new(0.5, -240, 0.5, -170), UDim2.fromOffset(480, 340))
+	panel = Ui.screen("ui_store", at(0.5, -346, 0.5, -172), size(692, 344))
 	panel.Visible = false
-	Ui.text(
-		panel,
-		"Title",
-		"Store (prices are placeholders)",
-		UDim2.fromOffset(0, 14),
-		UDim2.new(1, 0, 0, 26)
-	)
-	list = Ui.list(panel, UDim2.fromOffset(4, 46), UDim2.new(1, -8, 1, -50))
-	Ui.button(panel, "Close", "X", UDim2.new(1, -30, 0, 2), UDim2.fromOffset(28, 28), function()
+	Ui.text(panel, "Title", "STORE", size(22, 12), size(595, 35), 29)
+	Ui.button(panel, "Close", "X", size(645, 11), size(35, 40), function()
 		panel.Visible = false
 	end)
+	cards = Ui.list(panel, size(20, 66), at(1, -40, 1, -78))
+	local vertical = cards:FindFirstChildOfClass("UIListLayout")
+	if vertical then
+		vertical:Destroy()
+	end
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = size(206, 122)
+	grid.CellPadding = size(12, 10)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = cards
 	HudController.registerScreen("store", function()
 		panel.Visible = true
 		render()
+		Ui.pop(panel)
 	end, panel)
-	ClientState.onChange(function()
-		render()
-	end)
+	ClientState.onChange(render)
 end
 
 return StoreController

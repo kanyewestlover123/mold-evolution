@@ -41,6 +41,7 @@ type View = {
 local current: View? = nil
 local healthPanel: GuiObject
 local healthFill: Frame
+local healthPercent: TextLabel
 local overlay: GuiObject? = nil
 
 local function musicFor(zone: number?): string
@@ -64,8 +65,19 @@ local function showOverlay(id: string, text: string, seconds: number)
 	if overlay then
 		overlay:Destroy()
 	end
-	local o = Ui.panel(id, UDim2.new(0.5, -200, 0.4, -50), UDim2.fromOffset(400, 100))
-	Ui.text(o, "Value", text, UDim2.fromScale(0, 0.2), UDim2.fromScale(1, 0.7))
+	local o = Ui.panel(id, UDim2.new(0.5, -235, 0.39, -44), UDim2.fromOffset(470, 100))
+	o.ZIndex = 20
+	local title, message = text:match("^(.-)!(.*)$")
+	Ui.text(
+		o,
+		"Value",
+		string.upper(title or text) .. "!",
+		UDim2.fromOffset(12, 5),
+		UDim2.new(1, -24, 0, 48),
+		34
+	)
+	Ui.text(o, "Detail", message or "", UDim2.fromOffset(12, 52), UDim2.new(1, -24, 0, 33), 20)
+	Ui.pop(o)
 	overlay = o
 	task.delay(seconds, function()
 		if overlay == o then
@@ -98,13 +110,7 @@ local function enemyBar(model: Model): Frame
 	gui.StudsOffset = Vector3.new(0, (if part then part.Size.Y / 2 else 2) + 0.6, 0)
 	gui.AlwaysOnTop = false
 	gui.LightInfluence = 0
-	local frame = Assets.ui("ui_enemy_bar")
-	frame.Size = UDim2.fromScale(1, 1)
-	frame.Parent = gui
-	local tag = frame:FindFirstChild("IdTag")
-	if tag then
-		tag:Destroy() -- too small to read on a unit bar
-	end
+	local frame = Ui.panel("ui_enemy_bar", UDim2.new(), UDim2.fromScale(1, 1), gui)
 	local fill = Ui.bar(
 		frame,
 		"Bar",
@@ -177,12 +183,14 @@ local function onStart(info: any)
 	current = view
 	healthPanel.Visible = true
 	healthFill.Size = UDim2.fromScale(1, 1)
+	healthPercent.Text = "100%"
 	Ui.text(
 		healthPanel,
 		"Value",
-		`{info.zone}. {info.name}`,
-		UDim2.fromScale(0, 0),
-		UDim2.new(1, 0, 0, 14)
+		string.upper(`{info.zone} · {info.name}`),
+		UDim2.fromOffset(4, 1),
+		UDim2.new(1, -8, 0, 25),
+		18
 	)
 	Assets.playMusic(musicFor(info.zone))
 end
@@ -192,7 +200,9 @@ local function onUpdate(health: number, unitHealth: { number })
 	if not v then
 		return
 	end
-	healthFill.Size = UDim2.fromScale(math.clamp(health / v.info.maxHealth, 0, 1), 1)
+	local fraction = math.clamp(health / v.info.maxHealth, 0, 1)
+	healthFill.Size = UDim2.fromScale(fraction, 1)
+	healthPercent.Text = `{math.round(fraction * 100)}%`
 	for i, hp in unitHealth do
 		local u = v.units[i]
 		if u then
@@ -269,23 +279,19 @@ local function render()
 end
 
 function FightController.start()
-	healthPanel =
-		Ui.panel("ui_health_bar", UDim2.new(0.5, -160, 1, -110), UDim2.fromOffset(320, 40))
-	healthFill = Ui.bar(
-		healthPanel,
-		"Bar",
-		UDim2.fromOffset(4, 16),
-		UDim2.new(1, -8, 0, 18),
-		Color3.fromRGB(90, 220, 110)
-	)
+	healthPanel = Ui.panel("ui_health_bar", UDim2.new(0.5, -133, 1, -65), UDim2.fromOffset(266, 50))
+	healthFill =
+		Ui.bar(healthPanel, "Bar", UDim2.fromOffset(8, 26), UDim2.new(1, -16, 0, 18), Ui.colors.red)
+	healthPercent =
+		Ui.text(healthPanel, "Percent", "", UDim2.fromOffset(8, 24), UDim2.new(1, -16, 0, 21), 15)
 	healthPanel.Visible = false
 
 	Ui.button(
 		healthPanel,
 		"Leave",
 		"Leave",
-		UDim2.new(1, 6, 0, 0),
-		UDim2.fromOffset(70, 40),
+		UDim2.new(1, 13, 0, 5),
+		UDim2.fromOffset(74, 40),
 		function()
 			Net.send("LeaveZone")
 		end

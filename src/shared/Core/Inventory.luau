@@ -137,4 +137,46 @@ function Inventory.sanitize(
 	end
 end
 
+--- Select owned copies in descending order of infection strength contribution.
+function Inventory.best(
+	counts: Counts,
+	slots: number,
+	powerOf: (string, Variant) -> number?
+): { Entry }
+	local candidates: { { id: string, variant: Variant, count: number, power: number } } = {}
+	local variants: { Variant } = { "normal", "gold", "rainbow" }
+	for id, byVariant in counts do
+		for _, variant in variants do
+			local count = byVariant[variant] or 0
+			local power = if count > 0 then powerOf(id, variant) else nil
+			if power then
+				table.insert(
+					candidates,
+					{ id = id, variant = variant, count = count, power = power }
+				)
+			end
+		end
+	end
+	table.sort(candidates, function(a, b)
+		if a.power ~= b.power then
+			return a.power > b.power
+		elseif a.id ~= b.id then
+			return a.id < b.id
+		end
+		return a.variant < b.variant
+	end)
+
+	local equipped: { Entry } = {}
+	for _, candidate in candidates do
+		local take = math.min(slots - #equipped, candidate.count)
+		for _ = 1, take do
+			table.insert(equipped, { id = candidate.id, variant = candidate.variant })
+		end
+		if #equipped == slots then
+			break
+		end
+	end
+	return equipped
+end
+
 return Inventory
