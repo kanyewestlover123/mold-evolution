@@ -223,11 +223,11 @@ train_09_lava_vent,training_object,Lava Vent,"Repeatable training object, needs 
 train_10_cosmic_spore_reactor,training_object,Cosmic Spore Reactor,"Repeatable training object, needs 500 rebirths, x300",in_progress,assets/training_object/train_10_cosmic_spore_reactor.glb,Selim
 train_vip_spore_altar,training_object,VIP Spore Altar,"VIP only, x350, available from start",in_progress,assets/training_object/train_vip_spore_altar.glb,Selim
 hub_ground,hub,Hub Ground,Hub map / environment,placeholder,,
-hub_mold_shop,hub,Hub Mold Shop,Mold shop row of 20 stands,placeholder,,
-hub_egg_area,hub,Hub Egg Area,Area with 3 egg stands,placeholder,,
-hub_fuse_station,hub,Hub Fuse Station,Spore fusing station,placeholder,,
-hub_rebirth_station,hub,Hub Rebirth Station,Rebirth station,placeholder,,
-hub_vip_area,hub,Hub Vip Area,VIP area / sign,placeholder,,
+hub_mold_shop,hub,Hub Mold Shop,Mold shop row of 20 stands,in_progress,assets/hub/hub_mold_shop.glb,Selim
+hub_egg_area,hub,Hub Egg Area,Area with 3 egg stands,in_progress,assets/hub/hub_egg_area.glb,Selim
+hub_fuse_station,hub,Hub Fuse Station,Spore fusing station,in_progress,assets/hub/hub_fuse_station.glb,Selim
+hub_rebirth_station,hub,Hub Rebirth Station,Rebirth station,in_progress,assets/hub/hub_rebirth_station.glb,Selim
+hub_vip_area,hub,Hub Vip Area,VIP area / sign,in_progress,assets/hub/hub_vip_area.glb,Selim
 ui_health_bar,ui,Ui Health Bar,Player health bar,placeholder,,
 ui_enemy_bar,ui,Ui Enemy Bar,Unit health bar,placeholder,,
 ui_is_display,ui,Ui Is Display,Total IS + mold multiplier,placeholder,,
