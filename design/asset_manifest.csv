@@ -228,24 +228,24 @@ hub_egg_area,hub,Hub Egg Area,Area with 3 egg stands,in_progress,assets/hub/hub_
 hub_fuse_station,hub,Hub Fuse Station,Spore fusing station,in_progress,assets/hub/hub_fuse_station.glb,Selim
 hub_rebirth_station,hub,Hub Rebirth Station,Rebirth station,in_progress,assets/hub/hub_rebirth_station.glb,Selim
 hub_vip_area,hub,Hub Vip Area,VIP area / sign,in_progress,assets/hub/hub_vip_area.glb,Selim
-ui_health_bar,ui,Ui Health Bar,Player health bar,placeholder,,
-ui_enemy_bar,ui,Ui Enemy Bar,Unit health bar,placeholder,,
-ui_is_display,ui,Ui Is Display,Total IS + mold multiplier,placeholder,,
-ui_coins,ui,Ui Coins,Coin counter,placeholder,,
-ui_xp_level,ui,Ui Xp Level,XP and level bar,placeholder,,
-ui_shop_mold,ui,Ui Shop Mold,Mold shop price/multiplier tag,placeholder,,
-ui_egg_hatch,ui,Ui Egg Hatch,Hatch screen,placeholder,,
-ui_reveal_legendary,ui,Ui Reveal Legendary,Reveal animation Legendary+,placeholder,,
-ui_reveal_secret,ui,Ui Reveal Secret,"Biggest reveal, Secret",placeholder,,
-ui_inventory,ui,Ui Inventory,Spore inventory and slots,placeholder,,
-ui_fuse,ui,Ui Fuse,Fusing screen,placeholder,,
-ui_rebirth,ui,Ui Rebirth,Rebirth screen,placeholder,,
-ui_portal_recommended,ui,Ui Portal Recommended,Recommended IS popup,placeholder,,
-ui_disinfected,ui,Ui Disinfected,Disinfected / respawn screen,placeholder,,
-ui_zone_cleared,ui,Ui Zone Cleared,Zone cleared screen,placeholder,,
-ui_store,ui,Ui Store,Robux store,placeholder,,
-ui_boosts,ui,Ui Boosts,Boost buttons,placeholder,,
-ui_vip_badge,ui,Ui Vip Badge,VIP badge,placeholder,,
+ui_health_bar,ui,Ui Health Bar,Player health bar,in_progress,assets/ui/install_ui.luau,Selim
+ui_enemy_bar,ui,Ui Enemy Bar,Unit health bar,in_progress,assets/ui/install_ui.luau,Selim
+ui_is_display,ui,Ui Is Display,Total IS + mold multiplier,in_progress,assets/ui/install_ui.luau,Selim
+ui_coins,ui,Ui Coins,Coin counter,in_progress,assets/ui/install_ui.luau,Selim
+ui_xp_level,ui,Ui Xp Level,XP and level bar,in_progress,assets/ui/install_ui.luau,Selim
+ui_shop_mold,ui,Ui Shop Mold,Mold shop price/multiplier tag,in_progress,assets/ui/install_ui.luau,Selim
+ui_egg_hatch,ui,Ui Egg Hatch,Hatch screen,in_progress,assets/ui/install_ui.luau,Selim
+ui_reveal_legendary,ui,Ui Reveal Legendary,Reveal animation Legendary+,in_progress,assets/ui/install_ui.luau,Selim
+ui_reveal_secret,ui,Ui Reveal Secret,"Biggest reveal, Secret",in_progress,assets/ui/install_ui.luau,Selim
+ui_inventory,ui,Ui Inventory,Spore inventory and slots,in_progress,assets/ui/install_ui.luau,Selim
+ui_fuse,ui,Ui Fuse,Fusing screen,in_progress,assets/ui/install_ui.luau,Selim
+ui_rebirth,ui,Ui Rebirth,Rebirth screen,in_progress,assets/ui/install_ui.luau,Selim
+ui_portal_recommended,ui,Ui Portal Recommended,Recommended IS popup,in_progress,assets/ui/install_ui.luau,Selim
+ui_disinfected,ui,Ui Disinfected,Disinfected / respawn screen,in_progress,assets/ui/install_ui.luau,Selim
+ui_zone_cleared,ui,Ui Zone Cleared,Zone cleared screen,in_progress,assets/ui/install_ui.luau,Selim
+ui_store,ui,Ui Store,Robux store,in_progress,assets/ui/install_ui.luau,Selim
+ui_boosts,ui,Ui Boosts,Boost buttons,in_progress,assets/ui/install_ui.luau,Selim
+ui_vip_badge,ui,Ui Vip Badge,VIP badge,in_progress,assets/ui/install_ui.luau,Selim
 ui_icons,ui,Ui Icons,App icon / thumbnails,placeholder,,
 fx_infect_aura,effect,Fx Infect Aura,Aura around player,placeholder,,
 fx_collision_hit,effect,Fx Collision Hit,Hit flash on player,placeholder,,
