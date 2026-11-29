@@ -88,9 +88,9 @@ spore_s22_rainbow_puff_rainbow,spore_variant,Rainbow Puff Rainbow,"Rainbow recol
 spore_s23_void_sporeling,spore,Void Sporeling (Secret),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_s23_void_sporeling.glb,Selim
 spore_s23_void_sporeling_gold,spore_variant,Void Sporeling Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_s23_void_sporeling_gold.glb,Selim
 spore_s23_void_sporeling_rainbow,spore_variant,Void Sporeling Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_s23_void_sporeling_rainbow.glb,Selim
-egg_01,egg,Egg 1,Hub egg model + hatch open animation,placeholder,,
-egg_02,egg,Egg 2,Hub egg model + hatch open animation,placeholder,,
-egg_03,egg,Egg 3,Hub egg model + hatch open animation,placeholder,,
+egg_01,egg,Egg 1,Hub egg model + hatch open animation,in_progress,assets/egg/egg_01.glb,Selim
+egg_02,egg,Egg 2,Hub egg model + hatch open animation,in_progress,assets/egg/egg_02.glb,Selim
+egg_03,egg,Egg 3,Hub egg model + hatch open animation,in_progress,assets/egg/egg_03.glb,Selim
 zone_01_bread_box,zone_arena,Bread Box arena,"Small arena, no shops. Theme: Bread Box",placeholder,,
 zone_01_bread_box_portal,zone_portal,Bread Box portal,Portal to next zone; shows Recommended IS,placeholder,,
 unit_01_small,unit,Dish Soap small,Disinfectant unit. Pattern: Soap bars slide in lines. Must be moving-friendly,placeholder,,
@@ -211,17 +211,17 @@ unit_20_small,unit,Mega Sterilizer small,Disinfectant unit. Pattern: All pattern
 unit_20_medium,unit,Mega Sterilizer medium,Disinfectant unit. Pattern: All patterns combined. Must be moving-friendly,placeholder,,
 unit_20_boss,unit,Mega Sterilizer boss,Disinfectant unit. Pattern: All patterns combined. Must be moving-friendly,placeholder,,
 fx_20_attack,effect,Mega Sterilizer attack effect,All patterns combined,placeholder,,
-train_01_petri_dish,training_object,Petri Dish,"Repeatable training object, needs 0 rebirths, x1",placeholder,,
-train_02_wet_sponge,training_object,Wet Sponge,"Repeatable training object, needs 2 rebirths, x2",placeholder,,
-train_03_compost_heap,training_object,Compost Heap,"Repeatable training object, needs 8 rebirths, x4",placeholder,,
-train_04_rotten_log,training_object,Rotten Log,"Repeatable training object, needs 20 rebirths, x8",placeholder,,
-train_05_sewer_grate,training_object,Sewer Grate,"Repeatable training object, needs 40 rebirths, x15",placeholder,,
-train_06_toxic_barrel,training_object,Toxic Barrel,"Repeatable training object, needs 70 rebirths, x30",placeholder,,
-train_07_glowing_spore_pod,training_object,Glowing Spore Pod,"Repeatable training object, needs 110 rebirths, x55",placeholder,,
-train_08_crystal_cave_vent,training_object,Crystal Cave Vent,"Repeatable training object, needs 170 rebirths, x100",placeholder,,
-train_09_lava_vent,training_object,Lava Vent,"Repeatable training object, needs 250 rebirths, x180",placeholder,,
-train_10_cosmic_spore_reactor,training_object,Cosmic Spore Reactor,"Repeatable training object, needs 500 rebirths, x300",placeholder,,
-train_vip_spore_altar,training_object,VIP Spore Altar,"VIP only, x350, available from start",placeholder,,
+train_01_petri_dish,training_object,Petri Dish,"Repeatable training object, needs 0 rebirths, x1",in_progress,assets/training_object/train_01_petri_dish.glb,Selim
+train_02_wet_sponge,training_object,Wet Sponge,"Repeatable training object, needs 2 rebirths, x2",in_progress,assets/training_object/train_02_wet_sponge.glb,Selim
+train_03_compost_heap,training_object,Compost Heap,"Repeatable training object, needs 8 rebirths, x4",in_progress,assets/training_object/train_03_compost_heap.glb,Selim
+train_04_rotten_log,training_object,Rotten Log,"Repeatable training object, needs 20 rebirths, x8",in_progress,assets/training_object/train_04_rotten_log.glb,Selim
+train_05_sewer_grate,training_object,Sewer Grate,"Repeatable training object, needs 40 rebirths, x15",in_progress,assets/training_object/train_05_sewer_grate.glb,Selim
+train_06_toxic_barrel,training_object,Toxic Barrel,"Repeatable training object, needs 70 rebirths, x30",in_progress,assets/training_object/train_06_toxic_barrel.glb,Selim
+train_07_glowing_spore_pod,training_object,Glowing Spore Pod,"Repeatable training object, needs 110 rebirths, x55",in_progress,assets/training_object/train_07_glowing_spore_pod.glb,Selim
+train_08_crystal_cave_vent,training_object,Crystal Cave Vent,"Repeatable training object, needs 170 rebirths, x100",in_progress,assets/training_object/train_08_crystal_cave_vent.glb,Selim
+train_09_lava_vent,training_object,Lava Vent,"Repeatable training object, needs 250 rebirths, x180",in_progress,assets/training_object/train_09_lava_vent.glb,Selim
+train_10_cosmic_spore_reactor,training_object,Cosmic Spore Reactor,"Repeatable training object, needs 500 rebirths, x300",in_progress,assets/training_object/train_10_cosmic_spore_reactor.glb,Selim
+train_vip_spore_altar,training_object,VIP Spore Altar,"VIP only, x350, available from start",in_progress,assets/training_object/train_vip_spore_altar.glb,Selim
 hub_ground,hub,Hub Ground,Hub map / environment,placeholder,,
 hub_mold_shop,hub,Hub Mold Shop,Mold shop row of 20 stands,placeholder,,
 hub_egg_area,hub,Hub Egg Area,Area with 3 egg stands,placeholder,,
