@@ -19,75 +19,75 @@ mold_17_snow,mold,Snow Mold,Playable character model + shop stand display. Multi
 mold_18_lava,mold,Lava Mold,Playable character model + shop stand display. Multiplier x4600. Must read well small.,in_progress,assets/mold/mold_18_lava.glb,Selim
 mold_19_moon,mold,Moon Mold,Playable character model + shop stand display. Multiplier x5400. Must read well small.,in_progress,assets/mold/mold_19_moon.glb,Selim
 mold_20_king_cosmic,mold,King Cosmic Mold,Playable character model + shop stand display. Multiplier x10000. Must read well small.,in_progress,assets/mold/mold_20_king_cosmic.glb,Selim
-spore_c01_crumb,spore,Crumb (Common),Pet model that follows the player + inventory icon,placeholder,,
-spore_c01_crumb_gold,spore_variant,Crumb Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_c01_crumb_rainbow,spore_variant,Crumb Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_c02_fuzz,spore,Fuzz (Common),Pet model that follows the player + inventory icon,placeholder,,
-spore_c02_fuzz_gold,spore_variant,Fuzz Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_c02_fuzz_rainbow,spore_variant,Fuzz Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_c03_drip,spore,Drip (Common),Pet model that follows the player + inventory icon,placeholder,,
-spore_c03_drip_gold,spore_variant,Drip Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_c03_drip_rainbow,spore_variant,Drip Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_c04_speck,spore,Speck (Common),Pet model that follows the player + inventory icon,placeholder,,
-spore_c04_speck_gold,spore_variant,Speck Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_c04_speck_rainbow,spore_variant,Speck Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_u05_sponge,spore,Sponge (Uncommon),Pet model that follows the player + inventory icon,placeholder,,
-spore_u05_sponge_gold,spore_variant,Sponge Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_u05_sponge_rainbow,spore_variant,Sponge Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_u06_dust_bunny,spore,Dust Bunny (Uncommon),Pet model that follows the player + inventory icon,placeholder,,
-spore_u06_dust_bunny_gold,spore_variant,Dust Bunny Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_u06_dust_bunny_rainbow,spore_variant,Dust Bunny Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_u07_damp_patch,spore,Damp Patch (Uncommon),Pet model that follows the player + inventory icon,placeholder,,
-spore_u07_damp_patch_gold,spore_variant,Damp Patch Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_u07_damp_patch_rainbow,spore_variant,Damp Patch Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_u08_old_sock,spore,Old Sock (Uncommon),Pet model that follows the player + inventory icon,placeholder,,
-spore_u08_old_sock_gold,spore_variant,Old Sock Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_u08_old_sock_rainbow,spore_variant,Old Sock Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_r09_pond_puff,spore,Pond Puff (Rare),Pet model that follows the player + inventory icon,placeholder,,
-spore_r09_pond_puff_gold,spore_variant,Pond Puff Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_r09_pond_puff_rainbow,spore_variant,Pond Puff Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_r10_cheese_bit,spore,Cheese Bit (Rare),Pet model that follows the player + inventory icon,placeholder,,
-spore_r10_cheese_bit_gold,spore_variant,Cheese Bit Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_r10_cheese_bit_rainbow,spore_variant,Cheese Bit Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_r11_wet_boot,spore,Wet Boot (Rare),Pet model that follows the player + inventory icon,placeholder,,
-spore_r11_wet_boot_gold,spore_variant,Wet Boot Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_r11_wet_boot_rainbow,spore_variant,Wet Boot Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_r12_rusty_gear,spore,Rusty Gear (Rare),Pet model that follows the player + inventory icon,placeholder,,
-spore_r12_rusty_gear_gold,spore_variant,Rusty Gear Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_r12_rusty_gear_rainbow,spore_variant,Rusty Gear Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_e13_slimeling,spore,Slimeling (Epic),Pet model that follows the player + inventory icon,placeholder,,
-spore_e13_slimeling_gold,spore_variant,Slimeling Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_e13_slimeling_rainbow,spore_variant,Slimeling Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_e14_zombie_sprout,spore,Zombie Sprout (Epic),Pet model that follows the player + inventory icon,placeholder,,
-spore_e14_zombie_sprout_gold,spore_variant,Zombie Sprout Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_e14_zombie_sprout_rainbow,spore_variant,Zombie Sprout Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_e15_glow_cap,spore,Glow Cap (Epic),Pet model that follows the player + inventory icon,placeholder,,
-spore_e15_glow_cap_gold,spore_variant,Glow Cap Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_e15_glow_cap_rainbow,spore_variant,Glow Cap Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_l16_frost_bloom,spore,Frost Bloom (Legendary),Pet model that follows the player + inventory icon,placeholder,,
-spore_l16_frost_bloom_gold,spore_variant,Frost Bloom Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_l16_frost_bloom_rainbow,spore_variant,Frost Bloom Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_l17_lava_puff,spore,Lava Puff (Legendary),Pet model that follows the player + inventory icon,placeholder,,
-spore_l17_lava_puff_gold,spore_variant,Lava Puff Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_l17_lava_puff_rainbow,spore_variant,Lava Puff Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_l18_mycelian,spore,Mycelian (Legendary),Pet model that follows the player + inventory icon,placeholder,,
-spore_l18_mycelian_gold,spore_variant,Mycelian Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_l18_mycelian_rainbow,spore_variant,Mycelian Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_m19_moon_dust,spore,Moon Dust (Mythic),Pet model that follows the player + inventory icon,placeholder,,
-spore_m19_moon_dust_gold,spore_variant,Moon Dust Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_m19_moon_dust_rainbow,spore_variant,Moon Dust Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_m20_starling,spore,Starling (Mythic),Pet model that follows the player + inventory icon,placeholder,,
-spore_m20_starling_gold,spore_variant,Starling Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_m20_starling_rainbow,spore_variant,Starling Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_s21_glitch,spore,Glitch (Secret),Pet model that follows the player + inventory icon,placeholder,,
-spore_s21_glitch_gold,spore_variant,Glitch Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_s21_glitch_rainbow,spore_variant,Glitch Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_s22_rainbow_puff,spore,Rainbow Puff (Secret),Pet model that follows the player + inventory icon,placeholder,,
-spore_s22_rainbow_puff_gold,spore_variant,Rainbow Puff Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_s22_rainbow_puff_rainbow,spore_variant,Rainbow Puff Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
-spore_s23_void_sporeling,spore,Void Sporeling (Secret),Pet model that follows the player + inventory icon,placeholder,,
-spore_s23_void_sporeling_gold,spore_variant,Void Sporeling Gold,"Gold recolor, fusion of 5 normal",placeholder,,
-spore_s23_void_sporeling_rainbow,spore_variant,Void Sporeling Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,
+spore_c01_crumb,spore,Crumb (Common),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_c01_crumb.glb,Selim
+spore_c01_crumb_gold,spore_variant,Crumb Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_c01_crumb_gold.glb,Selim
+spore_c01_crumb_rainbow,spore_variant,Crumb Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_c01_crumb_rainbow.glb,Selim
+spore_c02_fuzz,spore,Fuzz (Common),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_c02_fuzz.glb,Selim
+spore_c02_fuzz_gold,spore_variant,Fuzz Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_c02_fuzz_gold.glb,Selim
+spore_c02_fuzz_rainbow,spore_variant,Fuzz Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_c02_fuzz_rainbow.glb,Selim
+spore_c03_drip,spore,Drip (Common),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_c03_drip.glb,Selim
+spore_c03_drip_gold,spore_variant,Drip Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_c03_drip_gold.glb,Selim
+spore_c03_drip_rainbow,spore_variant,Drip Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_c03_drip_rainbow.glb,Selim
+spore_c04_speck,spore,Speck (Common),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_c04_speck.glb,Selim
+spore_c04_speck_gold,spore_variant,Speck Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_c04_speck_gold.glb,Selim
+spore_c04_speck_rainbow,spore_variant,Speck Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_c04_speck_rainbow.glb,Selim
+spore_u05_sponge,spore,Sponge (Uncommon),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_u05_sponge.glb,Selim
+spore_u05_sponge_gold,spore_variant,Sponge Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_u05_sponge_gold.glb,Selim
+spore_u05_sponge_rainbow,spore_variant,Sponge Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_u05_sponge_rainbow.glb,Selim
+spore_u06_dust_bunny,spore,Dust Bunny (Uncommon),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_u06_dust_bunny.glb,Selim
+spore_u06_dust_bunny_gold,spore_variant,Dust Bunny Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_u06_dust_bunny_gold.glb,Selim
+spore_u06_dust_bunny_rainbow,spore_variant,Dust Bunny Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_u06_dust_bunny_rainbow.glb,Selim
+spore_u07_damp_patch,spore,Damp Patch (Uncommon),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_u07_damp_patch.glb,Selim
+spore_u07_damp_patch_gold,spore_variant,Damp Patch Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_u07_damp_patch_gold.glb,Selim
+spore_u07_damp_patch_rainbow,spore_variant,Damp Patch Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_u07_damp_patch_rainbow.glb,Selim
+spore_u08_old_sock,spore,Old Sock (Uncommon),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_u08_old_sock.glb,Selim
+spore_u08_old_sock_gold,spore_variant,Old Sock Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_u08_old_sock_gold.glb,Selim
+spore_u08_old_sock_rainbow,spore_variant,Old Sock Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_u08_old_sock_rainbow.glb,Selim
+spore_r09_pond_puff,spore,Pond Puff (Rare),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_r09_pond_puff.glb,Selim
+spore_r09_pond_puff_gold,spore_variant,Pond Puff Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_r09_pond_puff_gold.glb,Selim
+spore_r09_pond_puff_rainbow,spore_variant,Pond Puff Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_r09_pond_puff_rainbow.glb,Selim
+spore_r10_cheese_bit,spore,Cheese Bit (Rare),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_r10_cheese_bit.glb,Selim
+spore_r10_cheese_bit_gold,spore_variant,Cheese Bit Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_r10_cheese_bit_gold.glb,Selim
+spore_r10_cheese_bit_rainbow,spore_variant,Cheese Bit Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_r10_cheese_bit_rainbow.glb,Selim
+spore_r11_wet_boot,spore,Wet Boot (Rare),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_r11_wet_boot.glb,Selim
+spore_r11_wet_boot_gold,spore_variant,Wet Boot Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_r11_wet_boot_gold.glb,Selim
+spore_r11_wet_boot_rainbow,spore_variant,Wet Boot Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_r11_wet_boot_rainbow.glb,Selim
+spore_r12_rusty_gear,spore,Rusty Gear (Rare),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_r12_rusty_gear.glb,Selim
+spore_r12_rusty_gear_gold,spore_variant,Rusty Gear Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_r12_rusty_gear_gold.glb,Selim
+spore_r12_rusty_gear_rainbow,spore_variant,Rusty Gear Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_r12_rusty_gear_rainbow.glb,Selim
+spore_e13_slimeling,spore,Slimeling (Epic),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_e13_slimeling.glb,Selim
+spore_e13_slimeling_gold,spore_variant,Slimeling Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_e13_slimeling_gold.glb,Selim
+spore_e13_slimeling_rainbow,spore_variant,Slimeling Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_e13_slimeling_rainbow.glb,Selim
+spore_e14_zombie_sprout,spore,Zombie Sprout (Epic),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_e14_zombie_sprout.glb,Selim
+spore_e14_zombie_sprout_gold,spore_variant,Zombie Sprout Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_e14_zombie_sprout_gold.glb,Selim
+spore_e14_zombie_sprout_rainbow,spore_variant,Zombie Sprout Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_e14_zombie_sprout_rainbow.glb,Selim
+spore_e15_glow_cap,spore,Glow Cap (Epic),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_e15_glow_cap.glb,Selim
+spore_e15_glow_cap_gold,spore_variant,Glow Cap Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_e15_glow_cap_gold.glb,Selim
+spore_e15_glow_cap_rainbow,spore_variant,Glow Cap Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_e15_glow_cap_rainbow.glb,Selim
+spore_l16_frost_bloom,spore,Frost Bloom (Legendary),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_l16_frost_bloom.glb,Selim
+spore_l16_frost_bloom_gold,spore_variant,Frost Bloom Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_l16_frost_bloom_gold.glb,Selim
+spore_l16_frost_bloom_rainbow,spore_variant,Frost Bloom Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_l16_frost_bloom_rainbow.glb,Selim
+spore_l17_lava_puff,spore,Lava Puff (Legendary),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_l17_lava_puff.glb,Selim
+spore_l17_lava_puff_gold,spore_variant,Lava Puff Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_l17_lava_puff_gold.glb,Selim
+spore_l17_lava_puff_rainbow,spore_variant,Lava Puff Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_l17_lava_puff_rainbow.glb,Selim
+spore_l18_mycelian,spore,Mycelian (Legendary),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_l18_mycelian.glb,Selim
+spore_l18_mycelian_gold,spore_variant,Mycelian Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_l18_mycelian_gold.glb,Selim
+spore_l18_mycelian_rainbow,spore_variant,Mycelian Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_l18_mycelian_rainbow.glb,Selim
+spore_m19_moon_dust,spore,Moon Dust (Mythic),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_m19_moon_dust.glb,Selim
+spore_m19_moon_dust_gold,spore_variant,Moon Dust Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_m19_moon_dust_gold.glb,Selim
+spore_m19_moon_dust_rainbow,spore_variant,Moon Dust Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_m19_moon_dust_rainbow.glb,Selim
+spore_m20_starling,spore,Starling (Mythic),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_m20_starling.glb,Selim
+spore_m20_starling_gold,spore_variant,Starling Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_m20_starling_gold.glb,Selim
+spore_m20_starling_rainbow,spore_variant,Starling Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_m20_starling_rainbow.glb,Selim
+spore_s21_glitch,spore,Glitch (Secret),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_s21_glitch.glb,Selim
+spore_s21_glitch_gold,spore_variant,Glitch Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_s21_glitch_gold.glb,Selim
+spore_s21_glitch_rainbow,spore_variant,Glitch Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_s21_glitch_rainbow.glb,Selim
+spore_s22_rainbow_puff,spore,Rainbow Puff (Secret),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_s22_rainbow_puff.glb,Selim
+spore_s22_rainbow_puff_gold,spore_variant,Rainbow Puff Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_s22_rainbow_puff_gold.glb,Selim
+spore_s22_rainbow_puff_rainbow,spore_variant,Rainbow Puff Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_s22_rainbow_puff_rainbow.glb,Selim
+spore_s23_void_sporeling,spore,Void Sporeling (Secret),Pet model that follows the player + inventory icon,in_progress,assets/spore/spore_s23_void_sporeling.glb,Selim
+spore_s23_void_sporeling_gold,spore_variant,Void Sporeling Gold,"Gold recolor, fusion of 5 normal",in_progress,assets/spore/spore_s23_void_sporeling_gold.glb,Selim
+spore_s23_void_sporeling_rainbow,spore_variant,Void Sporeling Rainbow,"Rainbow recolor, fusion of 5 gold",in_progress,assets/spore/spore_s23_void_sporeling_rainbow.glb,Selim
 egg_01,egg,Egg 1,Hub egg model + hatch open animation,placeholder,,
 egg_02,egg,Egg 2,Hub egg model + hatch open animation,placeholder,,
 egg_03,egg,Egg 3,Hub egg model + hatch open animation,placeholder,,
