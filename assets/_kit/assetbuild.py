@@ -76,6 +76,8 @@ def normalize(m):
     bms = [b for b in m.all_bms() if len(b.verts)]
     lo, hi = bbox_bms(bms)
     s = getattr(m, "size", 3.0) / max(hi - lo)
+    if getattr(m, "max_x", None):  # e.g. portals in a 10-stud row
+        s = min(s, m.max_x / (hi.x - lo.x))
     c = (lo + hi) / 2
     if getattr(m, "pivot", "center") == "base":
         c.z = lo.z
