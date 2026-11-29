@@ -1,0 +1,232 @@
+{
+ "name": "S23TrainingBar",
+ "theme": "s23_theme.json",
+ "resolution": [
+  640,
+  360
+ ],
+ "kind": "hud",
+ "children": [
+  {
+   "type": "frame",
+   "name": "TrainingBar",
+   "transparent": true,
+   "anchor": [
+    0.5,
+    1
+   ],
+   "pos": [
+    0.5,
+    0,
+    1,
+    -14
+   ],
+   "size": [
+    0,
+    230,
+    0,
+    132
+   ],
+   "children": [
+    {
+     "type": "frame",
+     "name": "AboveStop",
+     "transparent": true,
+     "overhang": true,
+     "pos": [
+      0,
+      -20,
+      0,
+      -120
+     ],
+     "size": [
+      1,
+      40,
+      0,
+      120
+     ],
+     "children": [
+      {
+       "type": "label",
+       "name": "PowerCount",
+       "text": "<unbound>",
+       "size": [
+        1,
+        0,
+        0,
+        40
+       ],
+       "pos": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "textColour": "money",
+       "align": "center",
+       "textScale": 1.0,
+       "textStroke": 3,
+       "samples": [
+        "THROW POWER 999.9K"
+       ]
+      },
+      {
+       "type": "label",
+       "name": "ExitHint",
+       "text": "Jump to exit",
+       "size": [
+        0,
+        230,
+        0,
+        26
+       ],
+       "pos": [
+        0.5,
+        -115,
+        0,
+        50
+       ],
+       "textColour": "onDark",
+       "align": "center",
+       "textScale": 1.0,
+       "textStroke": 2.5
+      },
+      {
+       "type": "label",
+       "name": "BoostTag",
+       "text": "<unbound>",
+       "size": [
+        1,
+        -40,
+        0,
+        30
+       ],
+       "pos": [
+        0,
+        20,
+        0,
+        84
+       ],
+       "textColour": "gold",
+       "align": "center",
+       "textScale": 1.0,
+       "textStroke": 3,
+       "samples": [
+        "2x XP  30s"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "button",
+     "name": "Stop",
+     "text": "STOP",
+     "colour": "red",
+     "size": [
+      0.66,
+      0,
+      0,
+      72
+     ],
+     "pos": [
+      0.17,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "frame",
+     "name": "LevelBar",
+     "colour": "track",
+     "anchor": [
+      0.5,
+      0
+     ],
+     "pos": [
+      0.5,
+      0,
+      0,
+      82
+     ],
+     "size": [
+      0,
+      396.8,
+      0,
+      46
+     ],
+     "overhang": true,
+     "children": [
+      {
+       "type": "frame",
+       "name": "Fill",
+       "colour": "blue",
+       "size": [
+        0.45,
+        0,
+        1,
+        -8
+       ],
+       "pos": [
+        0,
+        4,
+        0,
+        4
+       ]
+      },
+      {
+       "type": "label",
+       "name": "LevelText",
+       "text": "<unbound>",
+       "size": [
+        0.6,
+        -14,
+        1,
+        -10
+       ],
+       "pos": [
+        0,
+        14,
+        0,
+        5
+       ],
+       "textColour": "onDark",
+       "align": "left",
+       "textScale": 1.0,
+       "textStroke": 3,
+       "samples": [
+        "Level 7600"
+       ],
+       "overhang": true
+      },
+      {
+       "type": "label",
+       "name": "CountText",
+       "text": "<unbound>",
+       "size": [
+        0.4,
+        -14,
+        1,
+        -10
+       ],
+       "pos": [
+        0.6,
+        0,
+        0,
+        5
+       ],
+       "textColour": "onDark",
+       "align": "right",
+       "textScale": 1.0,
+       "textStroke": 3,
+       "samples": [
+        "99.9M/99.9M"
+       ],
+       "overhang": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

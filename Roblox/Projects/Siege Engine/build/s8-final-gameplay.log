@@ -1,0 +1,80 @@
+Planter box layout:
+  ok   a new garden starts with 6 boxes
+  ok   the layout has room for MaxSlots boxes
+  ok   every box has its own spot
+  ok   every box is at least 2 studs inside the fence
+  ok   boxes 1-6 are the front row (gate side)
+  ok   a path stays open down the middle, in line with the gate
+  ok   bought boxes never go past MaxSlots
+  ok   lowest free box
+  ok   nearest free box to a spot
+  ok   a taken box is skipped
+  ok   no free box in a full garden
+Index:
+  ok   Index lists the 42 plants of the six valley zones (got 42)
+  ok   Sky Garden plants are not in the Index while it's locked
+  ok   CountLockedZones = true shows every plant
+  ok   found counts only Index plants (old animals and locked plants don't count): 3/42
+  ok   no discoveries = 0 found
+Server messages:
+  ok   message text: Selim grew a DIVINE Dawn Duchess!
+  ok   mutations go after it: Selim grew a DIVINE Dawn Duchess! (Gold + Shocked)
+  ok   'an' before a vowel
+  ok   messages start at Divine (the brief)
+Quest list:
+  ok   every quest (list + 3 rounds of repeats) has a real kind, target, goal and filled-in text 
+  ok   quest 1: Throw your first seed!
+  ok   the brief's example: Throw a seed into Berry Forest
+  ok   income quest text
+  ok   after the list, the repeat quests start
+  ok   each time round, goals grow by GoalStep
+  ok   repeat reward is at least MinReward
+  ok   repeat reward = RewardSeconds of income
+  ok   list quests pay their fixed Reward
+  ok   a Legendary counts for 'Epic or rarer'
+  ok   a Rare doesn't
+  ok   planting doesn't count as growing
+Plants grown, Index and messages through the real CritterServer:
+  ok   a new save starts with 0 plants grown
+  ok   the Player shows Found 0/42
+  ok   growing a plant counts on the Most Plants number
+  ok   the Index folder marks Dawn Duchess found
+  ok   Caught says Found 1/42
+  ok   the Player's IndexFound goes up
+  ok   a Divine plant tells the whole server: Indexer grew a DIVINE Dawn Duchess!
+  ok   a Mythical no longer posts a server message (Divine or above only)
+  ok   selling doesn't lower plants grown
+  ok   an old save starts Most Plants at the plants it owns
+  ok   an old save's Index is filled in on join
+Quests through the real QuestServer:
+  ok   a new player starts on quest 1
+  ok   progress 0/1
+  ok   arrows point to the throw spot for new players
+  ok   the reward is on the Player
+  ok   growing doesn't finish a throw quest
+  ok   throwing finishes quest 1 and pays its reward
+  ok   QuestDone says what's next
+  ok   quest 2 points at the garden
+  ok   Throw Power quest shows 20/30
+  ok   reaching 30 Throw Power finishes it
+  ok   Grow 5 plants: 4/5
+  ok   the count is saved in the profile
+  ok   5/5 finishes it
+  ok   Buy the Sprouty Seed points at stand 2
+  ok   things already done finish one after another (up to 3 per check)
+  ok   every finished quest paid exactly once ($315)
+  ok   repeat quest reward follows income
+  ok   repeat quests finish and move on
+  ok   no arrows for experienced players
+  ok   an old save skips what it already did, with no rewards (now on: Expand your garden to 8 boxes)
+  ok   an old save that never threw starts at quest 1
+Leaderboards:
+  ok   the boards are Longest Throw, Most Plants, Richest (the brief)
+  ok   board title comes from Config
+  ok   Longest Throw #1: Bob 2,500 studs
+  ok   #2: Ann 1,234 studs (whole studs)
+  ok   players with 0 aren't listed
+  ok   Most Plants #1: Ann 40 (also as attributes)
+  ok   Richest shows money: $2M, $1.5K
+  ok   players here show their newest number; other servers fill the rest; rows are capped
+All S8 checks passed.

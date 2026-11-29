@@ -1,0 +1,82 @@
+Config.Sounds:
+  ok   every cue has Id, Volume and Cooldown
+  ok   S10 audio palette is configured
+  ok   every rarity has a card cue
+Asset ids:
+  ok   0, empty, negative, fractions are silent
+  ok   number id
+  ok   string ids
+  ok   junk strings are silent
+Playing:
+  ok   an Id 0 cue is skipped quietly
+  ok   an unknown cue is skipped quietly
+  ok   a cue with an Id plays
+  ok   volume = cue x master
+  ok   cooldown stops a repeat
+  ok   plays again after its cooldown, with speed scaled
+  ok   SoundOn = false: no sounds
+  ok   Enabled = false: no sounds for anyone
+  ok   never more than MaxPlaying at once
+  ok   the next one is skipped while full
+  ok   a finished sound frees a place
+Timing:
+  ok   a future cue waits for its server time
+  ok   and plays then
+  ok   a cue that's too late is skipped
+  ok   a cue a little late plays now
+  ok   Cancel drops waiting cues in that group
+  ok   new cues after Cancel still play
+Which message plays which cue:
+  ok   found a Divine and a Common plant to test with
+  ok   a new reveal cancels the old reveal's cues first
+  ok   Sprout at stage 1
+  ok   Bud at stage 2
+  ok   Wake when the eyes open
+  ok   Divine plays the Divine card cue when the card pops
+  ok   no sting for a plain result
+  ok   Common plays the Common card cue
+  ok   luck label wins: only one sting
+  ok   then a new plant
+  ok   then a mutation, just after the card
+  ok   +1 Seed plant: one cue, and it doesn't cancel the main reveal
+  ok   Seed Pack: pack cue only
+  ok   junk data plays nothing
+  ok   your throw: Throw + PERFECT + whoosh, on time
+  ok   someone else's throw is silent for you
+  ok   landing: thud + NEW ZONE (not both stings)
+  ok   skipped flight: thud right away + new best
+  ok   your own server message doesn't spoil your reveal
+  ok   someone else's server message plays
+  ok   2x bubble pop only when the boost starts
+  ok   every other server message plays its cue
+  ok   aim and ready cues
+SoundServer (saved on/off):
+  ok   old saves (no setting) start with sounds on
+  ok   SetSound false: saved and attribute off
+  ok   junk values are ignored
+  ok   SetSound true turns them back on
+  ok   a saved 'off' is kept on rejoin
+  ok   a player whose save hasn't loaded is ignored
+Popup wording and new messages:
+  ok   no popup says planter boxes, critter or pen any more
+  ok   selling tells the owner "Sold" with the amount
+  ok   Main starts SoundServer
+  ok   SoundClient is in StarterPlayerScripts
+Training while holding a plant (Selim, 2026-11-16):
+  ok   Config.Training.AllowWhileHolding is on
+  ok   holding a plant on the trainer: trains (7 reps), no popup
+  ok   AllowWhileHolding = false: the old rule, one 'Hands full!' popup
+Last-second PERFECT (Selim, 2026-11-16):
+  ok   Perfect ends at the very top; the meter counts to +20
+  ok   released right at the top: PERFECT
+  ok   the last moments up, and the first moments down from the top: PERFECT
+  ok   just outside the window: not PERFECT
+  ok   an early green hit (even the old sweet spot) is GREAT!, not PERFECT
+  ok   exact boundary: From counts, just under doesn't
+  ok   window is 0.126 s per pass (old one was 0.144 s)
+  ok   +20 shows exactly when the throw is PERFECT (2,001 samples over a full cycle)
+  ok   the number climbs from +0 to +19 on the way up, then +20 at the top
+  ok   the server sends the accepted meterValue with each throw
+  ok   a new player's free PERFECTs show +20 too
+
+All S10 checks passed.

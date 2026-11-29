@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+# Recordings stay local (they are big). The sample clip is kept.
+public/clips/*
+!public/clips/sample-first-throw.mp4

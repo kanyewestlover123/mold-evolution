@@ -1,0 +1,94 @@
+{
+ "name": "S23HudZoneStrip",
+ "theme": "s23_theme.json",
+ "resolution": [
+  640,
+  360
+ ],
+ "kind": "hud",
+ "children": [
+  {
+   "type": "frame",
+   "name": "Stats",
+   "transparent": true,
+   "anchor": [
+    0,
+    1
+   ],
+   "pos": [
+    0,
+    12,
+    1,
+    -136
+   ],
+   "size": [
+    0,
+    218.0,
+    0,
+    29.0
+   ],
+   "children": [
+    {
+     "type": "panel",
+     "name": "Money",
+     "colour": "row",
+     "size": [
+      0,
+      110.0,
+      0,
+      29.0
+     ],
+     "pos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "type": "panel",
+     "name": "CrankPower",
+     "colour": "row",
+     "size": [
+      0,
+      100.0,
+      0,
+      24.0
+     ],
+     "pos": [
+      0,
+      118.0,
+      0,
+      5.0
+     ]
+    },
+    {
+     "type": "label",
+     "name": "ZoneText",
+     "text": "<unbound>",
+     "size": [
+      0,
+      130.0,
+      0,
+      18.0
+     ],
+     "pos": [
+      0,
+      0,
+      0,
+      -21.0
+     ],
+     "textColour": "onDark",
+     "align": "left",
+     "textScale": 1.0,
+     "textStroke": 3,
+     "samples": [
+      "🌋 Zone 20/20",
+      "Zone 20/20"
+     ],
+     "overhang": true
+    }
+   ]
+  }
+ ]
+}

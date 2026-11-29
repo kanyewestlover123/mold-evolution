@@ -1,0 +1,25 @@
+{
+  "_comment": "Throw Seeds house look for the roblox-ui checker. Colours from Config.UI; font is the closest bundled match to GothamBlack (both wide and heavy), so text widths are approximate and Studio is truth.",
+  "font": "FredokaOne",
+  "stroke": 4,
+  "textStroke": 3,
+  "corner": 0.15,
+  "shadowOffset": 6,
+  "outline": "#14151C",
+  "flat": true,
+  "backdrop": ["#8FD3F4", "#59C93C"],
+  "palette": {
+    "panel": "#262836",
+    "row": "#262836",
+    "green": "#5BD62A",
+    "red": "#EE3B45",
+    "blue": "#2B8CFF",
+    "track": "#1C4028",
+    "gold": "#FFC828",
+    "money": "#7CF04A",
+    "ink": "#14151C",
+    "inkSoft": "#3A3C4A",
+    "onDark": "#FFFFFF"
+  },
+  "highlight": false
+}

@@ -1,0 +1,2 @@
+--!strict
+-- Hub seed displays removed at Selim's request. Purchases use the plot Seed Shop.

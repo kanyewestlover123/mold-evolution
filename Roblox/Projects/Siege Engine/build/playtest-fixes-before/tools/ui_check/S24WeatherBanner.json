@@ -1,0 +1,62 @@
+{
+ "name": "S24WeatherBanner",
+ "theme": "s23_theme.json",
+ "resolution": [
+  640,
+  360
+ ],
+ "kind": "hud",
+ "children": [
+  {
+   "type": "frame",
+   "name": "EventBanner",
+   "transparent": true,
+   "anchor": [
+    0.5,
+    0
+   ],
+   "pos": [
+    0.5,
+    0,
+    0,
+    8
+   ],
+   "size": [
+    0,
+    380,
+    0,
+    30
+   ],
+   "children": [
+    {
+     "type": "label",
+     "name": "EventText",
+     "text": "<unbound>",
+     "samples": [
+      "🌸 BLOOM FESTIVAL  2:59",
+      "🍬 CANDY RAIN  2:59",
+      "✨ AURORA DAY  2:59",
+      "🌅 GOLDEN HOUR  2:59",
+      "🌸 BLOOM FESTIVAL by ABCDEFGHIJKLMNOPQRST  2:59 | Rain next"
+     ],
+     "size": [
+      1,
+      -20,
+      1,
+      -8
+     ],
+     "pos": [
+      0,
+      10,
+      0,
+      4
+     ],
+     "textColour": "onDark",
+     "align": "center",
+     "textScale": 1.0,
+     "textStroke": 2.5
+    }
+   ]
+  }
+ ]
+}

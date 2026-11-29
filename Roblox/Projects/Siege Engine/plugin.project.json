@@ -1,0 +1,6 @@
+{
+  "name": "SiegeTools",
+  "tree": {
+    "$path": "plugin/SiegeTools.server.lua"
+  }
+}

@@ -1,0 +1,8 @@
+PASS initial UI builder: ShopUi
+PASS initial UI builder: SeedStands
+PASS initial UI builder: CritterUi
+PASS initial UI builder: Hud
+PASS initial UI builder: TrainingUi
+PASS initial UI builder: ValleyTour
+PASS: simple seed shop, buy requests, equip updates, no odds/zone/stats, inventory requests and sell confirmation, native jump stop request, training HUD cleanup and four viewport sizes.
+PASS hotbar presentation: server-confirmed names, aiming visibility, busy/unequip/respawn cleanup, four viewport bounds/navigation/native control reserves.
