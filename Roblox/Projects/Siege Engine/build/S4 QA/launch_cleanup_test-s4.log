@@ -1,0 +1,1 @@
+PASS: completed/skipped throws release all hold constraints, restore jumping/rotation/camera, tolerate duplicate Ready, and preserve new aiming.

@@ -1,0 +1,28 @@
+  ok   R15: the ready pose moves the body
+  ok   R15: bind frames stay unchanged
+  ok   R15: procedural pose replaces the default Animator pose
+  ok   R15: throwing after Throw()
+  ok   R15: only braces (a small twist, no spinning) during the pause after the tap
+    R15 spin, start to finish: 347 degrees (biggest turn in one frame 26)
+  ok   R15: one full spin, ending facing the valley again
+  ok   R15: the spin is smooth (no jumps between frames)
+  ok   R15: the throw finishes
+  ok   R15: walking on the pad keeps the Animator locomotion pose
+  ok   R15: joints go back to normal after stepping off
+  ok   R6: the ready pose moves the body
+  ok   R6: bind frames stay unchanged
+  ok   R6: procedural pose replaces the default Animator pose
+  ok   R6: throwing after Throw()
+  ok   R6: only braces (a small twist, no spinning) during the pause after the tap
+    R6 spin, start to finish: 355 degrees (biggest turn in one frame 30)
+  ok   R6: one full spin, ending facing the valley again
+  ok   R6: the spin is smooth (no jumps between frames)
+  ok   R6: the throw finishes
+  ok   R6: walking on the pad keeps the Animator locomotion pose
+  ok   R6: joints go back to normal after stepping off
+  ok   New joints: rig attachments stay unchanged
+  ok   New joints: ready pose uses Transform
+  ok   New joints: procedural pose replaces the default Animator pose
+  ok   New joints: the throw plays and finishes
+  ok   New joints: joints go back to normal after stepping off
+All throw animation checks passed.

@@ -1,0 +1,92 @@
+Seed settling:
+  ok   range 1: landing run stays inside the throw
+  ok   range 1: continuous forward landing stays above ground
+  ok   range 1: seed stops at the authoritative endpoint
+  ok   range 1: bounce-to-roll transitions have no jump
+  ok   range 1: bounce-to-roll transitions have no jump
+  ok   range 160: landing run stays inside the throw
+  ok   range 160: continuous forward landing stays above ground
+  ok   range 160: seed stops at the authoritative endpoint
+  ok   range 160: bounce-to-roll transitions have no jump
+  ok   range 160: bounce-to-roll transitions have no jump
+  ok   range 400: landing run stays inside the throw
+  ok   range 400: continuous forward landing stays above ground
+  ok   range 400: seed stops at the authoritative endpoint
+  ok   range 400: bounce-to-roll transitions have no jump
+  ok   range 400: bounce-to-roll transitions have no jump
+  ok   range 1000: landing run stays inside the throw
+  ok   range 1000: continuous forward landing stays above ground
+  ok   range 1000: seed stops at the authoritative endpoint
+  ok   range 1000: bounce-to-roll transitions have no jump
+  ok   range 1000: bounce-to-roll transitions have no jump
+  ok   range 2800: landing run stays inside the throw
+  ok   range 2800: continuous forward landing stays above ground
+  ok   range 2800: seed stops at the authoritative endpoint
+  ok   range 2800: bounce-to-roll transitions have no jump
+  ok   range 2800: bounce-to-roll transitions have no jump
+  ok   range 5500: landing run stays inside the throw
+  ok   range 5500: continuous forward landing stays above ground
+  ok   range 5500: seed stops at the authoritative endpoint
+  ok   range 5500: bounce-to-roll transitions have no jump
+  ok   range 5500: bounce-to-roll transitions have no jump
+Growth timeline:
+  ok   sprout < bud < full < wake < card < walk < walkEnd
+  ok   the first stage pops after the pause
+  ok   each stage lasts StageSeconds
+  ok   the card follows the wake
+  ok   the walk starts CardHoldSeconds after the card
+  ok   the camera comes back WalkSeconds after the walk starts
+  ok   whole reveal matches the Config comment formula (5.16 s)
+  ok   whole reveal is about 5 s (5.16 s)
+  ok   brief: half-second pause, 2 s walk-off
+Growth numbers:
+  ok   the crack opens during the pause
+  ok   each pop settles before the next stage
+  ok   pops grow from small, past full size, then settle
+  ok   eyes open before the little jump, inside WakeSeconds
+  ok   roots come out before the walk ends
+  ok   dirt bits are gone before it wakes
+  ok   there is a window to tap-skip after the card
+  ok   a safety release exists
+  ok   camera pulls back, and backs away while it walks
+  ok   card size and pop are set
+  ok   the longest name (18 letters) types in before it walks off
+  ok   src/StarterPlayerScripts/CritterUi.client.lua only reads Config.Growth numbers that exist
+  ok   src/StarterPlayerScripts/LaunchVisuals.client.lua only reads Config.Growth numbers that exist
+Client reveal (source):
+  ok   CritterUi no longer reads the removed CritterRelease reveal numbers
+  ok   the reveal grows a plant (PlantModels), not the old animal model
+  ok   it builds plant stages and opens their eyes
+  ok   no teleport to the pen after a reveal
+  ok   the reveal is timed from the server's stopAt
+  ok   it uses the shared timeline
+  ok   a tap after the card may SkipReveal (same window as the server)
+  ok   no tap is needed to finish
+  ok   the camera is handed back
+  ok   a safety timer releases the camera and screen
+  ok   server accepts SkipReveal from card + TapAfter
+  ok   server sends stopAt and puts it in the hands at walkEnd (see hand_delivery_test)
+Plant models:
+  ok   an empty mutation id means none
+  ok   stage 1: anchored Root is the PrimaryPart
+  ok   stage 1: Stage attribute
+  ok   stage 1: Height contains the stage geometry
+  ok   stage 1: every piece is welded, unanchored and non-colliding
+  ok   stage 1: no face yet
+  ok   stage 2: anchored Root is the PrimaryPart
+  ok   stage 2: Stage attribute
+  ok   stage 2: Height contains the stage geometry
+  ok   stage 2: every piece is welded, unanchored and non-colliding
+  ok   stage 2: no face yet
+  ok   stage 3: anchored Root is the PrimaryPart
+  ok   stage 3: Stage attribute
+  ok   stage 3: Height contains the stage geometry
+  ok   stage 3: every piece is welded, unanchored and non-colliding
+  ok   each stage is taller
+  ok   full plant starts with its eyes shut
+  ok   setEyes opens them
+  ok   place moves the Root
+  ok   Giant plants are bigger
+  ok   Rainbow plants tag parts for colour cycling
+  ok   Golden plants are shiny
+All S2 checks passed.

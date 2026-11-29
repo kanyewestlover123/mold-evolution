@@ -1,0 +1,113 @@
+Rarities:
+  ok   eight rarities (8)
+  ok   rarity 1 is Common
+  ok   rarity 2 is Uncommon
+  ok   rarity 3 is Rare
+  ok   rarity 4 is Epic
+  ok   rarity 5 is Legendary
+  ok   rarity 6 is Mythical
+  ok   rarity 7 is Divine
+  ok   rarity 8 is Prismatic
+  ok   old 'Mythic' means Mythical
+  ok   Mythic sorts as Mythical
+  ok   Mythic uses Mythical's colour
+  ok   Mythical ranks above Legendary
+  ok   server announcement still starts at Mythical
+  ok   seed Basic Seed rarity 'Common' is a real rarity
+  ok   seed Sprouty Seed rarity 'Uncommon' is a real rarity
+  ok   seed Golden Seed rarity 'Rare' is a real rarity
+  ok   seed Crystal Seed rarity 'Epic' is a real rarity
+  ok   seed Cosmic Seed rarity 'Legendary' is a real rarity
+Catalog matches the roster note:
+  ok   49 plants (Config has 49)
+  ok   all 49 plant IDs are unique
+  ok   every roster plant has its exact name, ID, zone, PlantKind and Crown
+  ok   no plant ID reuses an old critter ID
+  ok   every plant: Shape=Plant, two colours, positive finite Income/Odds/Size, real rarity
+Zones:
+  ok   zone 1: exactly 7 plants, one each Common -> Divine
+  ok   zone 1: rarer plants earn more and have smaller Odds
+  ok   zone 2: exactly 7 plants, one each Common -> Divine
+  ok   zone 2: rarer plants earn more and have smaller Odds
+  ok   zone 2's commonest plant earns more than zone 1's
+  ok   zone 3: exactly 7 plants, one each Common -> Divine
+  ok   zone 3: rarer plants earn more and have smaller Odds
+  ok   zone 3's commonest plant earns more than zone 2's
+  ok   zone 4: exactly 7 plants, one each Uncommon -> Prismatic
+  ok   zone 4: rarer plants earn more and have smaller Odds
+  ok   zone 4's commonest plant earns more than zone 3's
+  ok   zone 5: exactly 7 plants, one each Uncommon -> Prismatic
+  ok   zone 5: rarer plants earn more and have smaller Odds
+  ok   zone 5's commonest plant earns more than zone 4's
+  ok   zone 6: exactly 7 plants, one each Uncommon -> Prismatic
+  ok   zone 6: rarer plants earn more and have smaller Odds
+  ok   zone 6's commonest plant earns more than zone 5's
+  ok   zone 7: exactly 7 plants, one each Uncommon -> Prismatic
+  ok   zone 7: rarer plants earn more and have smaller Odds
+  ok   zone 7's commonest plant earns more than zone 6's
+Locked Sky Garden:
+  ok   only six zones are on the map (Sky Garden not opened)
+  ok   Config.Rolls locks zone 7
+  ok   zone 7 is not rollable
+  ok   zone 7 roll pool is empty
+  ok   asking for zone 7+ rolls Lava Gardens instead
+  ok   zone 0, negative or NaN rolls zone 1
+  ok   5000 rolls aimed at zone 7 never give a Sky Garden plant
+Zone lines and roll luck:
+  ok   zone 1 LUCK starts at 1
+  ok   zone 2 LUCK starts at 1
+  ok   zone 3 LUCK starts at 1
+  ok   zone 4 LUCK starts at 1
+  ok   zone 5 LUCK starts at 1
+  ok   zone 6 LUCK starts at 1
+  ok   a throw just before / after each zone line rolls that side's plants
+  ok   short throws roll zone 1, past the valley rolls the last open zone
+  ok   Basic Seed, not Perfect, zone line: luck 1
+  ok   roll luck = seed Luck x Perfect x zone LUCK
+  ok   missing / NaN zone LUCK counts as 1
+  ok   unknown seed counts as the Basic Seed
+  ok   LaunchServer rolls with the server's own stopping distance
+Weights for every seed:
+  ok   every seed / Perfect / zone LUCK / zone: 7 finite weights whose chances add to 1
+  ok   luck 0 still gives finite weights
+  ok   luck -4 still gives finite weights
+  ok   luck nan still gives finite weights
+  ok   luck inf still gives finite weights
+More luck, rarer plants:
+  ok   zone 1: chance of each rarity-or-better rises with luck
+  ok   zone 1: strongest setup makes the top plant much likelier (1 in 11708 -> 1 in 89)
+  ok   zone 1: top plant stays rare at strongest luck 22.5 (1.13% < 2%)
+  ok   zone 1: the commonest plant is still the most likely at strongest luck
+  ok   zone 2: chance of each rarity-or-better rises with luck
+  ok   zone 2: strongest setup makes the top plant much likelier (1 in 11708 -> 1 in 89)
+  ok   zone 2: top plant stays rare at strongest luck 22.5 (1.13% < 2%)
+  ok   zone 2: the commonest plant is still the most likely at strongest luck
+  ok   zone 3: chance of each rarity-or-better rises with luck
+  ok   zone 3: strongest setup makes the top plant much likelier (1 in 11708 -> 1 in 89)
+  ok   zone 3: top plant stays rare at strongest luck 22.5 (1.13% < 2%)
+  ok   zone 3: the commonest plant is still the most likely at strongest luck
+  ok   zone 4: chance of each rarity-or-better rises with luck
+  ok   zone 4: strongest setup makes the top plant much likelier (1 in 11708 -> 1 in 89)
+  ok   zone 4: top plant stays rare at strongest luck 22.5 (1.13% < 2%)
+  ok   zone 4: the commonest plant is still the most likely at strongest luck
+  ok   zone 5: chance of each rarity-or-better rises with luck
+  ok   zone 5: strongest setup makes the top plant much likelier (1 in 11708 -> 1 in 89)
+  ok   zone 5: top plant stays rare at strongest luck 22.5 (1.13% < 2%)
+  ok   zone 5: the commonest plant is still the most likely at strongest luck
+  ok   zone 6: chance of each rarity-or-better rises with luck
+  ok   zone 6: strongest setup makes the top plant much likelier (1 in 11708 -> 1 in 89)
+  ok   zone 6: top plant stays rare at strongest luck 22.5 (1.13% < 2%)
+  ok   zone 6: the commonest plant is still the most likely at strongest luck
+  ok   luck above Config.Rolls.MaxLuck adds nothing
+  ok   strongest real setup (22.5) is within MaxLuck (25)
+  ok   60000 sampled rolls match the weights
+  ok   the '1 in X' number is finite and at least 1
+Old saves:
+  ok   all 25 old critters look up with the same income and mutation multipliers
+  ok   Chick 1/s, Goat 8/s, Sky Dragon 600000/s as before
+  ok   old Mythic Phoenix ranks as Mythical
+  ok   old critters are never rolled
+  ok   unknown species looks up as nothing and earns 0
+  ok   PlayerData loads saved critters without filtering species (old animals are kept)
+
+All S3 roll checks passed.

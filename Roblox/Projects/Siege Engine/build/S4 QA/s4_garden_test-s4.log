@@ -1,0 +1,52 @@
+Planter box layout:
+  ok   a new garden starts with 6 boxes
+  ok   the layout has room for MaxSlots boxes
+  ok   every box has its own spot
+  ok   every box is at least 2 studs inside the fence
+  ok   boxes 1-6 are the front row (gate side)
+  ok   a path stays open down the middle, in line with the gate
+  ok   bought boxes never go past MaxSlots
+  ok   lowest free box
+  ok   nearest free box to a spot
+  ok   a taken box is skipped
+  ok   no free box in a full garden
+Planting into boxes:
+  ok   the plant is in the hands
+  ok   can't plant from outside the garden
+  ok   notice says to walk into the garden
+  ok   tapping near box 4 plants it in box 4
+  ok   the Slot attribute says 4
+  ok   PlaceAt is box 4's floor in the world (rotated plot)
+  ok   Placed message gives the box and its spot
+  ok   hands are free again
+  ok   no tap: the free box nearest where you stand
+  ok   tapping a used box picks the nearest free one
+  ok   6 plants in 6 different boxes
+  ok   a full garden refuses the 7th
+  ok   notice says the garden is full
+My Plants actions:
+  ok   Pick Up frees box 4
+  ok   a picked-up plant has no spot
+  ok   the freed box takes the next plant
+  ok   My Plants Place refuses when the garden is full
+  ok   Sell removes it and pays
+  ok   My Plants Place uses the lowest free box (2)
+  ok   Equip Best puts the best plant in
+  ok   Equip Best fills exactly 6 boxes, no box used twice
+  ok   plants that stay keep their boxes
+Buying more boxes:
+  ok   not enough money: nothing bought
+  ok   buying adds boxes and charges the price
+  ok   the new boxes get used
+Loading saves:
+  ok   an older save keeps its 10 boxes
+  ok   10 planted, the extra one picked up, nothing lost
+  ok   a valid box is kept; doubled/missing boxes are fixed
+  ok   loaded plants get their box spots
+  ok   no plot yet: box 1 but no spot
+Offline earnings:
+  ok   pays garden income for the 4-hour cap, not 5 hours
+  ok   says it was capped and adds the money
+  ok   away under a minute: no offline card
+
+S4 garden: all checks passed

@@ -1,0 +1,185 @@
+Compiling scripts:
+  ok   src/ReplicatedStorage/Config.lua
+  ok   src/ReplicatedStorage/CritterModels.lua
+  ok   src/ReplicatedStorage/Format.lua
+  ok   src/ReplicatedStorage/GameMath.lua
+  ok   src/ReplicatedStorage/GardenModels.lua
+  ok   src/ReplicatedStorage/LaunchMath.lua
+  ok   src/ReplicatedStorage/PlantModels.lua
+  ok   src/ReplicatedStorage/SeedModels.lua
+  ok   src/ReplicatedStorage/ThrowAnimation.lua
+  ok   src/ReplicatedStorage/UiKit.lua
+  ok   src/ServerScriptService/CritterServer.lua
+  ok   src/ServerScriptService/LaunchServer.lua
+  ok   src/ServerScriptService/Main.server.lua
+  ok   src/ServerScriptService/MapBuilder.lua
+  ok   src/ServerScriptService/PlayerData.lua
+  ok   src/ServerScriptService/Plots.lua
+  ok   src/ServerScriptService/Pose.lua
+  ok   src/ServerScriptService/ShopServer.lua
+  ok   src/ServerScriptService/TrainingServer.lua
+  ok   src/StarterPlayerScripts/CritterUi.client.lua
+  ok   src/StarterPlayerScripts/Hud.client.lua
+  ok   src/StarterPlayerScripts/LaunchClient.client.lua
+  ok   src/StarterPlayerScripts/LaunchVisuals.client.lua
+  ok   src/StarterPlayerScripts/PenClient.client.lua
+  ok   src/StarterPlayerScripts/ShopUi.client.lua
+  ok   src/StarterPlayerScripts/TrainingUi.client.lua
+  ok   src/StarterPlayerScripts/ValleyTour.client.lua
+  ok   plugin/SiegeTools.server.lua
+Launch math:
+  ok   marker starts at the bottom
+  ok   marker reaches the top at half a cycle
+  ok   marker is back at the bottom after a cycle
+  ok   marker speed never changes
+  ok   bottom is red
+  ok   then orange
+  ok   then yellow
+  ok   green near the top
+  ok   gold band in the middle of the green
+  ok   green above the gold band
+  ok   Red power is 30%
+  ok   Orange power is 55.00000000000001%
+  ok   Yellow power is 75%
+  ok   Green power is 95%
+  ok   Perfect is 110% range (no damage any more)
+  ok   start Crank Power 20 -> 160 studs max range (A1)
+  ok   6 zones
+  ok   zone 1 is Sunflower Fields, starting at 0 studs
+  ok   Sunflower Fields has cliff colours, a label colour and props
+  ok   zone 2 is Berry Forest, starting at 400 studs
+  ok   Berry Forest has cliff colours, a label colour and props
+  ok   zone 3 is Cactus Desert, starting at 1000 studs
+  ok   Cactus Desert has cliff colours, a label colour and props
+  ok   zone 4 is Tropic Jungle, starting at 1800 studs
+  ok   Tropic Jungle has cliff colours, a label colour and props
+  ok   zone 5 is Frost Peaks, starting at 2800 studs
+  ok   Frost Peaks has cliff colours, a label colour and props
+  ok   zone 6 is Lava Gardens, starting at 4000 studs
+  ok   Lava Gardens has cliff colours, a label colour and props
+  ok   the valley ends at 5,500 studs (Sky Garden starts there later)
+  ok   0 to 399 studs is Sunflower Fields
+  ok   400 studs is Berry Forest
+  ok   4500 studs is Lava Gardens
+  ok   at the top level a Green shot reaches the end of the valley (5833 studs)
+  ok   no slow motion
+  ok   flight ends exactly when the server lands it
+  ok   flight moves at an even pace
+  ok   the longest throw flies 7.0 s (cap 7 s)
+  ok   LUCK is 1.00X at the start of Sunflower Fields
+  ok   LUCK is 2.00X halfway through Sunflower Fields
+  ok   LUCK drops back to 1.00X on the Berry Forest line
+  ok   LUCK reaches 3.00X at the end of a zone
+  ok   distance counter shows 1,284 studs
+Shot table at the starting Crank Power (20):
+  Red      48.0 studs  Sunflower Fields 1.45s flight
+  Orange   88.0 studs  Sunflower Fields 1.58s flight
+  Yellow  120.0 studs  Sunflower Fields 1.68s flight
+  Green   152.0 studs  Sunflower Fields 1.78s flight
+  Perfect 176.0 studs  Sunflower Fields 1.85s flight
+Seeds and critters:
+  ok   no castles or wrecking balls left in Config
+  ok   Basic Seed: Luck 1, no damage
+  ok   Sprouty Seed: Luck 1.5, no damage
+  ok   Sprouty Seed is luckier than the seed before
+  ok   Golden Seed: Luck 2, no damage
+  ok   Golden Seed is luckier than the seed before
+  ok   Crystal Seed: Luck 3, no damage
+  ok   Crystal Seed is luckier than the seed before
+  ok   Cosmic Seed: Luck 5, no damage
+  ok   Cosmic Seed is luckier than the seed before
+  ok   Basic Seed has luck 1
+  ok   Perfect luck uses LuckMultiplier
+  ok   roster has 49 plants (S3: 7 zones x 7)
+  ok   the 25 old critters are kept for saves (25)
+  ok   band 1 has 7 critters
+  ok   band 2 has 7 critters
+  ok   band 3 has 7 critters
+  ok   band 4 has 7 critters
+  ok   band 5 has 7 critters
+  ok   band 6 has 7 critters
+  ok   rolls only give critters from that band, with sensible odds
+  ok   more luck gives rarer plants (Honeywheel: luck 1 36, luck 8 227)
+  ok   mutation rate 7.2% (expected 6.9%)
+  Sunflower Fields odds with each seed (1 in X):
+    Basic Seed   Piproot 1, Butterbutton 5, RosyNibble 18, CloverCaptain 70, Honeywheel 351, TulipTumbler 1756, DawnDuchess 11708
+    Sprouty Seed Piproot 1, Butterbutton 4, RosyNibble 14, CloverCaptain 51, Honeywheel 227, TulipTumbler 1006, DawnDuchess 5936
+    Golden Seed  Piproot 2, Butterbutton 4, RosyNibble 13, CloverCaptain 41, Honeywheel 168, TulipTumbler 680, DawnDuchess 3685
+    Crystal Seed Piproot 2, Butterbutton 4, RosyNibble 11, CloverCaptain 31, Honeywheel 110, TulipTumbler 396, DawnDuchess 1898
+    Cosmic Seed  Piproot 2, Butterbutton 4, RosyNibble 9, CloverCaptain 21, Honeywheel 66, TulipTumbler 204, DawnDuchess 837
+  ok   Golden is 3x income
+  ok   Rainbow is 8x income
+  ok   Giant is 5x income
+  ok   garden starts with 6 planter boxes, +2 per expand (S4)
+  ok   Expand Pen price rises each time
+  ok   offline earnings capped at 4 hours
+  Expand Pen prices: 150, 330, 730, 1600
+  ok   a throw ends exactly at its landing spot
+  ok   a throw starts at the hand
+Seeds and crank training:
+  ok   5 seed tiers (the brief's examples)
+  ok   Basic Seed: luck 1, price 0
+  ok   Basic Seed has a rarity, look and trail
+  ok   Sprouty Seed: luck 1.5, price 60
+  ok   Sprouty Seed has a rarity, look and trail
+  ok   Sprouty Seed is bigger than the seed before
+  ok   Golden Seed: luck 2, price 1000
+  ok   Golden Seed has a rarity, look and trail
+  ok   Golden Seed is bigger than the seed before
+  ok   Crystal Seed: luck 3, price 20000
+  ok   Crystal Seed has a rarity, look and trail
+  ok   Crystal Seed is bigger than the seed before
+  ok   Cosmic Seed: luck 5, price 350000
+  ok   Cosmic Seed has a rarity, look and trail
+  ok   Cosmic Seed is bigger than the seed before
+  ok   Wooden Crank: +1 XP / rep, price 0
+  ok   Iron Crank: +2 XP / rep, price 50
+  ok   Iron Crank is bigger than the station before
+  ok   Steel Crank: +4 XP / rep, price 2000
+  ok   Steel Crank is bigger than the station before
+  ok   Gold Crank: +10 XP / rep, price 60000
+  ok   Gold Crank is bigger than the station before
+  ok   Dragon Bone Crank: +25 XP / rep, price 1500000
+  ok   Dragon Bone Crank is bigger than the station before
+  ok   level 1 = Crank Power 20
+  ok   each level adds Crank Power +5
+  ok   level 1 needs 20 XP ("Level 1  0/20", A1)
+  ok   each level needs more XP
+  ok   a big rep can give two levels at once, with XP left over
+  ok   at level 1 a Green shot stays in Sunflower Fields
+  ok   each level adds a little range (+19 studs on a Green shot), so zones take many levels
+  Pacing (a pretend player: trains ~45 s per throw, taps half the 2x bubbles, Green shots):
+      0.8 min  reaches Sunflower Fields (level 4, Crank Power 35, 242 studs)
+      1.3 min  buys Iron Crank
+      2.6 min  buys Sprouty Seed
+      4.6 min  reaches Berry Forest (level 18, Crank Power 105, 475 studs)
+      6.5 min  buys Steel Crank
+      6.5 min  buys Golden Seed
+     11.8 min  buys Crystal Seed
+     12.5 min  reaches Cactus Desert (level 46, Crank Power 245, 1007 studs)
+     15.8 min  buys Gold Crank
+     21.2 min  buys Cosmic Seed
+     27.3 min  reaches Tropic Jungle (level 89, Crank Power 460, 1824 studs)
+     30.7 min  buys Dragon Bone Crank
+    after 60 min: level 134, Crank Power 685, range 2820 studs, $23829/s, 45 throws
+  ok   crosses into Forest at about 4 to 6 minutes (4.6)
+  ok   crosses into Desert at about 15 minutes (12.5)
+  ok   crosses into Snow around the first rebirth, 25-35 minutes (27.3)
+  ok   cranking speeds up with Crank Power
+  ok   a stronger player cranks faster
+  ok   new player: owns the Basic Seed, next is the Sprouty Seed
+  ok   skipped seeds: next is the one after your best
+  ok   all seeds owned: no next seed
+  ok   station upgrades go one at a time and stop at the Dragon Bone Crank
+  ok   2x bubbles every 8-15 s, 3 s to tap
+  ok   2x for 10 s, stacks up to 4x
+  ok   training stops after 15 minutes AFK
+  Training needed for each zone (Green shot), no boosts, at ~1 rep per rep-time:
+    zone       power  level  total XP   minutes on: Wooden  Iron  Steel  Gold  Dragon
+    Sunflower Fields    20      1         0     0.0    0.0    0.0    0.0    0.0
+    Berry Forest    86     15       364     5.7    2.9    1.5    0.7    0.3
+    Cactus Desert   244     46      2417    30.2   15.2    7.8    3.3    1.5
+    Tropic Jungle   454     88     14661   125.3   62.9   31.7   13.0    5.5
+    Frost Peaks   717    141    120731   920.8  460.7  230.7   92.7   37.5
+    Lava Gardens  1033    204   1434117   10771.2  5386.0  2693.5  1077.9  431.7
+All checks passed.

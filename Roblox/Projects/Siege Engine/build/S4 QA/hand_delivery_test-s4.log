@@ -1,0 +1,46 @@
+Award goes to the hand at the end of the reveal:
+  ok   Release sends a reveal
+  ok   Caught says where = Held
+  ok   Caught gives deliverAt = stopAt + growthTimes.walkEnd
+  ok   Caught keeps stopAt/id and has no garden spot
+  ok   the save has it as Held straight away (not Pen)
+  ok   not in the hands while it's still growing
+  ok   HasHeld blocks throwing during the reveal
+  ok   the same throw can't award twice
+  ok   can't place it before it arrives
+  ok   can't sell it before it arrives
+  ok   Equip Best can't move it before it arrives
+  ok   still growing just before the reveal ends
+  ok   in the hands when the reveal ends
+  ok   one Delivered message
+  ok   a second Deliver does nothing
+  ok   no late timer delivers again
+Skip delivers now, and the old timer doesn't fire twice:
+  ok   skip puts it in the hands
+  ok   the reveal timer doesn't deliver again
+Respawn during the reveal:
+  ok   respawn mid-reveal delivers it
+  ok   respawn while carrying keeps it
+Leave mid-reveal and rejoin:
+  ok   no delivery to a player who left
+  ok   rejoin: still exactly one plant, Held
+  ok   rejoin: it's in the hands
+A broken save with two Held keeps only one in hand:
+  ok   one Held, the other picked up, none lost
+Old saves: Waiting critters are picked up
+  ok   Waiting -> Stored
+Already holding one: the new plant is picked up, never a second Held:
+  ok   Caught says Stored
+  ok   save: one Held, new one Stored
+Full inventory is sold straight away:
+  ok   Caught says Sold
+  ok   nothing added, paid the sell price once
+  ok   hands stay empty
+Carry, place and sell after delivery still work:
+  ok   selling the carried plant empties the hands
+  ok   can throw again
+LaunchServer wiring (source):
+  ok   aiming is blocked by the saved Held plant
+  ok   SkipReveal delivers to the hand
+  ok   Release gets the throw so it can't award twice
+All hand delivery checks passed.
