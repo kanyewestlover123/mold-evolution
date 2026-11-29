@@ -246,7 +246,7 @@ ui_zone_cleared,ui,Ui Zone Cleared,Zone cleared screen,in_progress,assets/ui/ins
 ui_store,ui,Ui Store,Robux store,in_progress,assets/ui/install_ui.luau,Selim
 ui_boosts,ui,Ui Boosts,Boost buttons,in_progress,assets/ui/install_ui.luau,Selim
 ui_vip_badge,ui,Ui Vip Badge,VIP badge,in_progress,assets/ui/install_ui.luau,Selim
-ui_icons,ui,Ui Icons,App icon / thumbnails,placeholder,,
+ui_icons,ui,Ui Icons,App icon / thumbnails,in_progress,assets/ui/icons/icon_512.png,Selim
 fx_infect_aura,effect,Fx Infect Aura,Aura around player,placeholder,,
 fx_collision_hit,effect,Fx Collision Hit,Hit flash on player,placeholder,,
 fx_unit_infected,effect,Fx Unit Infected,Unit becomes infected,placeholder,,
