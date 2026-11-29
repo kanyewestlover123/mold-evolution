@@ -96,121 +96,121 @@ zone_01_bread_box_portal,zone_portal,Bread Box portal,Portal to next zone; shows
 unit_01_small,unit,Dish Soap small,Disinfectant unit. Pattern: Soap bars slide in lines. Must be moving-friendly,in_progress,assets/unit/unit_01_small.glb,Selim
 unit_01_medium,unit,Dish Soap medium,Disinfectant unit. Pattern: Soap bars slide in lines. Must be moving-friendly,in_progress,assets/unit/unit_01_medium.glb,Selim
 unit_01_boss,unit,Dish Soap boss,Disinfectant unit. Pattern: Soap bars slide in lines. Must be moving-friendly,in_progress,assets/unit/unit_01_boss.glb,Selim
-fx_01_attack,effect,Dish Soap attack effect,Soap bars slide in lines,placeholder,,
+fx_01_attack,effect,Dish Soap attack effect,Soap bars slide in lines,in_progress,assets/effect/install_effects.luau,Selim
 zone_02_fridge,zone_arena,Fridge arena,"Small arena, no shops. Theme: Fridge",in_progress,assets/zone_arena/zone_02_fridge.glb,Selim
 zone_02_fridge_portal,zone_portal,Fridge portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_02_fridge_portal.glb,Selim
 unit_02_small,unit,Vinegar Spray small,Disinfectant unit. Pattern: Spray cones sweep. Must be moving-friendly,in_progress,assets/unit/unit_02_small.glb,Selim
 unit_02_medium,unit,Vinegar Spray medium,Disinfectant unit. Pattern: Spray cones sweep. Must be moving-friendly,in_progress,assets/unit/unit_02_medium.glb,Selim
 unit_02_boss,unit,Vinegar Spray boss,Disinfectant unit. Pattern: Spray cones sweep. Must be moving-friendly,in_progress,assets/unit/unit_02_boss.glb,Selim
-fx_02_attack,effect,Vinegar Spray attack effect,Spray cones sweep,placeholder,,
+fx_02_attack,effect,Vinegar Spray attack effect,Spray cones sweep,in_progress,assets/effect/install_effects.luau,Selim
 zone_03_bathroom,zone_arena,Bathroom arena,"Small arena, no shops. Theme: Bathroom",in_progress,assets/zone_arena/zone_03_bathroom.glb,Selim
 zone_03_bathroom_portal,zone_portal,Bathroom portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_03_bathroom_portal.glb,Selim
 unit_03_small,unit,Bleach small,Disinfectant unit. Pattern: Bottles lob splash arcs. Must be moving-friendly,in_progress,assets/unit/unit_03_small.glb,Selim
 unit_03_medium,unit,Bleach medium,Disinfectant unit. Pattern: Bottles lob splash arcs. Must be moving-friendly,in_progress,assets/unit/unit_03_medium.glb,Selim
 unit_03_boss,unit,Bleach boss,Disinfectant unit. Pattern: Bottles lob splash arcs. Must be moving-friendly,in_progress,assets/unit/unit_03_boss.glb,Selim
-fx_03_attack,effect,Bleach attack effect,Bottles lob splash arcs,placeholder,,
+fx_03_attack,effect,Bleach attack effect,Bottles lob splash arcs,in_progress,assets/effect/install_effects.luau,Selim
 zone_04_laundry_room,zone_arena,Laundry Room arena,"Small arena, no shops. Theme: Laundry Room",in_progress,assets/zone_arena/zone_04_laundry_room.glb,Selim
 zone_04_laundry_room_portal,zone_portal,Laundry Room portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_04_laundry_room_portal.glb,Selim
 unit_04_small,unit,Hot-Wash Detergent small,Disinfectant unit. Pattern: Steam jets pulse. Must be moving-friendly,in_progress,assets/unit/unit_04_small.glb,Selim
 unit_04_medium,unit,Hot-Wash Detergent medium,Disinfectant unit. Pattern: Steam jets pulse. Must be moving-friendly,in_progress,assets/unit/unit_04_medium.glb,Selim
 unit_04_boss,unit,Hot-Wash Detergent boss,Disinfectant unit. Pattern: Steam jets pulse. Must be moving-friendly,in_progress,assets/unit/unit_04_boss.glb,Selim
-fx_04_attack,effect,Hot-Wash Detergent attack effect,Steam jets pulse,placeholder,,
+fx_04_attack,effect,Hot-Wash Detergent attack effect,Steam jets pulse,in_progress,assets/effect/install_effects.luau,Selim
 zone_05_basement,zone_arena,Basement arena,"Small arena, no shops. Theme: Basement",in_progress,assets/zone_arena/zone_05_basement.glb,Selim
 zone_05_basement_portal,zone_portal,Basement portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_05_basement_portal.glb,Selim
 unit_05_small,unit,Borax Powder small,Disinfectant unit. Pattern: Powder clouds drift. Must be moving-friendly,in_progress,assets/unit/unit_05_small.glb,Selim
 unit_05_medium,unit,Borax Powder medium,Disinfectant unit. Pattern: Powder clouds drift. Must be moving-friendly,in_progress,assets/unit/unit_05_medium.glb,Selim
 unit_05_boss,unit,Borax Powder boss,Disinfectant unit. Pattern: Powder clouds drift. Must be moving-friendly,in_progress,assets/unit/unit_05_boss.glb,Selim
-fx_05_attack,effect,Borax Powder attack effect,Powder clouds drift,placeholder,,
+fx_05_attack,effect,Borax Powder attack effect,Powder clouds drift,in_progress,assets/effect/install_effects.luau,Selim
 zone_06_attic,zone_arena,Attic arena,"Small arena, no shops. Theme: Attic",in_progress,assets/zone_arena/zone_06_attic.glb,Selim
 zone_06_attic_portal,zone_portal,Attic portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_06_attic_portal.glb,Selim
 unit_06_small,unit,Hydrogen Peroxide small,Disinfectant unit. Pattern: Bubbles rise and pop into rings. Must be moving-friendly,in_progress,assets/unit/unit_06_small.glb,Selim
 unit_06_medium,unit,Hydrogen Peroxide medium,Disinfectant unit. Pattern: Bubbles rise and pop into rings. Must be moving-friendly,in_progress,assets/unit/unit_06_medium.glb,Selim
 unit_06_boss,unit,Hydrogen Peroxide boss,Disinfectant unit. Pattern: Bubbles rise and pop into rings. Must be moving-friendly,in_progress,assets/unit/unit_06_boss.glb,Selim
-fx_06_attack,effect,Hydrogen Peroxide attack effect,Bubbles rise and pop into rings,placeholder,,
+fx_06_attack,effect,Hydrogen Peroxide attack effect,Bubbles rise and pop into rings,in_progress,assets/effect/install_effects.luau,Selim
 zone_07_garage,zone_arena,Garage arena,"Small arena, no shops. Theme: Garage",in_progress,assets/zone_arena/zone_07_garage.glb,Selim
 zone_07_garage_portal,zone_portal,Garage portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_07_garage_portal.glb,Selim
 unit_07_small,unit,Pressure Washer small,Disinfectant unit. Pattern: Water beams sweep. Must be moving-friendly,in_progress,assets/unit/unit_07_small.glb,Selim
 unit_07_medium,unit,Pressure Washer medium,Disinfectant unit. Pattern: Water beams sweep. Must be moving-friendly,in_progress,assets/unit/unit_07_medium.glb,Selim
 unit_07_boss,unit,Pressure Washer boss,Disinfectant unit. Pattern: Water beams sweep. Must be moving-friendly,in_progress,assets/unit/unit_07_boss.glb,Selim
-fx_07_attack,effect,Pressure Washer attack effect,Water beams sweep,placeholder,,
+fx_07_attack,effect,Pressure Washer attack effect,Water beams sweep,in_progress,assets/effect/install_effects.luau,Selim
 zone_08_garden,zone_arena,Garden arena,"Small arena, no shops. Theme: Garden",in_progress,assets/zone_arena/zone_08_garden.glb,Selim
 zone_08_garden_portal,zone_portal,Garden portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_08_garden_portal.glb,Selim
 unit_08_small,unit,Fungicide Spray small,Disinfectant unit. Pattern: Rotating sprinklers. Must be moving-friendly,in_progress,assets/unit/unit_08_small.glb,Selim
 unit_08_medium,unit,Fungicide Spray medium,Disinfectant unit. Pattern: Rotating sprinklers. Must be moving-friendly,in_progress,assets/unit/unit_08_medium.glb,Selim
 unit_08_boss,unit,Fungicide Spray boss,Disinfectant unit. Pattern: Rotating sprinklers. Must be moving-friendly,in_progress,assets/unit/unit_08_boss.glb,Selim
-fx_08_attack,effect,Fungicide Spray attack effect,Rotating sprinklers,placeholder,,
+fx_08_attack,effect,Fungicide Spray attack effect,Rotating sprinklers,in_progress,assets/effect/install_effects.luau,Selim
 zone_09_backyard_pond,zone_arena,Backyard Pond arena,"Small arena, no shops. Theme: Backyard Pond",in_progress,assets/zone_arena/zone_09_backyard_pond.glb,Selim
 zone_09_backyard_pond_portal,zone_portal,Backyard Pond portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_09_backyard_pond_portal.glb,Selim
 unit_09_small,unit,Copper Sulfate small,"Disinfectant unit. Pattern: Crystals fall, ripples. Must be moving-friendly",in_progress,assets/unit/unit_09_small.glb,Selim
 unit_09_medium,unit,Copper Sulfate medium,"Disinfectant unit. Pattern: Crystals fall, ripples. Must be moving-friendly",in_progress,assets/unit/unit_09_medium.glb,Selim
 unit_09_boss,unit,Copper Sulfate boss,"Disinfectant unit. Pattern: Crystals fall, ripples. Must be moving-friendly",in_progress,assets/unit/unit_09_boss.glb,Selim
-fx_09_attack,effect,Copper Sulfate attack effect,"Crystals fall, ripples",placeholder,,
+fx_09_attack,effect,Copper Sulfate attack effect,"Crystals fall, ripples",in_progress,assets/effect/install_effects.luau,Selim
 zone_10_street,zone_arena,Street arena,"Small arena, no shops. Theme: Street",in_progress,assets/zone_arena/zone_10_street.glb,Selim
 zone_10_street_portal,zone_portal,Street portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_10_street_portal.glb,Selim
 unit_10_small,unit,Ammonia Cleaner small,Disinfectant unit. Pattern: Street sweepers cross lanes. Must be moving-friendly,in_progress,assets/unit/unit_10_small.glb,Selim
 unit_10_medium,unit,Ammonia Cleaner medium,Disinfectant unit. Pattern: Street sweepers cross lanes. Must be moving-friendly,in_progress,assets/unit/unit_10_medium.glb,Selim
 unit_10_boss,unit,Ammonia Cleaner boss,Disinfectant unit. Pattern: Street sweepers cross lanes. Must be moving-friendly,in_progress,assets/unit/unit_10_boss.glb,Selim
-fx_10_attack,effect,Ammonia Cleaner attack effect,Street sweepers cross lanes,placeholder,,
+fx_10_attack,effect,Ammonia Cleaner attack effect,Street sweepers cross lanes,in_progress,assets/effect/install_effects.luau,Selim
 zone_11_school_cafeteria,zone_arena,School Cafeteria arena,"Small arena, no shops. Theme: School Cafeteria",in_progress,assets/zone_arena/zone_11_school_cafeteria.glb,Selim
 zone_11_school_cafeteria_portal,zone_portal,School Cafeteria portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_11_school_cafeteria_portal.glb,Selim
 unit_11_small,unit,Sanitizer Foam small,Disinfectant unit. Pattern: Foam blobs split. Must be moving-friendly,in_progress,assets/unit/unit_11_small.glb,Selim
 unit_11_medium,unit,Sanitizer Foam medium,Disinfectant unit. Pattern: Foam blobs split. Must be moving-friendly,in_progress,assets/unit/unit_11_medium.glb,Selim
 unit_11_boss,unit,Sanitizer Foam boss,Disinfectant unit. Pattern: Foam blobs split. Must be moving-friendly,in_progress,assets/unit/unit_11_boss.glb,Selim
-fx_11_attack,effect,Sanitizer Foam attack effect,Foam blobs split,placeholder,,
+fx_11_attack,effect,Sanitizer Foam attack effect,Foam blobs split,in_progress,assets/effect/install_effects.luau,Selim
 zone_12_supermarket,zone_arena,Supermarket arena,"Small arena, no shops. Theme: Supermarket",in_progress,assets/zone_arena/zone_12_supermarket.glb,Selim
 zone_12_supermarket_portal,zone_portal,Supermarket portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_12_supermarket_portal.glb,Selim
 unit_12_small,unit,UV Lamps small,Disinfectant unit. Pattern: Rotating beams. Must be moving-friendly,in_progress,assets/unit/unit_12_small.glb,Selim
 unit_12_medium,unit,UV Lamps medium,Disinfectant unit. Pattern: Rotating beams. Must be moving-friendly,in_progress,assets/unit/unit_12_medium.glb,Selim
 unit_12_boss,unit,UV Lamps boss,Disinfectant unit. Pattern: Rotating beams. Must be moving-friendly,in_progress,assets/unit/unit_12_boss.glb,Selim
-fx_12_attack,effect,UV Lamps attack effect,Rotating beams,placeholder,,
+fx_12_attack,effect,UV Lamps attack effect,Rotating beams,in_progress,assets/effect/install_effects.luau,Selim
 zone_13_cheese_factory,zone_arena,Cheese Factory arena,"Small arena, no shops. Theme: Cheese Factory",in_progress,assets/zone_arena/zone_13_cheese_factory.glb,Selim
 zone_13_cheese_factory_portal,zone_portal,Cheese Factory portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_13_cheese_factory_portal.glb,Selim
 unit_13_small,unit,Steam Pasteurizer small,Disinfectant unit. Pattern: Conveyor steam bursts. Must be moving-friendly,in_progress,assets/unit/unit_13_small.glb,Selim
 unit_13_medium,unit,Steam Pasteurizer medium,Disinfectant unit. Pattern: Conveyor steam bursts. Must be moving-friendly,in_progress,assets/unit/unit_13_medium.glb,Selim
 unit_13_boss,unit,Steam Pasteurizer boss,Disinfectant unit. Pattern: Conveyor steam bursts. Must be moving-friendly,in_progress,assets/unit/unit_13_boss.glb,Selim
-fx_13_attack,effect,Steam Pasteurizer attack effect,Conveyor steam bursts,placeholder,,
+fx_13_attack,effect,Steam Pasteurizer attack effect,Conveyor steam bursts,in_progress,assets/effect/install_effects.luau,Selim
 zone_14_subway_tunnels,zone_arena,Subway Tunnels arena,"Small arena, no shops. Theme: Subway Tunnels",in_progress,assets/zone_arena/zone_14_subway_tunnels.glb,Selim
 zone_14_subway_tunnels_portal,zone_portal,Subway Tunnels portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_14_subway_tunnels_portal.glb,Selim
 unit_14_small,unit,Ozone Machines small,Disinfectant unit. Pattern: Ozone waves. Must be moving-friendly,in_progress,assets/unit/unit_14_small.glb,Selim
 unit_14_medium,unit,Ozone Machines medium,Disinfectant unit. Pattern: Ozone waves. Must be moving-friendly,in_progress,assets/unit/unit_14_medium.glb,Selim
 unit_14_boss,unit,Ozone Machines boss,Disinfectant unit. Pattern: Ozone waves. Must be moving-friendly,in_progress,assets/unit/unit_14_boss.glb,Selim
-fx_14_attack,effect,Ozone Machines attack effect,Ozone waves,placeholder,,
+fx_14_attack,effect,Ozone Machines attack effect,Ozone waves,in_progress,assets/effect/install_effects.luau,Selim
 zone_15_greenhouse,zone_arena,Greenhouse arena,"Small arena, no shops. Theme: Greenhouse",in_progress,assets/zone_arena/zone_15_greenhouse.glb,Selim
 zone_15_greenhouse_portal,zone_portal,Greenhouse portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_15_greenhouse_portal.glb,Selim
 unit_15_small,unit,Chlorine Mist small,Disinfectant unit. Pattern: Mist banks expand. Must be moving-friendly,in_progress,assets/unit/unit_15_small.glb,Selim
 unit_15_medium,unit,Chlorine Mist medium,Disinfectant unit. Pattern: Mist banks expand. Must be moving-friendly,in_progress,assets/unit/unit_15_medium.glb,Selim
 unit_15_boss,unit,Chlorine Mist boss,Disinfectant unit. Pattern: Mist banks expand. Must be moving-friendly,in_progress,assets/unit/unit_15_boss.glb,Selim
-fx_15_attack,effect,Chlorine Mist attack effect,Mist banks expand,placeholder,,
+fx_15_attack,effect,Chlorine Mist attack effect,Mist banks expand,in_progress,assets/effect/install_effects.luau,Selim
 zone_16_skyscraper,zone_arena,Skyscraper arena,"Small arena, no shops. Theme: Skyscraper",in_progress,assets/zone_arena/zone_16_skyscraper.glb,Selim
 zone_16_skyscraper_portal,zone_portal,Skyscraper portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_16_skyscraper_portal.glb,Selim
 unit_16_small,unit,Cleaning Drones small,Disinfectant unit. Pattern: Drones dive in lines. Must be moving-friendly,in_progress,assets/unit/unit_16_small.glb,Selim
 unit_16_medium,unit,Cleaning Drones medium,Disinfectant unit. Pattern: Drones dive in lines. Must be moving-friendly,in_progress,assets/unit/unit_16_medium.glb,Selim
 unit_16_boss,unit,Cleaning Drones boss,Disinfectant unit. Pattern: Drones dive in lines. Must be moving-friendly,in_progress,assets/unit/unit_16_boss.glb,Selim
-fx_16_attack,effect,Cleaning Drones attack effect,Drones dive in lines,placeholder,,
+fx_16_attack,effect,Cleaning Drones attack effect,Drones dive in lines,in_progress,assets/effect/install_effects.luau,Selim
 zone_17_arctic_lab,zone_arena,Arctic Lab arena,"Small arena, no shops. Theme: Arctic Lab",in_progress,assets/zone_arena/zone_17_arctic_lab.glb,Selim
 zone_17_arctic_lab_portal,zone_portal,Arctic Lab portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_17_arctic_lab_portal.glb,Selim
 unit_17_small,unit,Cryo Blasters small,Disinfectant unit. Pattern: Ice shard volleys. Must be moving-friendly,in_progress,assets/unit/unit_17_small.glb,Selim
 unit_17_medium,unit,Cryo Blasters medium,Disinfectant unit. Pattern: Ice shard volleys. Must be moving-friendly,in_progress,assets/unit/unit_17_medium.glb,Selim
 unit_17_boss,unit,Cryo Blasters boss,Disinfectant unit. Pattern: Ice shard volleys. Must be moving-friendly,in_progress,assets/unit/unit_17_boss.glb,Selim
-fx_17_attack,effect,Cryo Blasters attack effect,Ice shard volleys,placeholder,,
+fx_17_attack,effect,Cryo Blasters attack effect,Ice shard volleys,in_progress,assets/effect/install_effects.luau,Selim
 zone_18_volcano,zone_arena,Volcano arena,"Small arena, no shops. Theme: Volcano",in_progress,assets/zone_arena/zone_18_volcano.glb,Selim
 zone_18_volcano_portal,zone_portal,Volcano portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_18_volcano_portal.glb,Selim
 unit_18_small,unit,Flame Jets small,Disinfectant unit. Pattern: Vents erupt on timers. Must be moving-friendly,in_progress,assets/unit/unit_18_small.glb,Selim
 unit_18_medium,unit,Flame Jets medium,Disinfectant unit. Pattern: Vents erupt on timers. Must be moving-friendly,in_progress,assets/unit/unit_18_medium.glb,Selim
 unit_18_boss,unit,Flame Jets boss,Disinfectant unit. Pattern: Vents erupt on timers. Must be moving-friendly,in_progress,assets/unit/unit_18_boss.glb,Selim
-fx_18_attack,effect,Flame Jets attack effect,Vents erupt on timers,placeholder,,
+fx_18_attack,effect,Flame Jets attack effect,Vents erupt on timers,in_progress,assets/effect/install_effects.luau,Selim
 zone_19_moon_base,zone_arena,Moon Base arena,"Small arena, no shops. Theme: Moon Base",in_progress,assets/zone_arena/zone_19_moon_base.glb,Selim
 zone_19_moon_base_portal,zone_portal,Moon Base portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_19_moon_base_portal.glb,Selim
 unit_19_small,unit,Radiation Sterilizer small,Disinfectant unit. Pattern: Rotating radiation rings. Must be moving-friendly,in_progress,assets/unit/unit_19_small.glb,Selim
 unit_19_medium,unit,Radiation Sterilizer medium,Disinfectant unit. Pattern: Rotating radiation rings. Must be moving-friendly,in_progress,assets/unit/unit_19_medium.glb,Selim
 unit_19_boss,unit,Radiation Sterilizer boss,Disinfectant unit. Pattern: Rotating radiation rings. Must be moving-friendly,in_progress,assets/unit/unit_19_boss.glb,Selim
-fx_19_attack,effect,Radiation Sterilizer attack effect,Rotating radiation rings,placeholder,,
+fx_19_attack,effect,Radiation Sterilizer attack effect,Rotating radiation rings,in_progress,assets/effect/install_effects.luau,Selim
 zone_20_cosmic_sterilizer_hq,zone_arena,Cosmic Sterilizer HQ arena,"Small arena, no shops. Theme: Cosmic Sterilizer HQ",in_progress,assets/zone_arena/zone_20_cosmic_sterilizer_hq.glb,Selim
 zone_20_cosmic_sterilizer_hq_portal,zone_portal,Cosmic Sterilizer HQ portal,Portal to next zone; shows Recommended IS,in_progress,assets/zone_portal/zone_20_cosmic_sterilizer_hq_portal.glb,Selim
 unit_20_small,unit,Mega Sterilizer small,Disinfectant unit. Pattern: All patterns combined. Must be moving-friendly,in_progress,assets/unit/unit_20_small.glb,Selim
 unit_20_medium,unit,Mega Sterilizer medium,Disinfectant unit. Pattern: All patterns combined. Must be moving-friendly,in_progress,assets/unit/unit_20_medium.glb,Selim
 unit_20_boss,unit,Mega Sterilizer boss,Disinfectant unit. Pattern: All patterns combined. Must be moving-friendly,in_progress,assets/unit/unit_20_boss.glb,Selim
-fx_20_attack,effect,Mega Sterilizer attack effect,All patterns combined,placeholder,,
+fx_20_attack,effect,Mega Sterilizer attack effect,All patterns combined,in_progress,assets/effect/install_effects.luau,Selim
 train_01_petri_dish,training_object,Petri Dish,"Repeatable training object, needs 0 rebirths, x1",in_progress,assets/training_object/train_01_petri_dish.glb,Selim
 train_02_wet_sponge,training_object,Wet Sponge,"Repeatable training object, needs 2 rebirths, x2",in_progress,assets/training_object/train_02_wet_sponge.glb,Selim
 train_03_compost_heap,training_object,Compost Heap,"Repeatable training object, needs 8 rebirths, x4",in_progress,assets/training_object/train_03_compost_heap.glb,Selim
@@ -247,12 +247,12 @@ ui_store,ui,Ui Store,Robux store,in_progress,assets/ui/install_ui.luau,Selim
 ui_boosts,ui,Ui Boosts,Boost buttons,in_progress,assets/ui/install_ui.luau,Selim
 ui_vip_badge,ui,Ui Vip Badge,VIP badge,in_progress,assets/ui/install_ui.luau,Selim
 ui_icons,ui,Ui Icons,App icon / thumbnails,in_progress,assets/ui/icons/icon_512.png,Selim
-fx_infect_aura,effect,Fx Infect Aura,Aura around player,placeholder,,
-fx_collision_hit,effect,Fx Collision Hit,Hit flash on player,placeholder,,
-fx_unit_infected,effect,Fx Unit Infected,Unit becomes infected,placeholder,,
-fx_rebirth,effect,Fx Rebirth,Rebirth burst,placeholder,,
-fx_fuse,effect,Fx Fuse,Fusing effect,placeholder,,
-fx_levelup,effect,Fx Levelup,Level up,placeholder,,
+fx_infect_aura,effect,Fx Infect Aura,Aura around player,in_progress,assets/effect/install_effects.luau,Selim
+fx_collision_hit,effect,Fx Collision Hit,Hit flash on player,in_progress,assets/effect/install_effects.luau,Selim
+fx_unit_infected,effect,Fx Unit Infected,Unit becomes infected,in_progress,assets/effect/install_effects.luau,Selim
+fx_rebirth,effect,Fx Rebirth,Rebirth burst,in_progress,assets/effect/install_effects.luau,Selim
+fx_fuse,effect,Fx Fuse,Fusing effect,in_progress,assets/effect/install_effects.luau,Selim
+fx_levelup,effect,Fx Levelup,Level up,in_progress,assets/effect/install_effects.luau,Selim
 sfx_infect_tick,audio,Sfx Infect Tick,Aura drain loop,placeholder,,
 sfx_hit,audio,Sfx Hit,Player hit,placeholder,,
 sfx_zone_clear,audio,Sfx Zone Clear,Zone cleared,placeholder,,
