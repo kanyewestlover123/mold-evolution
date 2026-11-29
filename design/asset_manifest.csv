@@ -1,24 +1,24 @@
 id,type,name,notes,status,real_asset_ref,owner
-mold_01_bread,mold,Bread Mold,Playable character model + shop stand display. Multiplier x1. Must read well small.,placeholder,,
-mold_02_blue,mold,Blue Mold,Playable character model + shop stand display. Multiplier x10. Must read well small.,placeholder,,
-mold_03_green,mold,Green Mold,Playable character model + shop stand display. Multiplier x20. Must read well small.,placeholder,,
-mold_04_red,mold,Red Mold,Playable character model + shop stand display. Multiplier x50. Must read well small.,placeholder,,
-mold_05_black,mold,Black Mold,Playable character model + shop stand display. Multiplier x100. Must read well small.,placeholder,,
-mold_06_gray_fuzz,mold,Gray Fuzz Mold,Playable character model + shop stand display. Multiplier x150. Must read well small.,placeholder,,
-mold_07_orange,mold,Orange Mold,Playable character model + shop stand display. Multiplier x250. Must read well small.,placeholder,,
-mold_08_gray_rot,mold,Gray Rot Mold,Playable character model + shop stand display. Multiplier x400. Must read well small.,placeholder,,
-mold_09_water,mold,Water Mold,Playable character model + shop stand display. Multiplier x500. Must read well small.,placeholder,,
-mold_10_pink,mold,Pink Mold,Playable character model + shop stand display. Multiplier x750. Must read well small.,placeholder,,
-mold_11_purple,mold,Purple Mold,Playable character model + shop stand display. Multiplier x1000. Must read well small.,placeholder,,
-mold_12_yellow,mold,Yellow Mold,Playable character model + shop stand display. Multiplier x1300. Must read well small.,placeholder,,
-mold_13_cheese_rind,mold,Cheese Rind Mold,Playable character model + shop stand display. Multiplier x1700. Must read well small.,placeholder,,
-mold_14_slime,mold,Slime Mold,Playable character model + shop stand display. Multiplier x2100. Must read well small.,placeholder,,
-mold_15_zombie,mold,Zombie Mold,Playable character model + shop stand display. Multiplier x2600. Must read well small.,placeholder,,
-mold_16_mycelium,mold,Mycelium Mold,Playable character model + shop stand display. Multiplier x3200. Must read well small.,placeholder,,
-mold_17_snow,mold,Snow Mold,Playable character model + shop stand display. Multiplier x3900. Must read well small.,placeholder,,
-mold_18_lava,mold,Lava Mold,Playable character model + shop stand display. Multiplier x4600. Must read well small.,placeholder,,
-mold_19_moon,mold,Moon Mold,Playable character model + shop stand display. Multiplier x5400. Must read well small.,placeholder,,
-mold_20_king_cosmic,mold,King Cosmic Mold,Playable character model + shop stand display. Multiplier x10000. Must read well small.,placeholder,,
+mold_01_bread,mold,Bread Mold,Playable character model + shop stand display. Multiplier x1. Must read well small.,in_progress,assets/mold/mold_01_bread.glb,Selim
+mold_02_blue,mold,Blue Mold,Playable character model + shop stand display. Multiplier x10. Must read well small.,in_progress,assets/mold/mold_02_blue.glb,Selim
+mold_03_green,mold,Green Mold,Playable character model + shop stand display. Multiplier x20. Must read well small.,in_progress,assets/mold/mold_03_green.glb,Selim
+mold_04_red,mold,Red Mold,Playable character model + shop stand display. Multiplier x50. Must read well small.,in_progress,assets/mold/mold_04_red.glb,Selim
+mold_05_black,mold,Black Mold,Playable character model + shop stand display. Multiplier x100. Must read well small.,in_progress,assets/mold/mold_05_black.glb,Selim
+mold_06_gray_fuzz,mold,Gray Fuzz Mold,Playable character model + shop stand display. Multiplier x150. Must read well small.,in_progress,assets/mold/mold_06_gray_fuzz.glb,Selim
+mold_07_orange,mold,Orange Mold,Playable character model + shop stand display. Multiplier x250. Must read well small.,in_progress,assets/mold/mold_07_orange.glb,Selim
+mold_08_gray_rot,mold,Gray Rot Mold,Playable character model + shop stand display. Multiplier x400. Must read well small.,in_progress,assets/mold/mold_08_gray_rot.glb,Selim
+mold_09_water,mold,Water Mold,Playable character model + shop stand display. Multiplier x500. Must read well small.,in_progress,assets/mold/mold_09_water.glb,Selim
+mold_10_pink,mold,Pink Mold,Playable character model + shop stand display. Multiplier x750. Must read well small.,in_progress,assets/mold/mold_10_pink.glb,Selim
+mold_11_purple,mold,Purple Mold,Playable character model + shop stand display. Multiplier x1000. Must read well small.,in_progress,assets/mold/mold_11_purple.glb,Selim
+mold_12_yellow,mold,Yellow Mold,Playable character model + shop stand display. Multiplier x1300. Must read well small.,in_progress,assets/mold/mold_12_yellow.glb,Selim
+mold_13_cheese_rind,mold,Cheese Rind Mold,Playable character model + shop stand display. Multiplier x1700. Must read well small.,in_progress,assets/mold/mold_13_cheese_rind.glb,Selim
+mold_14_slime,mold,Slime Mold,Playable character model + shop stand display. Multiplier x2100. Must read well small.,in_progress,assets/mold/mold_14_slime.glb,Selim
+mold_15_zombie,mold,Zombie Mold,Playable character model + shop stand display. Multiplier x2600. Must read well small.,in_progress,assets/mold/mold_15_zombie.glb,Selim
+mold_16_mycelium,mold,Mycelium Mold,Playable character model + shop stand display. Multiplier x3200. Must read well small.,in_progress,assets/mold/mold_16_mycelium.glb,Selim
+mold_17_snow,mold,Snow Mold,Playable character model + shop stand display. Multiplier x3900. Must read well small.,in_progress,assets/mold/mold_17_snow.glb,Selim
+mold_18_lava,mold,Lava Mold,Playable character model + shop stand display. Multiplier x4600. Must read well small.,in_progress,assets/mold/mold_18_lava.glb,Selim
+mold_19_moon,mold,Moon Mold,Playable character model + shop stand display. Multiplier x5400. Must read well small.,in_progress,assets/mold/mold_19_moon.glb,Selim
+mold_20_king_cosmic,mold,King Cosmic Mold,Playable character model + shop stand display. Multiplier x10000. Must read well small.,in_progress,assets/mold/mold_20_king_cosmic.glb,Selim
 spore_c01_crumb,spore,Crumb (Common),Pet model that follows the player + inventory icon,placeholder,,
 spore_c01_crumb_gold,spore_variant,Crumb Gold,"Gold recolor, fusion of 5 normal",placeholder,,
 spore_c01_crumb_rainbow,spore_variant,Crumb Rainbow,"Rainbow recolor, fusion of 5 gold",placeholder,,

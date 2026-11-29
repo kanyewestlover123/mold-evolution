@@ -1,0 +1,762 @@
+[
+ {
+  "id": "mold_01_bread",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 16000
+   }
+  ],
+  "body_tris_raw": 24592,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.568,
+    0.732,
+    0.572
+   ],
+   [
+    0.566,
+    0.761,
+    0.595
+   ]
+  ],
+  "total_tris": 16000,
+  "size_studs": [
+   2.52,
+   1.4,
+   3.1
+  ],
+  "seconds": 5.0
+ },
+ {
+  "id": "mold_02_blue",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 16000
+   }
+  ],
+  "body_tris_raw": 21550,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.58,
+    0.735,
+    0.855
+   ],
+   [
+    0.636,
+    0.791,
+    0.905
+   ]
+  ],
+  "total_tris": 16000,
+  "size_studs": [
+   3.15,
+   3.14,
+   2.86
+  ],
+  "seconds": 3.9
+ },
+ {
+  "id": "mold_03_green",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 16000
+   }
+  ],
+  "body_tris_raw": 19366,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.518,
+    0.755,
+    0.451
+   ],
+   [
+    0.578,
+    0.804,
+    0.507
+   ]
+  ],
+  "total_tris": 16000,
+  "size_studs": [
+   3.16,
+   3.2,
+   2.91
+  ],
+  "seconds": 3.1
+ },
+ {
+  "id": "mold_04_red",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 14440
+   }
+  ],
+  "body_tris_raw": 14440,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.664,
+    0.314,
+    0.242
+   ],
+   [
+    0.771,
+    0.364,
+    0.249
+   ]
+  ],
+  "total_tris": 14440,
+  "size_studs": [
+   3.1,
+   3.25,
+   2.53
+  ],
+  "seconds": 6.3
+ },
+ {
+  "id": "mold_05_black",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 8654
+   },
+   {
+    "name": "Glow_7CFF4F",
+    "tris": 1296
+   }
+  ],
+  "body_tris_raw": 8654,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.122,
+    0.153,
+    0.137
+   ],
+   [
+    0.108,
+    0.129,
+    0.118
+   ]
+  ],
+  "total_tris": 9950,
+  "size_studs": [
+   3.26,
+   3.3,
+   2.87
+  ],
+  "seconds": 2.5
+ },
+ {
+  "id": "mold_06_gray_fuzz",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 12396
+   }
+  ],
+  "body_tris_raw": 12396,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.686,
+    0.692,
+    0.708
+   ],
+   [
+    0.563,
+    0.572,
+    0.596
+   ]
+  ],
+  "total_tris": 12396,
+  "size_studs": [
+   3.23,
+   3.11,
+   3.4
+  ],
+  "seconds": 3.8
+ },
+ {
+  "id": "mold_07_orange",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 9476
+   },
+   {
+    "name": "Glow_FFE14D",
+    "tris": 2160
+   }
+  ],
+  "body_tris_raw": 9476,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.903,
+    0.571,
+    0.242
+   ],
+   [
+    0.908,
+    0.565,
+    0.25
+   ]
+  ],
+  "total_tris": 11636,
+  "size_studs": [
+   3.28,
+   3.45,
+   2.67
+  ],
+  "seconds": 2.5
+ },
+ {
+  "id": "mold_08_gray_rot",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 7820
+   },
+   {
+    "name": "Glow_9BFF3A",
+    "tris": 840
+   },
+   {
+    "name": "Glass_B5FF8A_45",
+    "tris": 2240
+   }
+  ],
+  "body_tris_raw": 7820,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.616,
+    0.63,
+    0.537
+   ],
+   [
+    0.591,
+    0.612,
+    0.514
+   ]
+  ],
+  "total_tris": 10900,
+  "size_studs": [
+   3.29,
+   3.5,
+   3.09
+  ],
+  "seconds": 2.3
+ },
+ {
+  "id": "mold_09_water",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 8136
+   },
+   {
+    "name": "Glow_FFFFFF",
+    "tris": 200
+   },
+   {
+    "name": "Glass_59D8FF_38",
+    "tris": 5120
+   },
+   {
+    "name": "Glass_BDF4FF_45",
+    "tris": 3200
+   }
+  ],
+  "body_tris_raw": 8136,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.287,
+    0.662,
+    0.787
+   ],
+   [
+    0.227,
+    0.589,
+    0.719
+   ]
+  ],
+  "total_tris": 16656,
+  "size_studs": [
+   2.77,
+   3.55,
+   2.14
+  ],
+  "seconds": 2.7
+ },
+ {
+  "id": "mold_10_pink",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 15596
+   },
+   {
+    "name": "Glow_FF7AD9",
+    "tris": 720
+   },
+   {
+    "name": "Glow_FF5FA2",
+    "tris": 1056
+   }
+  ],
+  "body_tris_raw": 15596,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.934,
+    0.63,
+    0.775
+   ],
+   [
+    0.949,
+    0.625,
+    0.778
+   ]
+  ],
+  "total_tris": 17372,
+  "size_studs": [
+   3.26,
+   3.6,
+   2.78
+  ],
+  "seconds": 3.6
+ },
+ {
+  "id": "mold_11_purple",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 7388
+   },
+   {
+    "name": "Glow_F0C8FF",
+    "tris": 1116
+   },
+   {
+    "name": "Glass_C77DFF_62",
+    "tris": 1116
+   }
+  ],
+  "body_tris_raw": 7388,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.496,
+    0.332,
+    0.683
+   ],
+   [
+    0.479,
+    0.308,
+    0.669
+   ]
+  ],
+  "total_tris": 9620,
+  "size_studs": [
+   3.51,
+   3.64,
+   3.7
+  ],
+  "seconds": 2.8
+ },
+ {
+  "id": "mold_12_yellow",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 10612
+   },
+   {
+    "name": "Glow_FFF27A",
+    "tris": 3200
+   },
+   {
+    "name": "Glow_FFFFFF",
+    "tris": 112
+   }
+  ],
+  "body_tris_raw": 10612,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.948,
+    0.748,
+    0.197
+   ],
+   [
+    0.948,
+    0.746,
+    0.193
+   ]
+  ],
+  "total_tris": 13924,
+  "size_studs": [
+   3.8,
+   3.4,
+   3.27
+  ],
+  "seconds": 2.3
+ },
+ {
+  "id": "mold_13_cheese_rind",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 14812
+   }
+  ],
+  "body_tris_raw": 14812,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.697,
+    0.734,
+    0.737
+   ],
+   [
+    0.71,
+    0.75,
+    0.745
+   ]
+  ],
+  "total_tris": 14812,
+  "size_studs": [
+   3.54,
+   3.85,
+   2.68
+  ],
+  "seconds": 2.9
+ },
+ {
+  "id": "mold_14_slime",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 7488
+   },
+   {
+    "name": "Glow_DFFF7A",
+    "tris": 960
+   },
+   {
+    "name": "Glass_6BFF5A_50",
+    "tris": 7140
+   }
+  ],
+  "body_tris_raw": 7488,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.357,
+    0.715,
+    0.267
+   ],
+   [
+    0.39,
+    0.679,
+    0.301
+   ]
+  ],
+  "total_tris": 15588,
+  "size_studs": [
+   3.19,
+   3.37,
+   3.9
+  ],
+  "seconds": 2.9
+ },
+ {
+  "id": "mold_15_zombie",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 8499
+   },
+   {
+    "name": "Glow_FF8A1F",
+    "tris": 1496
+   }
+  ],
+  "body_tris_raw": 8499,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.642,
+    0.527,
+    0.556
+   ],
+   [
+    0.678,
+    0.551,
+    0.576
+   ]
+  ],
+  "total_tris": 9995,
+  "size_studs": [
+   3.02,
+   3.36,
+   4.0
+  ],
+  "seconds": 2.0
+ },
+ {
+  "id": "mold_16_mycelium",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 8268
+   },
+   {
+    "name": "Glow_BFF6FF",
+    "tris": 4688
+   },
+   {
+    "name": "Glow_2EF2C9",
+    "tris": 1728
+   }
+  ],
+  "body_tris_raw": 8268,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.65,
+    0.615,
+    0.517
+   ],
+   [
+    0.614,
+    0.591,
+    0.495
+   ]
+  ],
+  "total_tris": 14684,
+  "size_studs": [
+   4.1,
+   4.03,
+   2.9
+  ],
+  "seconds": 2.2
+ },
+ {
+  "id": "mold_17_snow",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 15998
+   },
+   {
+    "name": "Glow_E6FBFF",
+    "tris": 396
+   },
+   {
+    "name": "Glow_D9F6FF",
+    "tris": 1512
+   },
+   {
+    "name": "Glass_A8E8FF_55",
+    "tris": 780
+   }
+  ],
+  "body_tris_raw": 18788,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.882,
+    0.89,
+    0.921
+   ],
+   [
+    0.904,
+    0.933,
+    0.963
+   ]
+  ],
+  "total_tris": 18686,
+  "size_studs": [
+   4.2,
+   4.12,
+   3.69
+  ],
+  "seconds": 3.7
+ },
+ {
+  "id": "mold_18_lava",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 13114
+   },
+   {
+    "name": "Glow_FF6A00",
+    "tris": 6100
+   },
+   {
+    "name": "Glow_FF7A00",
+    "tris": 882
+   },
+   {
+    "name": "Glow_FFD23F",
+    "tris": 882
+   },
+   {
+    "name": "Glow_FF4A00",
+    "tris": 72
+   },
+   {
+    "name": "Glow_FFB000",
+    "tris": 72
+   },
+   {
+    "name": "Glow_FFE45C",
+    "tris": 576
+   },
+   {
+    "name": "Glow_FF8A00",
+    "tris": 132
+   }
+  ],
+  "body_tris_raw": 13114,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.25,
+    0.127,
+    0.084
+   ],
+   [
+    0.202,
+    0.115,
+    0.092
+   ]
+  ],
+  "total_tris": 21830,
+  "size_studs": [
+   4.3,
+   4.21,
+   3.45
+  ],
+  "seconds": 2.2
+ },
+ {
+  "id": "mold_19_moon",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 8036
+   },
+   {
+    "name": "Glow_FFF4B8",
+    "tris": 384
+   },
+   {
+    "name": "Glow_E7F0FF",
+    "tris": 580
+   },
+   {
+    "name": "Glow_FFFFFF",
+    "tris": 160
+   },
+   {
+    "name": "Glass_CFE3FF_40",
+    "tris": 576
+   }
+  ],
+  "body_tris_raw": 8036,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.766,
+    0.784,
+    0.844
+   ],
+   [
+    0.749,
+    0.769,
+    0.837
+   ]
+  ],
+  "total_tris": 9736,
+  "size_studs": [
+   4.8,
+   4.43,
+   3.92
+  ],
+  "seconds": 2.7
+ },
+ {
+  "id": "mold_20_king_cosmic",
+  "parts": [
+   {
+    "name": "Body",
+    "tris": 7384
+   },
+   {
+    "name": "Glow_FF3F7F",
+    "tris": 320
+   },
+   {
+    "name": "Glow_3FE0FF",
+    "tris": 1008
+   },
+   {
+    "name": "Glow_7CFF6B",
+    "tris": 320
+   },
+   {
+    "name": "Glow_FFE14D",
+    "tris": 320
+   },
+   {
+    "name": "Glow_FF2FD0",
+    "tris": 36
+   },
+   {
+    "name": "Glow_E9FDFF",
+    "tris": 252
+   },
+   {
+    "name": "Glow_FF3FD0",
+    "tris": 216
+   },
+   {
+    "name": "Glow_8A5BFF",
+    "tris": 216
+   },
+   {
+    "name": "Glow_FFD86B",
+    "tris": 580
+   },
+   {
+    "name": "Glow_FFFFFF",
+    "tris": 452
+   },
+   {
+    "name": "Glow_7DF9FF",
+    "tris": 576
+   },
+   {
+    "name": "Glass_8FE8FF_55",
+    "tris": 252
+   },
+   {
+    "name": "Glass_B49BFF_42",
+    "tris": 576
+   }
+  ],
+  "body_tris_raw": 7384,
+  "mean_check_tex_vs_vcol": [
+   [
+    0.592,
+    0.445,
+    0.481
+   ],
+   [
+    0.455,
+    0.307,
+    0.506
+   ]
+  ],
+  "total_tris": 12508,
+  "size_studs": [
+   5.0,
+   4.93,
+   3.92
+  ],
+  "seconds": 2.6
+ }
+]
