@@ -30,6 +30,7 @@ local palette: { [string]: Color3 } = {
 	ui_store = colors.yellow,
 	ui_fuse = colors.orange,
 	ui_rebirth = colors.blue,
+	ui_portal_recommended = colors.blue,
 }
 
 function Ui.root(): Frame

@@ -27,7 +27,7 @@ WorldService.eggStands = {} :: { [number]: Model }
 WorldService.trainingStands = {} :: { [string]: Model } -- key "1".."10", "vip"
 WorldService.stations = {} :: { [string]: Model } -- fuse, rebirth, vip
 
-local portalCallbacks: { (Player, number) -> () } = {}
+local portalCallbacks: { (Player, number, BasePart, boolean) -> () } = {}
 local exitCallbacks: { (Player) -> () } = {}
 
 local function place(id: string, pos: Vector3, parent: Instance): Model
@@ -176,7 +176,7 @@ function WorldService.arenaEntrance(zoneIndex: number): CFrame
 	return CFrame.lookAt(c + Vector3.new(0, 4, half - W.entranceInset), c + Vector3.new(0, 4, 0))
 end
 
-function WorldService.onPortal(cb: (Player, number) -> ())
+function WorldService.onPortal(cb: (Player, number, BasePart, boolean) -> ())
 	table.insert(portalCallbacks, cb)
 end
 
@@ -184,9 +184,9 @@ function WorldService.onExit(cb: (Player) -> ())
 	table.insert(exitCallbacks, cb)
 end
 
-local function firePortal(player: Player, zone: number)
+local function firePortal(player: Player, zone: number, trigger: BasePart, inArena: boolean)
 	for _, cb in portalCallbacks do
-		task.spawn(cb, player, zone)
+		task.spawn(cb, player, zone, trigger, inArena)
 	end
 end
 
@@ -291,7 +291,7 @@ local function buildHub()
 			`{i} · {z.name}\nRECOMMENDED IS {short(z.recommendedIS)}`,
 			8,
 			nil,
-			Color3.fromHex("1479C9")
+			Color3.fromHex("AF770A")
 		)
 		local trigger = invisiblePart(
 			"Trigger",
@@ -301,7 +301,7 @@ local function buildHub()
 			portal
 		)
 		onTouch(trigger, function(player)
-			firePortal(player, i)
+			firePortal(player, i, trigger, false)
 		end)
 	end
 end
@@ -356,12 +356,12 @@ local function buildArena(i: number)
 			`NEXT · {nextZone.name}\nRECOMMENDED IS {short(nextZone.recommendedIS)}`,
 			8,
 			16,
-			Color3.fromHex("1479C9")
+			Color3.fromHex("AF770A")
 		)
 		local trigger =
 			invisiblePart("Trigger", portal:GetExtentsSize(), portal:GetPivot(), false, portal)
 		onTouch(trigger, function(player)
-			firePortal(player, i + 1)
+			firePortal(player, i + 1, trigger, true)
 		end)
 	end
 end

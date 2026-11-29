@@ -52,7 +52,7 @@ Run this before calling a build playable. Every line is a pass/fail check.
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 4.1 | Enter zone 1 | Touching portal 1 teleports you to the zone 1 entrance, 7 units appear (4 small, 2 medium, 1 boss) |
+| 4.1 | Enter zone 1 | Touching portal 1 shows your IS and the recommendation. Enter Zone takes you to the entrance with 7 units (4 small, 2 medium, 1 boss) |
 | 4.2 | Locked zone | Touching portal 3 with 0 cleared says "Clear Fridge first.", no teleport |
 | 4.3 | Units move | Units follow the zone pattern smoothly; nobody else sees them |
 | 4.4 | Safe entrance | Standing at the entrance takes no hits |
@@ -62,10 +62,10 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | 4.8 | No regen | Your bar never refills during the attempt |
 | 4.9 | Disinfected | Empty bar: "Disinfected!", back at the entrance with a full bar; infected units stay gone, damaged ones are full again |
 | 4.10 | Clear | Infecting the boss: "Zone 1 cleared!", zonesCleared = 1, bar full |
-| 4.11 | Next portal | The in-arena portal now takes you to zone 2 |
+| 4.11 | Next portal | The in-arena portal offers Zone 2. Enter Zone takes you there |
 | 4.12 | Leave | The Leave button and the Back to hub pad return you to the hub; units vanish |
 | 4.13 | Death/reset | Resetting the character ends the fight; units vanish |
-| 4.14 | Zone 20 | With `clear 19`, zone 20 opens and its units cycle through patterns |
+| 4.14 | Zone 20 | With `clear 19`, Zone 20 offers entry and its units cycle through patterns |
 
 ## 5. Molds
 

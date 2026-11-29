@@ -95,11 +95,37 @@ local function stripTexture(p)
 	end
 end
 
+local function importedName(part: BasePart): (string?, string?)
+	local id, suffix = part.Name:match("^([%w_]-)__(.+)$")
+	if id and typeOf(id) then
+		return id, suffix
+	end
+
+	-- Studio can shorten long glTF mesh names in the middle. The enclosing
+	-- model still has the original asset ID, and the suffix identifies the part.
+	local prefix, tail = part.Name:match("^([%w_]+)%.%.%.[%w_]*__(.+)$")
+	if prefix then
+		local ancestor = part.Parent
+		while ancestor and ancestor ~= workspace do
+			if
+				ancestor:IsA("Model")
+				and not ancestor.Name:find("__", 1, true)
+				and ancestor.Name:sub(1, #prefix) == prefix
+				and typeOf(ancestor.Name)
+			then
+				return ancestor.Name, tail
+			end
+			ancestor = ancestor.Parent
+		end
+	end
+	return nil, nil
+end
+
 local groups, roots = {}, {}
 for _, d in workspace:GetDescendants() do
 	if d:IsA("BasePart") then
-		local id, part = d.Name:match("^([%w_]-)__(.+)$")
-		if id and typeOf(id) then
+		local id, part = importedName(d)
+		if id and part then
 			groups[id] = groups[id] or {}
 			table.insert(groups[id], { inst = d, part = part })
 			roots[topLevel(d)] = true

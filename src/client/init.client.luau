@@ -14,6 +14,7 @@ for _, name in
 	{
 		"HudController",
 		"FightController",
+		"PortalController",
 		"InventoryController",
 		"HatchController",
 		"StoreController",

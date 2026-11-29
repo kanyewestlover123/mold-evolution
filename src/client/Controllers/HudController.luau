@@ -101,7 +101,8 @@ function HudController.start()
 	local confirm = Ui.screen("ui_rebirth", at(0.5, -230, 0.5, -124), size(460, 248))
 	confirm.Visible = false
 	Ui.text(confirm, "Title", "REBIRTH", size(20, 13), size(380, 34), 28)
-	local status = Ui.text(confirm, "Status", "", size(20, 64), size(420, 42), 24)
+	local progress = Ui.bar(confirm, "Progress", size(30, 71), size(400, 29), color.green)
+	local status = Ui.text(confirm, "Status", "", size(30, 68), size(400, 32), 20)
 	Ui.text(
 		confirm,
 		"Benefit",
@@ -165,7 +166,10 @@ function HudController.start()
 		ready.Visible = s.canRebirth
 		trainingBuy.Text = `x{s.trainingBoost} TRAIN +`
 		coinsBuy.Text = `x{s.coinBoost} COINS +`
-		status.Text = `Level {s.level} / 100     •     {s.rebirths} rebirths`
+		status.Text = `LEVEL {s.level} / 100     ·     {if s.canRebirth
+			then "READY!"
+			else `{s.rebirths} REBIRTHS`}`
+		progress.Size = UDim2.fromScale(math.clamp(s.level / 100, 0, 1), 1)
 		accept.Text = if s.canRebirth then "REBIRTH" else "REQUIRES LEVEL 100"
 		accept.Interactable = s.canRebirth
 		offline.Visible = s.offline == true

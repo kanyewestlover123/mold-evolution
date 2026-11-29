@@ -223,8 +223,39 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 end
 
 function ZoneService.start()
-	WorldService.onPortal(function(player, zone)
-		ZoneService.enter(player, zone)
+	local offers: { [Player]: { zone: number, trigger: BasePart, character: Model } } = {}
+	WorldService.onPortal(function(player, zone, trigger, inArena)
+		local data = DataService.get(player)
+		local character = player.Character
+		if not data or not character then
+			return
+		end
+		if not Economy.zoneUnlocked(zone, data.zonesCleared) then
+			PlayerService.notify(player, `Clear {Balance.zones[zone - 1].name} first.`)
+			return
+		end
+		offers[player] = { zone = zone, trigger = trigger, character = character }
+		Net.server("PortalOffer"):FireClient(player, zone, inArena)
+	end)
+	Net.onServer("EnterZone", 0.5, function(player, zone)
+		local offer = offers[player]
+		if not offer or zone ~= offer.zone then
+			return
+		end
+		offers[player] = nil
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if character ~= offer.character or not root or not root:IsA("BasePart") then
+			return
+		end
+		if (root.Position - offer.trigger.Position).Magnitude > GameConfig.interactDistance then
+			PlayerService.notify(player, "Walk back to the portal to enter.")
+			return
+		end
+		ZoneService.enter(player, offer.zone)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		offers[player] = nil
 	end)
 	WorldService.onExit(function(player)
 		ZoneService.leave(player, true)

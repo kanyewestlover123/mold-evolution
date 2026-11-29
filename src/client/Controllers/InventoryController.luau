@@ -268,6 +268,40 @@ local function selectTab(showMolds: boolean)
 	render()
 end
 
+local function updateShopTags(state: any)
+	local world = workspace:FindFirstChild("World")
+	local hub = world and world:FindFirstChild("Hub")
+	local shop = hub and hub:FindFirstChild("MoldShop")
+	if not shop then
+		return
+	end
+	local ownedMolds = {}
+	for _, id in state.ownedMolds do
+		ownedMolds[id] = true
+	end
+	for _, mold in Balance.molds do
+		local stand = shop:FindFirstChild(mold.id)
+		local board = stand and stand:FindFirstChild("InfoSign", true)
+		local label = board and board:FindFirstChildWhichIsA("TextLabel")
+		if label then
+			local price = Economy.moldPrice(mold.price, state.vip, Balance.params.vipMoldDiscount)
+			local active = state.equippedMold == mold.id
+			local ownedMold = ownedMolds[mold.id]
+			local affordable = ownedMold or state.coins >= price
+			label.BackgroundColor3 = if active
+				then color.yellow
+				elseif affordable then color.green
+				else color.well
+			local caption = if active
+				then "EQUIPPED"
+				elseif ownedMold then "OWNED"
+				else `{Ui.short(price)} COINS`
+			label.Text = `{mold.name}\n×{Ui.short(mold.multiplier)}  ·  {caption}`
+			label.TextColor3 = if affordable then color.text else Color3.fromHex("FFC3B8")
+		end
+	end
+end
+
 function InventoryController.start()
 	panel = Ui.screen("ui_inventory", at(0.5, -335, 0.5, -174), size(670, 348))
 	panel.Visible = false
@@ -358,7 +392,10 @@ function InventoryController.start()
 		render()
 		Ui.pop(fusePanel)
 	end, fusePanel)
-	ClientState.onChange(render)
+	ClientState.onChange(function(state)
+		updateShopTags(state)
+		render()
+	end)
 end
 
 return InventoryController
