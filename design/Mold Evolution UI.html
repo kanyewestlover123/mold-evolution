@@ -1,0 +1,658 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mold Evolution UI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+/* Layout: one column of phone-landscape screens (844x390, scaled to fit), each with its manifest IDs and a one-line note. */
+:root{
+  color-scheme: dark;
+  /* dark grey grounds (Selim, 2026-11-29) with bright stud UI on top */
+  --page:#25292D; --stage:#33383E; --panel:#3C4249; --panel-lip:#2C3137; --well:#2E3338;
+  --ink:#14181B; --text:#F4F7F2; --muted:#A9B3AE; --game:#7C8882;
+  --green:#6BD12F; --green-lip:#3E9A12;
+  --blue:#2FB2FF;  --blue-lip:#1479C9;
+  --yellow:#FFD12E;--yellow-lip:#D99500;
+  --orange:#FF8F1F;--orange-lip:#C95F00;
+  --red:#FF4D4D;   --red-lip:#C42121;
+  --pink:#FF6CB5;  --pink-lip:#C93C85;
+  --grey:#B9C4CC;  --grey-lip:#8A96A0;
+  --gold:#FFB21E;  --gold-lip:#C97800;
+  --art:#FF2E9A;
+  --display:"Fredoka","Fredoka One","Arial Rounded MT Bold",system-ui,sans-serif;
+  --studs:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='6.5' y='7.5' width='12' height='12' rx='3' fill='%23000' fill-opacity='.2'/%3E%3Crect x='5' y='5' width='12' height='12' rx='3' fill='%23fff' fill-opacity='.34'/%3E%3C/svg%3E");
+  --studs-dark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='6.5' y='7.5' width='12' height='12' rx='3' fill='%23000' fill-opacity='.28'/%3E%3Crect x='5' y='5' width='12' height='12' rx='3' fill='%23fff' fill-opacity='.06'/%3E%3C/svg%3E");
+  --rainbow:linear-gradient(90deg,#FF4D4D 0 16.6%,#FF8F1F 16.6% 33.3%,#FFD12E 33.3% 50%,#6BD12F 50% 66.6%,#2FB2FF 66.6% 83.3%,#FF6CB5 83.3% 100%);
+}
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--text);font:500 15px/1.5 var(--display);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+
+/* ---------- type ---------- */
+.ot{color:#fff;-webkit-text-stroke:var(--sw,6px) var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink);font-family:var(--display);font-weight:700;line-height:1;letter-spacing:.01em}
+.sm{--sw:4px;text-shadow:0 2px 0 var(--ink)}
+h1,h2{margin:0;text-wrap:balance}
+
+/* ---------- stud blocks ---------- */
+.blk{--c:var(--green);--lip:var(--green-lip);background-color:var(--c);background-image:var(--studs);background-size:24px 24px;
+  border:3px solid var(--ink);border-radius:12px;
+  box-shadow:inset 0 -6px 0 var(--lip),inset 0 3px 0 rgba(255,255,255,.5),0 4px 0 rgba(0,0,0,.4)}
+.g{--c:var(--green);--lip:var(--green-lip)} .b{--c:var(--blue);--lip:var(--blue-lip)} .y{--c:var(--yellow);--lip:var(--yellow-lip)}
+.o{--c:var(--orange);--lip:var(--orange-lip)} .r{--c:var(--red);--lip:var(--red-lip)} .p{--c:var(--pink);--lip:var(--pink-lip)}
+.w{--c:var(--grey);--lip:var(--grey-lip)} .l{--c:var(--gold);--lip:var(--gold-lip)}
+.rb{background-image:var(--studs),var(--rainbow);--lip:#2A3A33}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 20px 5px;font:700 20px/1 var(--display);
+  color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--ink);
+  position:relative;overflow:hidden;cursor:pointer;white-space:nowrap;transition:transform .08s}
+.btn.L{height:60px;font-size:26px;padding:0 28px 6px;border-radius:14px}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 -3px 0 var(--lip),inset 0 3px 0 rgba(255,255,255,.5),0 1px 0 rgba(0,0,0,.4)}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.shine::after{content:"";position:absolute;top:-30%;bottom:-30%;width:26%;left:-40%;background:rgba(255,255,255,.38);transform:skewX(-20deg);
+  animation:sweep 3.4s ease-in-out infinite;animation-delay:var(--d,0s);pointer-events:none}
+@keyframes sweep{0%,62%{left:-40%}100%{left:135%}}
+
+/* placeholder = Selim's art */
+.art{display:grid;place-items:center;text-align:center;border:3px dashed var(--art);border-radius:12px;background:rgba(255,46,154,.1);
+  color:#FF8CC6;font:700 11px/1.15 var(--display);text-transform:uppercase;letter-spacing:.04em;padding:2px}
+/* grey dashed = 3D game, not UI */
+.game{position:absolute;display:grid;place-items:center;text-align:center;border:2px dashed var(--game);border-radius:12px;background:rgba(255,255,255,.04);
+  color:var(--game);font:700 11px/1.2 var(--display);text-transform:uppercase;letter-spacing:.04em}
+
+/* spore tile */
+.tile{position:relative;width:70px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding-bottom:6px;border-radius:12px;flex:none}
+.tile .art{width:44px;height:44px;font-size:9px}
+.tile .pw{font-size:16px;--sw:4px;text-shadow:0 2px 0 var(--ink)}
+.cnt{position:absolute;top:-10px;right:-10px;background:#fff;color:var(--ink);border:2.5px solid var(--ink);border-radius:9px;font:700 13px/1.3 var(--display);padding:0 6px;font-style:normal}
+
+/* ---------- screen + stage ---------- */
+.screen-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:12px}
+.screen-head h2{font-size:26px}
+.ids{display:flex;flex-wrap:wrap;gap:6px}
+.id{font:600 12px/1 var(--display);color:var(--muted);background:#30353A;border:1.5px solid #454C53;border-radius:7px;padding:5px 7px;letter-spacing:.02em}
+.screen{width:100%;max-width:844px;aspect-ratio:844/390;position:relative}
+.stage{position:absolute;left:0;top:0;width:844px;height:390px;transform-origin:0 0;border-radius:28px;overflow:hidden;
+  background-color:var(--stage);background-image:var(--studs-dark);background-size:24px 24px;border:3px solid var(--ink)}
+.note{margin:12px 0 0;color:var(--muted);max-width:68ch;font-weight:500}
+.abs{position:absolute}
+
+/* panel shell: dark grey body, bright stud header */
+.panel{position:absolute;background-color:var(--panel);background-image:var(--studs-dark);background-size:24px 24px;border:4px solid var(--ink);border-radius:20px;
+  box-shadow:inset 0 -7px 0 var(--panel-lip),0 6px 0 rgba(0,0,0,.45);animation:popin .6s cubic-bezier(.2,1.6,.4,1) both}
+.phead{height:58px;margin:-4px -4px 0;border-radius:18px 18px 0 0;display:flex;align-items:center;justify-content:space-between;padding:0 64px 6px 22px;position:relative;overflow:hidden}
+.phead .ot{font-size:30px}
+.x{position:absolute;top:-18px;right:-18px;width:52px;height:52px;padding:0 0 5px}
+.well{background:var(--well);border:3px solid var(--ink);border-radius:14px;box-shadow:inset 0 3px 0 rgba(0,0,0,.25)}
+@keyframes popin{0%{transform:scale(.7)}100%{transform:scale(1)}}
+
+/* bars */
+.track{position:absolute;background:#22262A;border:3px solid var(--ink);border-radius:11px;overflow:hidden}
+.fill{position:absolute;left:0;top:0;bottom:0;background-color:var(--c);background-image:var(--studs);background-size:24px 24px;box-shadow:inset 0 -5px 0 var(--lip),inset 0 3px 0 rgba(255,255,255,.4);animation:flow 1.4s linear infinite}
+.track .ot{position:absolute;inset:0;display:grid;place-items:center;font-size:15px}
+@keyframes flow{to{background-position:24px 0}}
+
+/* life */
+.bob{animation:bob 2.2s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.beat{animation:beat 1.1s ease-in-out infinite}
+@keyframes beat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.16)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
+.pulse{animation:pulse 1.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.wobble{animation:wobble 2.6s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes wobble{0%,55%,100%{transform:rotate(0)}62%{transform:rotate(-7deg)}70%{transform:rotate(7deg)}78%{transform:rotate(-4deg)}86%{transform:rotate(3deg)}}
+.flip{animation:flip 2.6s ease-in-out infinite}
+@keyframes flip{0%,70%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+.spin{animation:spin 16s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spark{position:absolute;width:18px;height:18px;background:#fff;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  animation:twinkle 1.8s ease-in-out infinite;animation-delay:var(--d,0s)}
+.spark.y{background:var(--yellow)}
+@keyframes twinkle{0%,100%{transform:scale(.2) rotate(0);opacity:0}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.plus1{position:absolute;font-size:24px;color:var(--green);animation:rise 2.4s ease-out infinite;animation-delay:var(--d,0s);opacity:0}
+@keyframes rise{0%{transform:translateY(0) scale(.5);opacity:0}12%{transform:translateY(-8px) scale(1.15);opacity:1}100%{transform:translateY(-74px) scale(1);opacity:0}}
+.slam{animation:slam 3.6s cubic-bezier(.2,1.5,.4,1) infinite}
+@keyframes slam{0%{transform:scale(1.8) rotate(-4deg);opacity:0}10%{transform:scale(1) rotate(-4deg);opacity:1}88%{transform:scale(1) rotate(-4deg);opacity:1}100%{transform:scale(1) rotate(-4deg);opacity:0}}
+.wiggle{animation:wiggle 1.4s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(-4deg) scale(1.06)}}
+.nudge{animation:nudge 1s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateX(6px)}}
+.blink{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+/* ---- big moments: mold takeover (6s loops, all timed from page load) ---- */
+.quake{position:absolute;inset:0;animation:quake 6s infinite;animation-delay:var(--t,0s)}
+@keyframes quake{0%{transform:translate(0,0)}1%{transform:translate(-8px,4px)}2%{transform:translate(8px,-4px)}3%{transform:translate(-4px,2px)}4%,100%{transform:translate(0,0)}}
+.field{position:absolute;inset:0}
+.field .c{position:absolute;width:26px;height:26px;animation:infect 6s cubic-bezier(.2,1.5,.4,1) infinite both;animation-delay:var(--dl)}
+.field .c i{position:absolute;inset:1px;border-radius:6px;background-color:var(--cc);border:2px solid var(--ink);box-shadow:inset 0 -4px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.45)}
+.field .c i::after{content:"";position:absolute;left:4px;top:3px;width:9px;height:9px;border-radius:3px;background:rgba(255,255,255,.32);box-shadow:1.5px 2px 0 rgba(0,0,0,.18)}
+.field.ripple .c i{animation:ripple 1.8s ease-in-out infinite;animation-delay:var(--rd)}
+@keyframes infect{0%{transform:scale(0)}4%{transform:scale(1.35)}7%{transform:scale(1)}84%{transform:scale(1)}91%,100%{transform:scale(0)}}
+@keyframes ripple{0%,100%{transform:scale(1)}30%{transform:scale(.74) rotate(45deg)}}
+.drop span{display:inline-block;animation:drop 6s cubic-bezier(.3,1.6,.5,1) infinite both;animation-delay:calc(var(--t0,0s) + var(--i) * 70ms)}
+@keyframes drop{0%{transform:translateY(-160px) rotate(-14deg);opacity:0}5%{transform:none;opacity:1}86%{transform:none;opacity:1}92%,100%{transform:translateY(30px);opacity:0}}
+.appear{animation:appear 6s cubic-bezier(.2,1.6,.4,1) infinite both;animation-delay:var(--t,0s)}
+@keyframes appear{0%{transform:scale(0)}5%{transform:scale(1)}86%{transform:scale(1)}92%,100%{transform:scale(0)}}
+.stamp{animation:stamp 6s cubic-bezier(.2,1.4,.4,1) infinite both;animation-delay:var(--t,0s)}
+@keyframes stamp{0%{transform:scale(2.8) rotate(-18deg);opacity:0}4%{transform:scale(1) rotate(-8deg);opacity:1}86%{transform:scale(1) rotate(-8deg);opacity:1}92%,100%{transform:scale(1) rotate(-8deg);opacity:0}}
+.band{position:absolute;left:0;right:0;background-color:var(--panel);background-image:var(--studs-dark);background-size:24px 24px;border-block:4px solid var(--ink);
+  box-shadow:0 6px 0 rgba(0,0,0,.35);animation:bandin 6s cubic-bezier(.2,1.2,.4,1) infinite both;animation-delay:var(--t,0s)}
+.band.rainbow::before{content:"";position:absolute;left:0;right:0;top:-12px;height:8px;background:var(--rainbow);border-top:4px solid var(--ink);box-sizing:content-box}
+@keyframes bandin{0%{transform:translateX(-102%)}5%{transform:none}86%{transform:none}92%,100%{transform:translateX(102%)}}
+.motes{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.motes i{position:absolute;bottom:-16px;width:10px;height:10px;border:2px solid var(--ink);border-radius:3px;animation:mote linear infinite}
+@keyframes mote{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(-440px) rotate(200deg);opacity:0}}
+.trail{display:flex;align-items:center;gap:4px}
+.tb{width:18px;height:18px;border:2.5px solid var(--ink);border-radius:5px;background:#4A5158;flex:none}
+.tb.on{background-color:var(--green);background-image:var(--studs);background-size:24px 24px;box-shadow:inset 0 -3px 0 var(--green-lip)}
+.tb.next{border-color:var(--yellow);animation:blink 1s ease-in-out infinite}
+.rframe{position:absolute;inset:0;border:7px solid #FF4D4D;border-radius:25px;animation:rframe 1.2s steps(1) infinite;pointer-events:none}
+@keyframes rframe{0%{border-color:#FF4D4D}16%{border-color:#FF8F1F}33%{border-color:#FFD12E}50%{border-color:#6BD12F}66%{border-color:#2FB2FF}83%{border-color:#FF6CB5}}
+.whitechip{display:inline-flex;align-items:center;height:34px;padding:0 14px 3px;background:#fff;border:3px solid var(--ink);border-radius:11px;color:var(--ink);font:700 18px/1 var(--display);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.hazard{position:absolute;left:0;right:0;height:24px;background:repeating-linear-gradient(-45deg,var(--yellow) 0 18px,var(--ink) 18px 36px);background-size:51px 51px;animation:haz 1.2s linear infinite;border-block:3px solid var(--ink)}
+@keyframes haz{to{background-position:51px 0}}
+.shake{animation:shake 3s ease-in-out infinite}
+@keyframes shake{0%,100%{transform:rotate(-2deg)}4%{transform:rotate(-2deg) translateX(-8px)}8%{transform:rotate(-2deg) translateX(8px)}12%{transform:rotate(-2deg) translateX(-5px)}16%{transform:rotate(-2deg) translateX(0)}}
+
+/* world tags */
+.tag{position:absolute;width:176px;padding:8px 10px 12px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tag::after{content:"";position:absolute;left:50%;bottom:-13px;width:20px;height:20px;margin-left:-10px;background:var(--c);border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg);box-shadow:inset -4px -4px 0 var(--lip)}
+
+/* menu tile */
+.mt{position:absolute;width:78px;height:78px;border-radius:16px;display:grid;place-items:center;padding-bottom:8px}
+.mt .art{width:48px;height:48px;font-size:9px}
+.mt .ot{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);font-size:17px;--sw:5px;white-space:nowrap}
+
+/* page header + kit */
+.top h1{font-size:clamp(30px,6vw,46px)}
+.lede{color:var(--muted);max-width:66ch;margin:10px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:16px;color:var(--muted);font-weight:600}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:22px;height:22px;border-radius:6px;display:inline-block}
+.kit{background:var(--stage);background-image:var(--studs-dark);background-size:24px 24px;border:3px solid var(--ink);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:22px}
+.row{display:flex;flex-wrap:wrap;gap:16px 14px;align-items:center}
+.kit h3{margin:0;font:700 14px/1 var(--display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.chip{display:inline-flex;align-items:center;height:34px;padding:0 14px 4px;border-radius:10px;font-size:15px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:14px}
+.tablebox{overflow-x:auto;border:3px solid var(--ink);border-radius:18px;background:var(--stage)}
+th,td{text-align:left;padding:9px 14px;border-bottom:1.5px solid #454C53}
+th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+td code{font:600 13px/1 ui-monospace,Menlo,Consolas,monospace;color:#FFE27A}
+tr:last-child td{border-bottom:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.plus1{opacity:1}.ring{opacity:.5}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1 class="ot">+1 MOLD EVOLUTION · UI</h1>
+    <p class="lede">All 18 UI pieces in 12 phone screens (landscape, 844×390). Bright stud blocks with thick dark outlines sit on dark grey grounds, and everything moves a little: shines sweep, numbers pop, bars flow, rewards spin. Follows on from the first 3 panels in the Figma file.</p>
+    <div class="legend">
+      <span><i class="sw art" style="width:22px;height:22px;padding:0"></i>Pink dashed box = Selim draws this icon or picture</span>
+      <span><i class="sw" style="border:2px dashed var(--game)"></i>Grey dashed box = the 3D game, not UI</span>
+    </div>
+  </header>
+
+  <!-- STYLE KIT -->
+  <section class="kit" aria-label="Style kit">
+    <h3>Buttons · L 60pt for main actions, M 46pt for the rest</h3>
+    <div class="row">
+      <button type="button" class="btn L blk g shine">BUY</button>
+      <button type="button" class="btn L blk b shine" style="--d:.4s">HATCH 3</button>
+      <button type="button" class="btn L blk y shine" style="--d:.8s">EQUIP BEST</button>
+      <button type="button" class="btn blk o shine" style="--d:1.2s">FUSE</button>
+      <button type="button" class="btn blk r shine" style="--d:1.6s">LEAVE</button>
+      <button type="button" class="btn blk p shine" style="--d:2s">FILL SLOTS</button>
+      <button type="button" class="btn blk r" style="width:52px;padding:0 0 5px" aria-label="Close">X</button>
+    </div>
+    <h3>Spore rarities · Epic is pink, Secret is hard rainbow stripes (no purple)</h3>
+    <div class="row">
+      <div class="tile blk w"><div class="art">spore</div><b class="ot pw">+0.1</b><i class="cnt">x12</i></div>
+      <div class="tile blk g"><div class="art">spore</div><b class="ot pw">+0.4</b><i class="cnt">x3</i></div>
+      <div class="tile blk b"><div class="art">spore</div><b class="ot pw">+0.6</b><i class="cnt">x4</i></div>
+      <div class="tile blk p"><div class="art">spore</div><b class="ot pw">+1.0</b><i class="cnt">x2</i></div>
+      <div class="tile blk l"><div class="art">spore</div><b class="ot pw">+1.5</b><i class="cnt">x1</i></div>
+      <div class="tile blk r"><div class="art">spore</div><b class="ot pw">+3.0</b><i class="cnt">x1</i></div>
+      <div class="tile blk rb"><div class="art">spore</div><b class="ot pw">+8.0</b><i class="cnt">x1</i></div>
+    </div>
+    <div class="row">
+      <span class="chip blk w ot sm">COMMON</span><span class="chip blk g ot sm">UNCOMMON</span><span class="chip blk b ot sm">RARE</span>
+      <span class="chip blk p ot sm">EPIC</span><span class="chip blk l ot sm">LEGENDARY</span><span class="chip blk r ot sm">MYTHIC</span><span class="chip blk rb ot sm">SECRET</span>
+    </div>
+  </section>
+
+  <!-- 01 HUD -->
+  <section>
+    <div class="screen-head"><h2 class="ot">01 · Phone HUD</h2>
+      <div class="ids"><span class="id">ui_xp_level</span><span class="id">ui_vip_badge</span><span class="id">ui_is_display</span><span class="id">ui_coins</span><span class="id">ui_health_bar</span><span class="id">ui_enemy_bar</span><span class="id">ui_boosts</span></div></div>
+    <div class="screen"><div class="stage">
+      <div class="game" style="left:14px;top:12px;width:150px;height:44px">Roblox menu<br>(keep clear)</div>
+      <!-- xp -->
+      <div class="abs" style="left:272px;top:12px;width:300px;height:56px">
+        <div class="track" style="left:46px;top:14px;width:236px;height:30px"><div class="fill" style="--c:var(--blue);--lip:var(--blue-lip);width:68%"></div><b class="ot">8.1K / 12K XP</b></div>
+        <div class="abs blk b" style="left:0;top:0;width:56px;height:56px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:6px;gap:1px"><b class="ot sm" style="font-size:11px">LV</b><b class="ot" style="font-size:24px">37</b></div>
+      </div>
+      <!-- vip -->
+      <div class="abs blk y shine" style="left:716px;top:14px;height:46px;padding:0 16px 5px 46px;display:flex;align-items:center;overflow:hidden;--d:1s"><b class="ot" style="font-size:24px">VIP</b></div>
+      <div class="art abs bob" style="left:704px;top:4px;width:46px;height:46px;font-size:9px">crown</div>
+      <!-- menu tiles -->
+      <div class="mt blk r" style="left:16px;top:74px"><div class="art">store</div><b class="ot">Store</b></div>
+      <div class="mt blk y" style="left:16px;top:172px"><div class="art">spores</div><b class="ot">Spores</b></div>
+      <div class="mt blk b" style="left:748px;top:80px"><div class="art">rebirth</div><b class="ot">Rebirth</b>
+        <span class="abs blk r pulse ot sm" style="top:-12px;right:-12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:16px;padding-bottom:3px">!</span></div>
+      <!-- world -->
+      <div class="game" style="left:372px;top:186px;width:100px;height:100px">your mold<br>+ aura</div>
+      <b class="ot plus1" style="left:392px;top:178px">+1</b><b class="ot plus1" style="left:436px;top:186px;--d:.8s">+1</b><b class="ot plus1" style="left:412px;top:170px;--d:1.6s">+1</b>
+      <div class="game" style="left:560px;top:176px;width:70px;height:70px">dish<br>soap</div>
+      <div class="track pulse" style="left:549px;top:150px;width:92px;height:18px;border-width:2.5px;border-radius:7px"><div class="fill" style="--c:var(--red);--lip:var(--red-lip);width:58%"></div></div>
+      <!-- IS -->
+      <div class="abs" style="left:16px;top:270px;display:flex;align-items:center;gap:8px">
+        <div class="art" style="width:50px;height:50px;font-size:9px">IS icon<br>(mold)</div>
+        <b class="ot pulse" style="font-size:38px">12.4M</b>
+        <span class="chip blk g ot sm" style="height:30px;font-size:14px">MOLD x250</span>
+      </div>
+      <!-- coins -->
+      <div class="abs" style="left:20px;top:330px;display:flex;align-items:center;gap:8px">
+        <div class="art flip" style="width:42px;height:42px;font-size:9px">coin</div>
+        <b class="ot" style="font-size:32px;color:var(--yellow)">1.2M</b>
+      </div>
+      <!-- health -->
+      <div class="abs" style="left:236px;top:308px;width:300px;height:76px">
+        <b class="ot abs" style="left:64px;top:0;font-size:16px">4 · LAUNDRY ROOM</b>
+        <div class="track" style="left:36px;top:30px;width:262px;height:34px"><div class="fill" style="--c:var(--red);--lip:var(--red-lip);width:72%"></div><b class="ot" style="font-size:17px">72%</b></div>
+        <div class="art abs beat" style="left:0;top:22px;width:50px;height:50px;font-size:9px">heart</div>
+      </div>
+      <button type="button" class="btn blk r abs" style="left:552px;top:330px">LEAVE</button>
+      <!-- boosts -->
+      <div class="abs" style="right:16px;bottom:16px;display:flex;flex-direction:column;align-items:flex-end;gap:12px">
+        <button type="button" class="btn blk b shine">x3 TRAIN&nbsp;&nbsp;+</button>
+        <button type="button" class="btn blk y shine" style="--d:1.7s">x2 COINS&nbsp;&nbsp;+</button>
+      </div>
+    </div></div>
+    <p class="note">Counters stay unboxed like Throw Food For Animals: icon plus a big outlined number. "+1" pops off your mold every time strength goes up, and the IS number pulses with it. The red ! on Rebirth only shows at level 100.</p>
+  </section>
+
+  <!-- 02 EGG -->
+  <section>
+    <div class="screen-head"><h2 class="ot">02 · Egg Hatch</h2><div class="ids"><span class="id">ui_egg_hatch</span></div></div>
+    <div class="screen"><div class="stage">
+      <div class="panel" style="left:112px;top:36px;width:620px;height:330px">
+        <div class="phead blk y shine"><b class="ot">EGG 2</b></div>
+        <button type="button" class="btn blk r x" aria-label="Close">X</button>
+        <div class="abs" style="left:24px;top:76px;display:flex;flex-direction:column;align-items:center;gap:10px">
+          <div class="art wobble" style="width:150px;height:164px;font-size:13px">egg 2<br>art</div>
+          <div style="display:flex;align-items:center;gap:6px"><div class="art flip" style="width:32px;height:32px;font-size:8px">coin</div><b class="ot" style="font-size:28px;color:var(--yellow)">25K</b></div>
+        </div>
+        <div class="abs" style="left:198px;top:74px;width:396px">
+          <b class="ot sm" style="font-size:18px">WHAT'S INSIDE</b>
+          <div style="display:flex;gap:9px;margin-top:14px">
+            <div class="tile blk g"><div class="art">spore</div><b class="ot pw">50%</b></div>
+            <div class="tile blk b"><div class="art">spore</div><b class="ot pw">28%</b></div>
+            <div class="tile blk p"><div class="art">spore</div><b class="ot pw">14%</b></div>
+            <div class="tile blk l pulse"><div class="art">spore</div><b class="ot pw">6%</b></div>
+            <div class="tile blk r pulse" style="--d:.5s"><div class="art">spore</div><b class="ot pw">2%</b></div>
+          </div>
+          <p style="margin:8px 0 0;color:var(--muted);font-size:13px;font-weight:600">Uncommon to Mythic. Legendary and up get the big reveal.</p>
+        </div>
+        <div class="abs" style="left:198px;top:240px;width:396px;display:flex;gap:10px">
+          <button type="button" class="btn L blk g shine" style="flex:1;padding:0 8px 6px;font-size:22px">HATCH 1</button>
+          <button type="button" class="btn L blk b shine" style="flex:1;padding:0 8px 6px;font-size:22px;--d:.5s">HATCH 3</button>
+          <button type="button" class="btn L blk o shine" style="flex:.8;padding:0 8px 6px;font-size:22px;--d:1s">AUTO</button>
+        </div>
+        <div class="art abs" style="left:420px;top:228px;width:28px;height:28px;font-size:8px;background:#3C4249">R$</div>
+        <div class="art abs" style="left:574px;top:228px;width:28px;height:28px;font-size:8px;background:#3C4249">R$</div>
+      </div>
+      <span class="spark y" style="left:96px;top:120px;--d:.3s"></span><span class="spark" style="left:300px;top:24px;--d:1.1s"></span>
+    </div></div>
+    <p class="note">The egg wobbles to say "tap me". Odds are big coloured cards readable at a glance, and the rare ones breathe. Hatch 3 and Auto are gamepasses, so they carry a small Robux tag.</p>
+  </section>
+
+  <!-- 03 INVENTORY -->
+  <section>
+    <div class="screen-head"><h2 class="ot">03 · Spore Inventory</h2><div class="ids"><span class="id">ui_inventory</span></div></div>
+    <div class="screen"><div class="stage">
+      <div class="panel" style="left:82px;top:28px;width:680px;height:344px">
+        <div class="phead blk g shine"><b class="ot">SPORES</b><span class="chip ot sm" style="background:#fff;border:2.5px solid var(--ink);border-radius:10px;color:var(--green);-webkit-text-stroke:0;text-shadow:none;font-size:17px;height:32px;padding-bottom:2px">POWER +3.5</span></div>
+        <button type="button" class="btn blk r x" aria-label="Close">X</button>
+        <b class="ot sm abs" style="left:22px;top:72px;font-size:16px">EQUIPPED 4 / 6</b>
+        <div class="abs" style="left:22px;top:98px;display:flex;gap:10px">
+          <div class="tile blk l bob"><div class="art">spore</div><b class="ot pw">+1.5</b></div>
+          <div class="tile blk p bob" style="--d:.3s"><div class="art">spore</div><b class="ot pw">+1.0</b></div>
+          <div class="tile blk b bob" style="--d:.6s"><div class="art">spore</div><b class="ot pw">+0.6</b></div>
+          <div class="tile blk g bob" style="--d:.9s"><div class="art">spore</div><b class="ot pw">+0.4</b></div>
+          <div class="tile" style="border:3px dashed #6E7880;background:rgba(255,255,255,.04)"><b class="ot" style="font-size:34px;color:#8D979E">+</b></div>
+          <div class="tile" style="border:3px dashed #6E7880;background:rgba(255,255,255,.04)"><b class="ot" style="font-size:34px;color:#8D979E">+</b></div>
+        </div>
+        <button type="button" class="btn blk p shine abs pulse" style="left:508px;top:116px">FILL SLOTS</button>
+        <b class="ot sm abs" style="left:22px;top:196px;font-size:16px">OWNED</b>
+        <div class="abs well" style="left:16px;top:220px;width:446px;height:104px;overflow:hidden">
+          <div style="display:flex;gap:10px;padding:14px 0 0 10px;width:max-content">
+            <div class="tile blk w"><div class="art">spore</div><b class="ot pw">+0.1</b><i class="cnt">x12</i></div>
+            <div class="tile blk w"><div class="art">spore</div><b class="ot pw">+0.2</b><i class="cnt">x7</i></div>
+            <div class="tile blk g"><div class="art">spore</div><b class="ot pw">+0.4</b><i class="cnt">x3</i></div>
+            <div class="tile blk b"><div class="art">spore</div><b class="ot pw">+0.6</b><i class="cnt">x4</i></div>
+            <div class="tile blk rb pulse"><div class="art">spore</div><b class="ot pw">+8.0</b><i class="cnt">x1</i></div>
+            <div class="tile blk p"><div class="art">spore</div><b class="ot pw">+1.0</b><i class="cnt">x2</i></div>
+          </div>
+        </div>
+        <div class="abs" style="left:478px;top:222px;width:180px;display:flex;flex-direction:column;gap:12px">
+          <button type="button" class="btn blk o shine">FUSE</button>
+          <button type="button" class="btn blk y shine" style="--d:1.2s">EQUIP BEST</button>
+        </div>
+      </div>
+    </div></div>
+    <p class="note">Tap a spore to equip or unequip it. Equipped spores float gently. Empty slots show a +, and FILL SLOTS sells only the missing ones (the cap is always 6). The owned row scrolls sideways, with the next card cut off so you can tell.</p>
+  </section>
+
+  <!-- 04 STORE -->
+  <section>
+    <div class="screen-head"><h2 class="ot">04 · Store</h2><div class="ids"><span class="id">ui_store</span></div></div>
+    <div class="screen"><div class="stage">
+      <div class="panel" style="left:66px;top:20px;width:712px;height:356px">
+        <div class="phead blk y shine"><b class="ot">STORE</b></div>
+        <button type="button" class="btn blk r x" aria-label="Close">X</button>
+        <div class="abs" style="left:18px;top:72px;display:grid;grid-template-columns:repeat(3,214px);gap:12px">
+          <div class="blk y" style="height:126px;padding:8px 10px 12px;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between;position:relative">
+            <div style="display:flex;gap:8px;align-items:center"><div class="art" style="width:54px;height:54px;font-size:9px">vip</div><div><b class="ot" style="font-size:20px">VIP</b><div style="font:700 12px/1.2 var(--display);color:#5A3E00">x1.25 IS, coins, XP<br>+1 slot · altar</div></div></div>
+            <button type="button" class="btn blk g shine" style="height:38px;font-size:18px">R$ 599</button>
+            <span class="abs blk o ot sm wiggle" style="top:-12px;right:-10px;padding:2px 10px 5px;font-size:14px;border-radius:9px">BEST</span>
+          </div>
+          <div class="blk b" style="height:126px;padding:8px 10px 12px;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between">
+            <div style="display:flex;gap:8px;align-items:center"><div class="art" style="width:54px;height:54px;font-size:9px">train<br>boost</div><div><b class="ot" style="font-size:18px">TRAIN +1x</b><div style="font:700 12px/1.2 var(--display);color:#0B3E66">Now x3 · stacks to x6</div></div></div>
+            <button type="button" class="btn blk g shine" style="height:38px;font-size:18px;--d:.4s">R$ 15</button>
+          </div>
+          <div class="blk o" style="height:126px;padding:8px 10px 12px;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between">
+            <div style="display:flex;gap:8px;align-items:center"><div class="art" style="width:54px;height:54px;font-size:9px">coin<br>boost</div><div><b class="ot" style="font-size:18px">COINS +1x</b><div style="font:700 12px/1.2 var(--display);color:#5C2800">Now x2 · stacks to x6</div></div></div>
+            <button type="button" class="btn blk g shine" style="height:38px;font-size:18px;--d:.8s">R$ 8</button>
+          </div>
+          <div class="blk p" style="height:126px;padding:8px 10px 12px;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between">
+            <div style="display:flex;gap:8px;align-items:center"><div class="art" style="width:54px;height:54px;font-size:9px">slots</div><div><b class="ot" style="font-size:18px">FILL SLOTS</b><div style="font:700 12px/1.2 var(--display);color:#5E1438">2 missing, up to 6</div></div></div>
+            <button type="button" class="btn blk g shine" style="height:38px;font-size:18px;--d:1.2s">R$ 299</button>
+          </div>
+          <div class="blk g" style="height:126px;padding:8px 10px 12px;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between">
+            <div style="display:flex;gap:8px;align-items:center"><div class="art" style="width:54px;height:54px;font-size:9px">3 eggs</div><div><b class="ot" style="font-size:18px">3x HATCH</b><div style="font:700 12px/1.2 var(--display);color:#1E4D06">Open 3 at once</div></div></div>
+            <button type="button" class="btn blk b shine" style="height:38px;font-size:18px;--d:1.6s">R$ ???</button>
+          </div>
+          <div class="blk b" style="height:126px;padding:8px 10px 12px;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between">
+            <div style="display:flex;gap:8px;align-items:center"><div class="art" style="width:54px;height:54px;font-size:9px">auto</div><div><b class="ot" style="font-size:18px">AUTO HATCH</b><div style="font:700 12px/1.2 var(--display);color:#0B3E66">Hatches for you</div></div></div>
+            <button type="button" class="btn blk g shine" style="height:38px;font-size:18px;--d:2s">R$ ???</button>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <p class="note">Six big stud cards, each with a picture, what you get and one buy button lined up at the bottom. Prices are placeholders from the design doc, and "???" means not set yet.</p>
+  </section>
+
+  <!-- 05 FUSE -->
+  <section>
+    <div class="screen-head"><h2 class="ot">05 · Fuse</h2><div class="ids"><span class="id">ui_fuse</span></div></div>
+    <div class="screen"><div class="stage">
+      <div class="panel" style="left:92px;top:30px;width:660px;height:336px">
+        <div class="phead blk o shine"><b class="ot">FUSE</b><b class="ot sm" style="font-size:16px">FREE</b></div>
+        <button type="button" class="btn blk r x" aria-label="Close">X</button>
+        <div class="abs" style="left:22px;top:76px;display:flex;align-items:center;gap:8px">
+          <div class="tile blk b" style="width:62px;height:74px"><div class="art" style="width:38px;height:38px">puff</div><b class="ot pw" style="font-size:13px">x1</b></div>
+          <div class="tile blk b" style="width:62px;height:74px"><div class="art" style="width:38px;height:38px">puff</div><b class="ot pw" style="font-size:13px">x1</b></div>
+          <div class="tile blk b" style="width:62px;height:74px"><div class="art" style="width:38px;height:38px">puff</div><b class="ot pw" style="font-size:13px">x1</b></div>
+          <div class="tile blk b" style="width:62px;height:74px"><div class="art" style="width:38px;height:38px">puff</div><b class="ot pw" style="font-size:13px">x1</b></div>
+          <div class="tile blk b" style="width:62px;height:74px"><div class="art" style="width:38px;height:38px">puff</div><b class="ot pw" style="font-size:13px">x1</b></div>
+          <b class="ot nudge" style="font-size:40px;margin:0 6px">&gt;</b>
+          <div class="tile blk y pulse" style="width:76px;height:88px"><div class="art" style="width:46px;height:46px">gold<br>puff</div><b class="ot pw">GOLD</b></div>
+          <b class="ot" style="font-size:22px;color:var(--yellow);margin-left:8px">x2<br>POWER</b>
+        </div>
+        <div class="abs" style="left:22px;top:178px;display:flex;align-items:center;gap:8px">
+          <div class="tile blk y" style="width:62px;height:74px"><div class="art" style="width:38px;height:38px">gold</div><b class="ot pw" style="font-size:13px">x1</b></div>
+          <div class="tile blk y" style="width:62px;height:74px"><div class="art" style="width:38px;height:38px">gold</div><b class="ot pw" style="font-size:13px">x1</b></div>
+          <div class="tile" style="width:62px;height:74px;border:3px dashed #6E7880"></div>
+          <div class="tile" style="width:62px;height:74px;border:3px dashed #6E7880"></div>
+          <div class="tile" style="width:62px;height:74px;border:3px dashed #6E7880"></div>
+          <b class="ot" style="font-size:40px;margin:0 6px;color:#8D979E">&gt;</b>
+          <div class="tile blk rb" style="width:76px;height:88px;opacity:.55"><div class="art" style="width:46px;height:46px">rainbow<br>puff</div><b class="ot pw">RAINBOW</b></div>
+          <b class="ot" style="font-size:22px;color:#8D979E;margin-left:8px">x4<br>POWER</b>
+        </div>
+        <p class="abs" style="left:24px;top:276px;margin:0;color:var(--muted);font-weight:600;font-size:14px">You have 7 Pond Puff<br>and 2 Gold Pond Puff</p>
+        <div class="abs" style="right:22px;top:268px;display:flex;gap:10px">
+          <button type="button" class="btn blk b shine" style="--d:.6s">FUSE ALL</button>
+          <button type="button" class="btn blk g shine pulse">FUSE</button>
+        </div>
+      </div>
+    </div></div>
+    <p class="note">Two lanes: 5 of the same spore become 1 Gold (x2), and 5 Golds become 1 Rainbow (x4). A lane you can't fill yet is greyed out, with empty dashed slots showing how many you still need.</p>
+  </section>
+
+  <!-- 06 REBIRTH -->
+  <section>
+    <div class="screen-head"><h2 class="ot">06 · Rebirth</h2><div class="ids"><span class="id">ui_rebirth</span></div></div>
+    <div class="screen"><div class="stage">
+      <div class="panel" style="left:112px;top:26px;width:620px;height:340px">
+        <div class="phead blk b shine"><b class="ot">REBIRTH #13</b><b class="ot" style="font-size:20px;color:var(--yellow)">+2% IS FOREVER</b></div>
+        <button type="button" class="btn blk r x" aria-label="Close">X</button>
+        <div class="track" style="left:22px;top:74px;width:568px;height:34px"><div class="fill" style="--c:var(--green);--lip:var(--green-lip);width:100%"></div><b class="ot" style="font-size:17px">LEVEL 100 / 100 · READY!</b></div>
+        <div class="abs well" style="left:22px;top:124px;width:276px;height:118px;padding:12px 14px">
+          <span class="chip blk r ot sm" style="height:28px;font-size:14px">RESETS</span>
+          <ul style="margin:10px 0 0;padding-left:18px;font-weight:600;line-height:1.55"><li>Trained IS</li><li>Level (back to 1)</li></ul>
+        </div>
+        <div class="abs well" style="left:314px;top:124px;width:276px;height:118px;padding:12px 14px">
+          <span class="chip blk g ot sm" style="height:28px;font-size:14px">KEEPS</span>
+          <ul style="margin:10px 0 0;padding-left:18px;font-weight:600;line-height:1.55;columns:2"><li>Coins</li><li>Molds</li><li>Spores</li><li>Zones</li><li>Rebirths</li></ul>
+        </div>
+        <button type="button" class="btn L blk g shine pulse abs" style="left:160px;top:256px;width:296px;font-size:30px">REBIRTH!</button>
+        <span class="spark y" style="left:150px;top:250px"></span><span class="spark" style="left:448px;top:300px;--d:.6s"></span><span class="spark y" style="left:470px;top:250px;--d:1.2s"></span>
+      </div>
+    </div></div>
+    <p class="note">The rebirth number and its reward sit in the header. The bar shows how close you are, and the REBIRTH button only appears at level 100. What resets and what you keep sit side by side, red and green.</p>
+  </section>
+
+  <!-- 07 PORTAL -->
+  <section>
+    <div class="screen-head"><h2 class="ot">07 · Portal Recommended IS</h2><div class="ids"><span class="id">ui_portal_recommended</span></div></div>
+    <div class="screen"><div class="stage">
+      <div class="game" style="left:70px;top:96px;width:200px;height:250px;border-radius:100px 100px 12px 12px">portal<br>to zone 7</div>
+      <div class="abs spin" style="left:86px;top:112px;width:168px;height:168px;border-radius:50%;border:8px dashed var(--blue);opacity:.7"></div>
+      <div class="abs blk y bob" style="left:92px;top:30px;padding:6px 14px 10px;border-radius:12px;text-align:center"><b class="ot sm" style="font-size:13px">REC. IS</b><br><b class="ot" style="font-size:24px">2.4M</b></div>
+      <div class="panel" style="left:330px;top:44px;width:450px;height:300px">
+        <div class="phead blk b shine"><b class="ot">7 · GARAGE</b></div>
+        <button type="button" class="btn blk r x" aria-label="Close">X</button>
+        <div class="abs" style="left:22px;top:74px;width:398px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center">
+          <b class="ot sm" style="font-size:16px">RECOMMENDED IS</b><b class="ot" style="font-size:28px;color:var(--yellow)">2.4M</b>
+          <b class="ot sm" style="font-size:16px">YOUR IS</b><b class="ot" style="font-size:28px;color:var(--red)">1.2M</b>
+        </div>
+        <div class="track" style="left:22px;top:158px;width:398px;height:30px"><div class="fill" style="--c:var(--orange);--lip:var(--orange-lip);width:50%"></div><b class="ot">50% OF RECOMMENDED</b></div>
+        <span class="chip blk o ot sm abs blink" style="left:22px;top:198px;height:30px;font-size:14px">TOUGH! TRAINING HELPS</span>
+        <div class="abs" style="left:22px;top:238px;display:flex;gap:10px">
+          <button type="button" class="btn blk g shine">ENTER ANYWAY</button>
+          <button type="button" class="btn blk b shine" style="--d:.7s">GO TRAIN</button>
+        </div>
+      </div>
+    </div></div>
+    <p class="note">A small yellow sign floats over the portal in the world. Walking up opens the popup comparing your IS with the recommended IS. At or above 100% the bar turns green and the chip says READY. Training is a suggestion, never a lock.</p>
+  </section>
+
+  <!-- 08 MOLD SHOP TAG -->
+  <section>
+    <div class="screen-head"><h2 class="ot">08 · Mold Shop Tag</h2><div class="ids"><span class="id">ui_shop_mold</span></div></div>
+    <div class="screen"><div class="stage">
+      <div class="game" style="left:72px;top:250px;width:150px;height:110px">mold 3<br>(hub)</div>
+      <div class="game" style="left:347px;top:250px;width:150px;height:110px">mold 4</div>
+      <div class="game" style="left:622px;top:250px;width:150px;height:110px">mold 9</div>
+      <div class="tag blk y bob" style="left:59px;top:70px"><span class="chip ot sm" style="height:24px;font-size:13px;background:#fff;color:var(--yellow-lip);-webkit-text-stroke:0;text-shadow:none;border:2.5px solid var(--ink);border-radius:8px;padding:0 8px 2px">EQUIPPED</span><b class="ot" style="font-size:22px">BREAD MOLD</b><b class="ot" style="font-size:30px">x2</b></div>
+      <div class="tag blk g bob" style="left:334px;top:56px;--d:.5s"><b class="ot" style="font-size:22px">BLUE MOLD</b><b class="ot" style="font-size:34px">x4</b><span style="display:flex;align-items:center;gap:6px"><span class="art flip" style="width:26px;height:26px;font-size:7px;background:#fff3">coin</span><b class="ot" style="font-size:24px;color:var(--yellow)">2.5K</b></span>
+        <span class="abs blk o ot sm wiggle" style="top:-14px;right:-14px;padding:2px 9px 5px;font-size:13px;border-radius:9px">BUY!</span></div>
+      <div class="tag blk w bob" style="left:609px;top:70px;--d:1s"><b class="ot" style="font-size:22px">LIME MOLD</b><b class="ot" style="font-size:30px">x40</b><span style="display:flex;align-items:center;gap:6px"><span class="art" style="width:26px;height:26px;font-size:7px;background:#fff3">coin</span><b class="ot" style="font-size:24px;color:var(--red)">50K</b></span></div>
+      <span class="spark y" style="left:330px;top:46px;--d:.2s"></span><span class="spark" style="left:500px;top:140px;--d:1s"></span>
+    </div></div>
+    <p class="note">Price tags float over each mold in the hub. Green means you can afford it, grey with a red price means not yet, and yellow is the one you're wearing. The multiplier is the biggest thing on the tag.</p>
+  </section>
+
+  <!-- 09 DISINFECTED -->
+  <section>
+    <div class="screen-head"><h2 class="ot">09 · Disinfected</h2><div class="ids"><span class="id">ui_disinfected</span></div></div>
+    <div class="screen"><div class="stage">
+      <div class="hazard" style="top:0"></div><div class="hazard" style="bottom:0"></div>
+      <div class="abs blk r shake" style="left:172px;top:70px;width:500px;height:112px;border-radius:18px;display:grid;place-items:center;padding-bottom:8px">
+        <b class="ot" style="font-size:52px;--sw:8px">DISINFECTED!</b></div>
+      <div class="abs" style="left:262px;top:206px;display:flex;align-items:center;gap:16px">
+        <div style="position:relative;width:86px;height:86px">
+          <svg width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="34" fill="#22262A" stroke="#14181B" stroke-width="12"/><circle cx="43" cy="43" r="34" fill="none" stroke="#14181B" stroke-width="12"/><circle class="cd" cx="43" cy="43" r="34" fill="none" stroke="#FFD12E" stroke-width="7" stroke-linecap="round" transform="rotate(-90 43 43)"/></svg>
+          <b class="ot abs countdown" style="inset:0;display:grid;place-items:center;font-size:38px">3</b>
+        </div>
+        <div><b class="ot" style="font-size:22px">BACK TO THE ENTRANCE</b><p style="margin:4px 0 0;color:var(--muted);font-weight:600">Health refills when you respawn</p></div>
+      </div>
+      <span class="chip blk g ot sm abs" style="left:268px;top:312px;height:32px;font-size:15px">INFECTED UNITS STAY INFECTED: 3 / 7</span>
+    </div></div>
+    <p class="note">The banner shakes in, hazard stripes roll along the edges and a yellow ring counts down 3, 2, 1. The green chip reminds you that your progress on fully infected units is kept.</p>
+  </section>
+
+  <!-- 10 ZONE CLEARED -->
+  <section>
+    <div class="screen-head"><h2 class="ot">10 · Zone Cleared</h2><div class="ids"><span class="id">ui_zone_cleared</span></div></div>
+    <div class="screen"><div class="stage"><div class="quake" style="--t:1.6s">
+      <div class="field" data-mode="mold" data-ox="4" data-oy="12" data-k="0.042" data-t0="0.1"></div>
+      <div class="motes" data-n="18" data-c="#E2F8C9,#B6EC86,#FFFFFF"></div>
+      <b class="ot drop abs" style="left:0;right:0;top:24px;text-align:center;font-size:58px;--sw:10px;--t0:.75s">ZONE CLEARED!</b>
+      <span class="abs stamp" style="left:586px;top:90px;--t:1.6s"><span class="blk r ot" style="display:inline-block;padding:6px 14px 10px;font-size:24px;border-radius:12px">100% MOLDY</span></span>
+      <div class="band" style="top:146px;height:132px;--t:1s">
+        <div style="display:flex;flex-direction:column;gap:10px;padding:12px 44px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><b class="ot sm" style="font-size:15px;color:#C9D2CD">ZONE 4 · TAKEN OVER</b><br><b class="ot" style="font-size:36px">LAUNDRY ROOM</b></div>
+            <div style="display:flex;gap:10px">
+              <span class="blk y appear" style="--t:1.9s;display:flex;align-items:center;gap:8px;padding:6px 14px 10px;border-radius:14px"><span class="art flip" style="width:30px;height:30px;font-size:7px;background:#fff3">coin</span><b class="ot" style="font-size:24px">+12.5K</b></span>
+              <span class="blk b appear" style="--t:2.05s;display:flex;align-items:center;padding:6px 14px 10px;border-radius:14px"><b class="ot" style="font-size:24px">+800 XP</b></span>
+            </div>
+          </div>
+          <div class="trail"><b class="ot sm" style="font-size:14px;margin-right:8px">20 ZONES</b>
+            <i class="tb on"></i><i class="tb on"></i><i class="tb on"></i><i class="tb on appear" style="--t:2.3s"></i><i class="tb next"></i>
+            <i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i><i class="tb"></i>
+            <b class="ot sm" style="font-size:14px;margin-left:10px;color:var(--yellow)">ZONE 5 PORTAL OPEN</b></div>
+        </div>
+      </div>
+      <div class="abs appear" style="left:322px;top:300px;--t:2.5s"><button type="button" class="btn L blk g shine pulse" style="width:200px">CONTINUE</button></div>
+    </div></div></div>
+    <p class="note">Your mold takes over. Green stud blocks spread out from where the boss fell until they fill the whole screen. ZONE CLEARED drops in letter by letter, a red "100% MOLDY" stamp slams down and shakes the screen, and the zone strip shows your progress through all 20 zones with the next one open.</p>
+  </section>
+
+  <!-- 11 REVEAL LEGENDARY -->
+  <section>
+    <div class="screen-head"><h2 class="ot">11 · Reveal: Mythic (and Legendary)</h2><div class="ids"><span class="id">ui_reveal_legendary</span></div></div>
+    <div class="screen"><div class="stage"><div class="quake" style="--t:.3s">
+      <div class="field" data-mode="mythic" data-ox="15.9" data-oy="6.6" data-hole="4.4" data-k="0.05" data-t0="0.3"></div>
+      <div class="motes" data-n="20" data-c="#FFD3D3,#FFFFFF,#FFB59A"></div>
+      <div class="abs appear" style="left:347px;top:104px;--t:.25s"><div class="art bob" style="width:150px;height:150px;font-size:14px;background:#3C4249">mythic<br>spore</div></div>
+      <b class="ot drop abs" style="left:0;right:0;top:14px;text-align:center;font-size:58px;--sw:10px;--t0:.9s">MYTHIC!</b>
+      <span class="abs appear" style="left:560px;top:118px;--t:1.5s"><span class="whitechip">1 IN 50</span></span>
+      <span class="abs appear" style="left:196px;top:128px;--t:1.7s"><span class="blk o ot wiggle" style="display:inline-block;padding:6px 14px 10px;font-size:24px;border-radius:12px">NEW!</span></span>
+      <div class="band" style="top:270px;height:80px;--t:1.2s;display:flex;align-items:center;justify-content:center;gap:18px">
+        <b class="ot" style="font-size:38px">LAVA LORD SPORE</b><span class="blk r ot" style="padding:4px 12px 8px;font-size:20px;border-radius:11px">+3.0 POWER</span>
+      </div>
+      <b class="ot sm abs blink" style="left:0;right:0;top:358px;text-align:center;font-size:15px;color:#DDE3DF">TAP TO CONTINUE</b>
+    </div></div></div>
+    <p class="note">The spore bursts and the screen floods with blocks in the rarity colour, rippling out from the spore to every edge with a small screen shake, then floating spore bits drift up. MYTHIC drops in brick by brick and the name slides in on a band. Legendary plays the same effect in gold, with smaller odds text.</p>
+  </section>
+
+  <!-- 12 REVEAL SECRET -->
+  <section>
+    <div class="screen-head"><h2 class="ot">12 · Reveal: Secret</h2><div class="ids"><span class="id">ui_reveal_secret</span></div></div>
+    <div class="screen"><div class="stage"><div class="quake" style="--t:.3s">
+      <div class="field ripple" data-mode="secret" data-ox="15.9" data-oy="6.6" data-hole="4.4" data-k="0.05" data-t0="0.3"></div>
+      <div class="motes" data-n="26" data-c="#FF4D4D,#FF8F1F,#FFD12E,#6BD12F,#2FB2FF,#FF6CB5,#FFFFFF"></div>
+      <div class="abs appear" style="left:347px;top:104px;--t:.25s"><div class="art bob" style="width:150px;height:150px;font-size:14px;background:#3C4249">secret<br>spore</div></div>
+      <b class="ot drop abs" data-colors="#FF4D4D,#FF8F1F,#FFD12E,#6BD12F,#2FB2FF,#FF6CB5,#FFFFFF" style="left:0;right:0;top:12px;text-align:center;font-size:62px;--sw:11px;--t0:.9s">SECRET!</b>
+      <span class="abs appear" style="left:560px;top:118px;--t:1.5s"><span class="whitechip">1 IN 100</span></span>
+      <span class="abs appear" style="left:166px;top:128px;--t:1.7s"><span class="blk o ot wiggle" style="display:inline-block;padding:6px 14px 10px;font-size:22px;border-radius:12px">NEW BEST!</span></span>
+      <div class="band rainbow" style="top:274px;height:76px;--t:1.2s;display:flex;align-items:center;justify-content:center;gap:18px">
+        <b class="ot" style="font-size:38px">COSMIC OVERMIND</b><span class="blk rb ot" style="padding:4px 12px 8px;font-size:20px;border-radius:11px">+8.0 POWER</span>
+      </div>
+      <b class="ot sm abs blink" style="left:0;right:0;top:358px;text-align:center;font-size:15px;color:#DDE3DF">TAP TO CONTINUE</b>
+    </div><div class="rframe"></div></div></div>
+    <p class="note">The biggest moment, a step up from Mythic. The flood comes in rainbow rings, and once the screen is full the rings keep rippling outward. The screen edge flashes through the colours, rainbow spore bits fly up and every letter of SECRET is a different colour. Hard-edged colours only, no purple.</p>
+  </section>
+
+  <!-- INDEX -->
+  <section>
+    <div class="screen-head"><h2 class="ot">Where each piece is</h2></div>
+    <div class="tablebox"><table>
+      <thead><tr><th>Manifest ID</th><th>What it is</th><th>Screen</th></tr></thead>
+      <tbody>
+        <tr><td><code>ui_is_display</code></td><td>Total IS + mold multiplier</td><td>01 HUD</td></tr>
+        <tr><td><code>ui_coins</code></td><td>Coin counter</td><td>01 HUD</td></tr>
+        <tr><td><code>ui_xp_level</code></td><td>XP and level bar</td><td>01 HUD</td></tr>
+        <tr><td><code>ui_boosts</code></td><td>Boost buttons</td><td>01 HUD</td></tr>
+        <tr><td><code>ui_vip_badge</code></td><td>VIP badge</td><td>01 HUD</td></tr>
+        <tr><td><code>ui_health_bar</code></td><td>Player health bar</td><td>01 HUD</td></tr>
+        <tr><td><code>ui_enemy_bar</code></td><td>Unit health bar</td><td>01 HUD</td></tr>
+        <tr><td><code>ui_egg_hatch</code></td><td>Hatch screen</td><td>02</td></tr>
+        <tr><td><code>ui_inventory</code></td><td>Spore inventory and slots</td><td>03</td></tr>
+        <tr><td><code>ui_store</code></td><td>Robux store</td><td>04</td></tr>
+        <tr><td><code>ui_fuse</code></td><td>Fusing screen</td><td>05</td></tr>
+        <tr><td><code>ui_rebirth</code></td><td>Rebirth screen</td><td>06</td></tr>
+        <tr><td><code>ui_portal_recommended</code></td><td>Recommended IS popup</td><td>07</td></tr>
+        <tr><td><code>ui_shop_mold</code></td><td>Mold price / multiplier tag</td><td>08</td></tr>
+        <tr><td><code>ui_disinfected</code></td><td>Disinfected / respawn screen</td><td>09</td></tr>
+        <tr><td><code>ui_zone_cleared</code></td><td>Zone cleared screen</td><td>10</td></tr>
+        <tr><td><code>ui_reveal_legendary</code></td><td>Reveal, Legendary and up</td><td>11</td></tr>
+        <tr><td><code>ui_reveal_secret</code></td><td>Biggest reveal, Secret</td><td>12</td></tr>
+        <tr><td><code>ui_icons</code></td><td>App icon and thumbnails</td><td>Selim (all pink boxes)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</div>
+
+<script>
+(function(){
+  // scale each 844x390 stage to its screen width
+  var screens=[].slice.call(document.querySelectorAll('.screen'));
+  function fit(s){var st=s.querySelector('.stage');if(st){st.style.transform='scale('+(s.clientWidth/844)+')';}}
+  screens.forEach(fit);
+  if('ResizeObserver' in window){var ro=new ResizeObserver(function(es){es.forEach(function(e){fit(e.target);});});screens.forEach(function(s){ro.observe(s);});}
+  else{window.addEventListener('resize',function(){screens.forEach(fit);});}
+  // mold takeover fields: stud blocks spread out from an origin cell and cover the whole stage
+  var PAL={
+    mold:['#6BD12F','#86DE45','#4FB51F','#6BD12F','#A6E35A','#5CC428'],
+    mythic:['#FF4D4D','#FF6767','#E83636','#FF4D4D','#FF8F1F','#F25A3C'],
+    legendary:['#FFB21E','#FFC94A','#F29E0B','#FFB21E','#FFD12E'],
+    secret:['#FF4D4D','#FF8F1F','#FFD12E','#6BD12F','#2FB2FF','#FF6CB5']
+  };
+  [].slice.call(document.querySelectorAll('.field')).forEach(function(f){
+    var mode=f.getAttribute('data-mode'),ox=+f.getAttribute('data-ox'),oy=+f.getAttribute('data-oy'),
+        hole=+(f.getAttribute('data-hole')||0),k=+(f.getAttribute('data-k')||.04),t0=+(f.getAttribute('data-t0')||0);
+    var S=26,cols=33,rows=15,off=-7,pal=PAL[mode]||PAL.mold,frag=document.createDocumentFragment();
+    for(var r=0;r<rows;r++){for(var c=0;c<cols;c++){
+      var dx=c-ox,dy=(r-oy)*1.15,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<hole) continue;
+      var el=document.createElement('div');el.className='c';
+      el.style.left=(off+c*S)+'px';el.style.top=(r*S)+'px';
+      var col=mode==='secret'?pal[Math.floor(d/1.7)%pal.length]:pal[Math.floor(Math.random()*pal.length)];
+      el.style.setProperty('--dl',(t0+d*k+Math.random()*.06).toFixed(3)+'s');
+      el.style.setProperty('--rd',(d*.07).toFixed(3)+'s');
+      var inner=document.createElement('i');inner.style.setProperty('--cc',col);el.appendChild(inner);
+      frag.appendChild(el);
+    }}
+    f.appendChild(frag);
+  });
+  // rising spore bits
+  [].slice.call(document.querySelectorAll('.motes')).forEach(function(m){
+    var n=+m.getAttribute('data-n')||16,cs=(m.getAttribute('data-c')||'#fff').split(',');
+    for(var i=0;i<n;i++){var p=document.createElement('i');
+      p.style.left=(Math.random()*98)+'%';p.style.background=cs[i%cs.length];
+      var d=2.6+Math.random()*2.4;p.style.animationDuration=d+'s';p.style.animationDelay=(-Math.random()*d)+'s';
+      if(i%3===0){p.style.width='14px';p.style.height='14px';}
+      m.appendChild(p);}
+  });
+  // letter-by-letter brick drop
+  [].slice.call(document.querySelectorAll('.drop')).forEach(function(el){
+    var txt=el.textContent,cs=(el.getAttribute('data-colors')||'').split(',').filter(Boolean);el.textContent='';
+    for(var i=0;i<txt.length;i++){var s=document.createElement('span');
+      s.textContent=txt[i]===' '?' ':txt[i];s.style.setProperty('--i',i);
+      if(cs.length) s.style.color=cs[i%cs.length];
+      el.appendChild(s);}
+  });
+  // countdown ring 3,2,1
+  var ring=document.querySelector('.cd'),num=document.querySelector('.countdown');
+  if(ring&&num){var C=2*Math.PI*34;ring.style.strokeDasharray=C;var t=0;
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ring.style.strokeDashoffset=0;
+    if(!reduce){setInterval(function(){t=(t+1)%30;var left=3-Math.floor(t/10);num.textContent=left;ring.style.strokeDashoffset=String(C*(t%10)/10);},100);}
+  }
+})();
+</script>
+
+</body></html>
