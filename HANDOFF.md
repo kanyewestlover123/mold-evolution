@@ -73,3 +73,16 @@ Also: `Manifest.luau` was re-exported. Your status updates in the CSV (placehold
 - **Teleport menu:** a new TELEPORT button (beside REBIRTH on PC, beside STORE on phones, hidden during a run) lists Zones 2-20. A zone opens once you have cleared the zone before it in any run. Paying coins starts a fresh run there. Price = `GameConfig.teleport.priceFactor` (placeholder 1) x the zone before's base clear payout, so Zone 2 is 170 and Zone 4 is 1.3K. **Lord:** please tune this, and move it into the sheet when the Params tab gets a row for it.
 
 **For Selim:** new UI placeholder `ui_teleport` (manifest row added). The arena gate moved from (14, -38) to the centre of the far wall, (0, -43.5) from the arena centre, so `zone_XX_portal` art now stands there. The screen, its frame and the dark doorway behind it are code-built parts in front of your portal art.
+
+### Cleanup pass (before Selim starts)
+
+A bug hunt and tidy-up of all of `src/`. No gameplay or art changes. Placeholder IDs and the manifest did not change.
+
+- **Saving:** if an autosave was still writing when a player left, it could finish after the final save and re-lock the record, keeping the player out of every other server for 5 minutes. The final save now waits for it. Leaving during a shutdown no longer saves twice.
+- **Sounds:** `sfx_purchase` and `sfx_rebirth` were played on the server, so everyone in the place heard every purchase. They now go to the buying player only (new `Sfx` remote).
+- **Units:** zones whose pattern jumps (lanes wrap at the edge, Zone 20 switches pattern) teleported units across the arena, and lag compensation could count that sweep as a hit on the player. Units now walk to the new spot. There is a new spec for this.
+- **Banking:** the BANKED announcement used to be found by matching the text of a chat message. It is now its own fight event (`FightEvent "banked"`).
+- **Numbers:** one formatter for both sides (`Shared/Format`). It keeps one decimal below 1000, so a 1.5x mold no longer shows as "x1". UI text now reads VIP x1.25, +2% per rebirth, max x6 boost, 6 slots and Level 100 from config instead of having them typed in.
+- **Removed dead code:** unit coin rewards (units only give XP, and coins come from cashing out; `Economy.unitReward` is now `Economy.unitXp`), `Economy.zoneUnlocked`, `Assets.typeOf`, `PlayerService.isVip`, `WorldService.short`, the unused `studs` argument on `Theme.block` and unused UI palette entries.
+
+All gates are green (`python scripts/check.py`, 85 specs). Not replayed in Studio yet: check a purchase sound, banking, and Zones 10, 16 and 20 the next time you play.
