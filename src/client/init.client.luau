@@ -32,6 +32,7 @@ for _, name in
 		"HatchController",
 		"StoreController",
 		"HubController",
+		"SporeFollowController",
 	}
 do
 	local ok, err = pcall(function()

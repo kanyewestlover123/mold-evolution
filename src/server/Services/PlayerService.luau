@@ -197,7 +197,8 @@ local function weldTo(model: Model, root: BasePart, offset: CFrame)
 	end
 end
 
---- Put the equipped mold and spores on the character (placeholders until art).
+--- Put the equipped mold on the character and list the equipped spores on it
+--- (placeholders until art).
 function PlayerService.refreshAppearance(player: Player)
 	local d = DataService.get(player)
 	local character = player.Character
@@ -213,21 +214,22 @@ function PlayerService.refreshAppearance(player: Player)
 	weldTo(mold, root, CFrame.new(0, 3.5, 0))
 	mold.Parent = character
 
-	local n = #d.equippedSpores
-	for i, e in d.equippedSpores do
+	-- Spores are not welded on: every client draws them trailing behind the
+	-- character (SporeFollowController) from this list of asset IDs.
+	local ids: { string } = {}
+	for _, e in d.equippedSpores do
 		local s = sporeById[e.id]
 		if s then
-			local id = if e.variant == "gold"
-				then s.goldId
-				elseif e.variant == "rainbow" then s.rainbowId
-				else s.id
-			local model = Assets.get(id)
-			model:SetAttribute("Worn", "spore")
-			local angle = math.pi * (0.5 + (i - 0.5) / math.max(n, 1))
-			weldTo(model, root, CFrame.new(math.cos(angle) * 4, 1, math.sin(angle) * 4))
-			model.Parent = character
+			table.insert(
+				ids,
+				if e.variant == "gold"
+					then s.goldId
+					elseif e.variant == "rainbow" then s.rainbowId
+					else s.id
+			)
 		end
 	end
+	character:SetAttribute("Spores", table.concat(ids, ","))
 end
 
 local function onCharacter(player: Player, character: Model)
