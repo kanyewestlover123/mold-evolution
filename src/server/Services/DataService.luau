@@ -150,8 +150,17 @@ function save(_player: Player, session: Session, release: boolean): boolean
 	if session.offline or not store then
 		return true
 	end
-	if session.saving and not release then
-		return false
+	if session.saving then
+		if not release then
+			return false
+		end
+		-- An autosave may still be writing (and renewing the lock). Let it land
+		-- first, or it could finish after the release and re-lock the record,
+		-- keeping the player out of every other server until the lock expires.
+		local deadline = os.clock() + SAVE_NOW_WAIT_SECONDS
+		while session.saving and os.clock() < deadline do
+			task.wait(0.1)
+		end
 	end
 	session.saving = true
 	local s = store :: DataStore
@@ -230,6 +239,21 @@ function DataService.isOffline(player: Player): boolean
 	return s == nil or s.offline
 end
 
+-- Final save that releases the lock. The session leaves `sessions` first, so
+-- autosave, saveNow and a second release (leave + shutdown) never touch it
+-- again; `releasing` lets BindToClose wait for the saves still in flight.
+local releasing = 0
+local function release(player: Player)
+	local s = sessions[player]
+	if not s then
+		return
+	end
+	sessions[player] = nil
+	releasing += 1
+	save(player, s, true)
+	releasing -= 1
+end
+
 function DataService.start()
 	local ok, result = pcall(function()
 		return DataStoreService:GetDataStore(cfg.storeName)
@@ -253,13 +277,7 @@ function DataService.start()
 		task.spawn(load, p)
 	end
 
-	Players.PlayerRemoving:Connect(function(player)
-		local s = sessions[player]
-		if s then
-			save(player, s, true)
-			sessions[player] = nil
-		end
-	end)
+	Players.PlayerRemoving:Connect(release)
 
 	task.spawn(function()
 		while true do
@@ -274,16 +292,11 @@ function DataService.start()
 		if RunService:IsStudio() and not store then
 			return
 		end
-		local pending = 0
-		for player, s in sessions do
-			pending += 1
-			task.spawn(function()
-				save(player, s, true)
-				pending -= 1
-			end)
+		for player in sessions do
+			task.spawn(release, player)
 		end
 		local deadline = os.clock() + 25
-		while pending > 0 and os.clock() < deadline do
+		while releasing > 0 and os.clock() < deadline do
 			task.wait(0.2)
 		end
 	end)
