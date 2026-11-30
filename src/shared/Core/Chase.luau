@@ -167,6 +167,10 @@ function Chase.new(
 	}
 end
 
+-- Studs a unit on its pattern may move in one step before it counts as a jump.
+-- Far above any pattern's speed per tick, far below a jump across the arena.
+local PATTERN_JUMP = 10
+
 local function setMode(b: Brain, mode: Mode, now: number)
 	b.mode = mode
 	b.modeAt = now
@@ -283,6 +287,12 @@ function Chase.step(
 		local mode = b.mode
 		if mode == "patrol" then
 			local tx, tz = clampToBounds(field.bounds, field.patrol(i, now))
+			-- Some patterns jump (lanes wrap at the edge, zone 20 switches
+			-- pattern). Walk there instead of teleporting: a teleport would sweep
+			-- through the player in the lag-compensated history and hit them.
+			if b.onPattern and (tx - b.x) ^ 2 + (tz - b.z) ^ 2 > PATTERN_JUMP * PATTERN_JUMP then
+				b.onPattern = false
+			end
 			if b.onPattern then
 				b.x, b.z = tx, tz
 			else

@@ -318,4 +318,24 @@ return {
 		Chase.sample(h, 0, xs, zs) -- older than the 4 kept ticks
 		assert(xs[1] == 20, `got {xs[1]}`)
 	end,
+	["a pattern that jumps (lanes wrap, zone 20 switches) is walked, never teleported"] = function()
+		-- Every unit's pattern point flips from x = -30 to x = +30 at t = 1.
+		local function jumpy(i: number, t: number): (number, number)
+			return if t < 1 then -30 else 30, -30 + i * 6
+		end
+		local field = newField(jumpy)
+		local alive = allAlive()
+		local t = 0
+		local maxStep = 0
+		for _ = 1, math.round(6 / DT) do
+			local before = field.brains[1].x
+			t += DT
+			-- Player far outside the unit area, so nobody chases.
+			Chase.step(field, t, DT, 0, 200, alive, true)
+			maxStep = math.max(maxStep, math.abs(field.brains[1].x - before))
+		end
+		assert(maxStep <= AI.returnSpeed * DT + 1e-6, `moved {maxStep} studs in one tick`)
+		assert(math.abs(field.brains[1].x - 30) < 0.5, "reaches the new pattern point")
+		assert(field.brains[1].onPattern, "and follows the pattern again")
+	end,
 }
