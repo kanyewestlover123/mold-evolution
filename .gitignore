@@ -27,3 +27,4 @@ __pycache__/
 
 # Intermediate hero renders for the icon/thumbnails (rebuilt by assets/ui/_build/icon_renders.py)
 assets/ui/icons/_renders/
+assets/_packs/
