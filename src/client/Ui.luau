@@ -30,7 +30,7 @@ local palette: { [string]: Color3 } = {
 	ui_enemy_bar = colors.red,
 	ui_egg_hatch = colors.yellow,
 	ui_inventory = colors.green,
-	ui_store = colors.yellow,
+	ui_store = colors.lime,
 	ui_fuse = colors.orange,
 	ui_rebirth = colors.blue,
 	ui_portal_recommended = colors.blue,
@@ -111,25 +111,64 @@ function Ui.panel(id: string, pos: UDim2, size: UDim2, parent: Instance?): Frame
 	return out
 end
 
---- A menu that opens above the HUD. The designed shell for `id` if it has
---- landed; otherwise a navy face with one outline and a thin bar in the menu's
---- accent colour under the title (the caller adds the title at the top).
+-- Menus use the built-in stud look below even when a designed ui_* shell is
+-- installed (Lord, 2026-11-30: the installed shells did not read well). Set
+-- true to let the shells take over the menus again; HUD panels (Ui.panel)
+-- always use a shell when one is installed.
+local USE_SCREEN_SHELLS = false
+
+--- A menu that opens above the HUD, like the reference shops: a coloured stud
+--- title bar (the caller's "Title" text sits in it, left-aligned, with the X
+--- on the right) over a dark body.
 function Ui.screen(id: string, pos: UDim2, size: UDim2): Frame
-	local frame = shell(id, pos, size)
+	local frame = if USE_SCREEN_SHELLS then shell(id, pos, size) else nil
 	if not frame then
 		local block = Instance.new("Frame")
 		block.Name = id
 		block.Position = pos
 		block.Size = size
-		Theme.block(block, colors.navy, 16)
-		local accent = Instance.new("Frame")
-		accent.Name = "Accent"
-		accent.Position = UDim2.fromOffset(20, 54)
-		accent.Size = UDim2.new(1, -40, 0, 4)
-		accent.BackgroundColor3 = palette[id] or colors.green
-		accent.BorderSizePixel = 0
-		Theme.corner(accent, 2)
-		accent.Parent = block
+		block.BackgroundColor3 = colors.body
+		block.BorderSizePixel = 0
+		Theme.corner(block, 16)
+		Theme.stroke(block)
+
+		local accent = palette[id] or colors.green
+		local header = Instance.new("Frame")
+		header.Name = "Header"
+		header.Size = UDim2.new(1, 0, 0, Theme.HEADER)
+		header.BackgroundColor3 = accent
+		header.BorderSizePixel = 0
+		header.ZIndex = 0
+		Theme.corner(header, 16)
+		-- Square off the header's bottom corners where it meets the body.
+		local base = Instance.new("Frame")
+		base.Name = "Base"
+		base.Position = UDim2.new(0, 0, 1, -18)
+		base.Size = UDim2.new(1, 0, 0, 18)
+		base.BackgroundColor3 = accent
+		base.BorderSizePixel = 0
+		base.ZIndex = 0
+		base.Parent = header
+		local lip = Instance.new("Frame")
+		lip.Name = "Lip"
+		lip.Position = UDim2.new(0, 0, 1, -6)
+		lip.Size = UDim2.new(1, 0, 0, 6)
+		lip.BackgroundColor3 = accent:Lerp(colors.ink, 0.35)
+		lip.BorderSizePixel = 0
+		lip.ZIndex = 0
+		lip.Parent = header
+		local line = Instance.new("Frame")
+		line.Name = "Line"
+		line.Position = UDim2.fromScale(0, 1)
+		line.Size = UDim2.new(1, 0, 0, Theme.STROKE)
+		line.BackgroundColor3 = colors.ink
+		line.BorderSizePixel = 0
+		line.ZIndex = 0
+		line.Parent = header
+		Theme.studs(header, 14, 0.78)
+		Theme.shine(header, 16)
+		header.Parent = block
+		block:SetAttribute("MenuScreen", true)
 		frame = block
 	end
 	local out = frame :: Frame
@@ -159,6 +198,16 @@ function Ui.text(
 	label.BackgroundTransparency = 1
 	label.Text = text
 	Theme.type(label, maxSize or 22)
+	if name == "Title" and parent:GetAttribute("MenuScreen") then
+		-- A menu title: big, left-aligned and centred in the title bar.
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Position = UDim2.new(pos.X, UDim.new(0, 9))
+		label.Size = UDim2.new(size.X, UDim.new(0, Theme.HEADER - 20))
+		local stroke = label:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Thickness = 3
+		end
+	end
 	label.Parent = parent
 	return label
 end
@@ -182,18 +231,83 @@ function Ui.button(
 	local tint = color or (if name == "Close" or name == "Leave" then colors.red else colors.green)
 	Theme.block(button, tint)
 	local label =
-		Ui.text(button, "Caption", text, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, -5), 20)
+		Ui.text(button, "Caption", text, UDim2.fromOffset(5, 1), UDim2.new(1, -10, 1, -7), 22)
 	button:GetPropertyChangedSignal("Text"):Connect(function()
 		label.Text = button.Text
 	end)
 	if name == "Close" then
-		-- Every menu's close button: same size (a full touch target), same corner.
+		-- Every menu's close button: same size (a full touch target), same
+		-- corner, centred in the title bar.
 		button.Size = UDim2.fromOffset(44, 44)
-		button.Position = UDim2.new(1, -54, 0, 8)
+		button.Position = UDim2.new(1, -52, 0, (Theme.HEADER - 44) / 2 - 1)
+		label.Text = "X"
+		local constraint = label:FindFirstChildOfClass("UITextSizeConstraint")
+		if constraint then
+			constraint.MaxTextSize = 30
+		end
 	end
+	Theme.press(button)
 	button.Parent = parent
 	button.Activated:Connect(onClick)
 	return button
+end
+
+--- A square HUD menu tile like the reference's left-side buttons: a big icon
+--- with its name across the bottom. `icon` is placeholder glyph text until
+--- the friend's icons land.
+function Ui.tile(
+	parent: Instance,
+	name: string,
+	text: string,
+	icon: string,
+	color: Color3,
+	onClick: () -> ()
+): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Text = ""
+	button.AutoButtonColor = true
+	Theme.block(button, color, 14)
+	local glyph = Instance.new("TextLabel")
+	glyph.Name = "Icon"
+	glyph.BackgroundTransparency = 1
+	glyph.Position = UDim2.fromScale(0.1, 0.06)
+	glyph.Size = UDim2.fromScale(0.8, 0.58)
+	glyph.Font = Enum.Font.FredokaOne
+	glyph.TextScaled = true
+	glyph.Text = icon
+	glyph.Parent = button
+	local caption =
+		Ui.text(button, "Caption", text, UDim2.new(0, 2, 1, -27), UDim2.new(1, -4, 0, 22), 17)
+	caption.ZIndex = 2
+	Theme.press(button)
+	button.Parent = parent
+	button.Activated:Connect(onClick)
+	return button
+end
+
+--- A red "!" alert that hangs off a button's top-right corner and bobs.
+function Ui.badge(parent: GuiObject): Frame
+	local badge = Instance.new("Frame")
+	badge.Name = "Badge"
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.new(1, -4, 0, 4)
+	badge.Size = UDim2.fromOffset(26, 26)
+	badge.BackgroundColor3 = colors.red
+	badge.ZIndex = 3
+	Theme.corner(badge, 13)
+	Theme.stroke(badge, colors.ink, 2.5)
+	local mark = Ui.text(badge, "Alert", "!", UDim2.fromOffset(0, 1), UDim2.fromScale(1, 1), 20)
+	mark.ZIndex = 3
+	local scale = Instance.new("UIScale")
+	scale.Parent = badge
+	TweenService:Create(
+		scale,
+		TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Scale = 1.18 }
+	):Play()
+	badge.Parent = parent
+	return badge
 end
 
 local function floatingLabel(name: string, maxSize: number): TextLabel
