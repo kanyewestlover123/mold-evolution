@@ -62,21 +62,31 @@ function PlayerService.sporePower(data: DataService.Data): number
 	return Strength.sporePower(equipped, rarityPower, params)
 end
 
-function PlayerService.infectionStrength(player: Player): number
-	local d = DataService.get(player)
-	if not d then
-		return 0
-	end
+--- IS for `trained` points of training with everything else the player has
+--- now (mold, spores, level, rebirths, VIP).
+local function strengthFor(d: DataService.Data, trained: number): number
 	local mold = moldById[d.equippedMold]
 	local vip = if d.purchases.vip then params.vipMultiplier else 1
 	return Strength.infectionStrength(
-		d.trainedIS,
+		trained,
 		if mold then mold.multiplier else 1,
 		PlayerService.sporePower(d),
 		d.level,
 		d.rebirths,
 		vip
 	)
+end
+
+--- How much shown strength (IS) one point of training adds right now. The
+--- training pop-ups use it so "+N" matches the STRENGTH counter's rise.
+function PlayerService.strengthPerTrained(player: Player): number
+	local d = DataService.get(player)
+	return if d then strengthFor(d, 1) else 1
+end
+
+function PlayerService.infectionStrength(player: Player): number
+	local d = DataService.get(player)
+	return if d then strengthFor(d, d.trainedIS) else 0
 end
 
 function PlayerService.xpToMax(data: DataService.Data): number

@@ -13,6 +13,7 @@ local Progression = require(Shared.Core.Progression)
 local Economy = require(Shared.Core.Economy)
 
 local DataService = require(script.Parent.DataService)
+local PlayerService = require(script.Parent.PlayerService)
 local WorldService = require(script.Parent.WorldService)
 
 local TrainingService = {}
@@ -69,7 +70,10 @@ local function update(player: Player, now: number, tapped: boolean)
 	local boost = Economy.boostMultiplier(data.purchases.trainingBoostSteps)
 	local rep = Progression.gainPerRep(tier.perRep, Balance.params.baseGainPerRep, boost)
 	local passive = rep * config.passiveRepsPerSecond
-	player:SetAttribute("TrainingRate", passive)
+	-- The HUD and the pop-ups show shown strength (IS), not raw training, so
+	-- "+N" grows with the mold, spores, level, rebirths and VIP.
+	local shown = PlayerService.strengthPerTrained(player)
+	player:SetAttribute("TrainingRate", passive * shown)
 	player:SetAttribute("TrainingStatus", tier.name)
 	player:SetAttribute("TrainingPad", key)
 
@@ -90,10 +94,10 @@ local function update(player: Player, now: number, tapped: boolean)
 		-- Display only: the client pops each number over the character.
 		local remote = Net.server("TrainingGain")
 		if gained > 0 then
-			remote:FireClient(player, gained, false)
+			remote:FireClient(player, gained * shown, false)
 		end
 		if bonus > 0 then
-			remote:FireClient(player, bonus, true)
+			remote:FireClient(player, bonus * shown, true)
 		end
 	end
 end

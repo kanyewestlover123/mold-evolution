@@ -605,6 +605,15 @@ local function buildHub()
 	do
 		invisiblePart(`HubWall{i}`, Vector3.new(W.hubSize, 20, 2), cf, true, hub)
 	end
+	-- Nothing to do behind the zone gate: a wall right behind its doorway,
+	-- wall to wall and taller than any jump, closes that strip off.
+	invisiblePart(
+		"HubGateBackWall",
+		Vector3.new(W.hubSize, 40, 2),
+		CFrame.new(0, 20, H.gateZ - 2.6),
+		true,
+		hub
+	)
 
 	-- Paths: one main walk from the ladder to the gate, one cross path
 	-- through the plaza (training west, hatch garden east). Each path has a
