@@ -33,7 +33,9 @@ local goFuse: TextButton
 local owned: ScrollingFrame
 local molds: ScrollingFrame
 local recipes: ScrollingFrame
-local moldsTab = false
+local showingMolds = false
+local sporesTab: TextButton
+local moldsTab: TextButton
 
 local function tint(rarity: string, variant: string): Color3
 	return if variant == "gold"
@@ -57,7 +59,7 @@ local function tile(
 	local frame = Instance.new("Frame")
 	frame.Name = name
 	frame.Size = size(91, 112)
-	Ui.block(frame, tint(rarity, variant), true)
+	Ui.card(frame, tint(rarity, variant))
 	Ui.preview(frame, assetId(id, variant), size(8, 0), size(75, 58))
 	Ui.text(frame, "Name", name, size(4, 56), size(83, 18), 15)
 	Ui.text(frame, "Detail", detail, size(3, 73), size(85, 16), 13)
@@ -69,9 +71,7 @@ local function row(parent: Instance, label: string, order: number): Frame
 	local frame = Instance.new("Frame")
 	frame.LayoutOrder = order
 	frame.Size = at(1, -12, 0, 37)
-	frame.BackgroundColor3 = color.well
-	frame.BorderSizePixel = 0
-	Ui.block(frame, color.well, false)
+	Ui.card(frame, color.muted)
 	Ui.text(frame, "Label", label, size(13, 2), at(0.72, -15, 1, -4), 17).TextXAlignment =
 		Enum.TextXAlignment.Left
 	frame.Parent = parent
@@ -84,7 +84,7 @@ local function render()
 		return
 	end
 
-	if panel.Visible and moldsTab then
+	if panel.Visible and showingMolds then
 		title.Text = "MOLDS"
 		Ui.clearList(molds)
 		local ownedMolds = {}
@@ -250,7 +250,10 @@ local function render()
 end
 
 local function selectTab(showMolds: boolean)
-	moldsTab = showMolds
+	showingMolds = showMolds
+	-- The open tab keeps its colour; the other one goes grey.
+	sporesTab.BackgroundColor3 = if showMolds then color.well else color.green
+	moldsTab.BackgroundColor3 = if showMolds then color.blue else color.well
 	equipped.Visible = not showMolds
 	owned.Visible = not showMolds
 	molds.Visible = showMolds
@@ -305,14 +308,15 @@ end
 function InventoryController.start()
 	panel = Ui.screen("ui_inventory", at(0.5, -335, 0.5, -174), size(670, 348))
 	panel.Visible = false
-	title = Ui.text(panel, "Title", "SPORES", size(20, 12), size(586, 35), 27)
+	-- Tabs sit in the title row at full touch height; the title takes the rest.
+	title = Ui.text(panel, "Title", "SPORES", size(246, 12), size(360, 35), 27)
 	Ui.button(panel, "Close", "X", size(624, 11), size(35, 40), function()
 		panel.Visible = false
 	end)
-	Ui.button(panel, "SporesTab", "SPORES", size(20, 61), size(96, 26), function()
+	sporesTab = Ui.button(panel, "SporesTab", "SPORES", size(16, 8), size(104, 44), function()
 		selectTab(false)
 	end, color.green)
-	Ui.button(panel, "MoldsTab", "MOLDS", size(126, 61), size(96, 26), function()
+	moldsTab = Ui.button(panel, "MoldsTab", "MOLDS", size(128, 8), size(104, 44), function()
 		selectTab(true)
 	end, color.blue)
 

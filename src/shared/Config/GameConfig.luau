@@ -84,6 +84,7 @@ GameConfig.hub = {
 		gardenX = 38,
 		eggX = 40,
 		spacing = 10,
+		promptDistance = 7, -- under the spacing, so neighbouring prompts never overlap
 	},
 	stations = {
 		rebirth = { x = -26, z = -36 },

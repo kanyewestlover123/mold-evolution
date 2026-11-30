@@ -47,8 +47,9 @@ local function renderEgg()
 			tile.Name = rarity.name
 			tile.Position = size(column * 79 + 3, 6)
 			tile.Size = size(72, 77)
-			Ui.block(tile, Ui.rarity(rarity.name), true)
-			Ui.text(tile, "Chance", `{math.round(chance * 100)}%`, size(1, 3), size(70, 40), 25)
+			Ui.card(tile, Ui.rarity(rarity.name))
+			Ui.text(tile, "Chance", `{math.round(chance * 100)}%`, size(1, 3), size(70, 40), 25).TextColor3 =
+				Ui.rarity(rarity.name)
 			Ui.text(tile, "Rarity", rarity.name, size(3, 42), size(66, 23), 15)
 			tile.Parent = odds
 			column += 1

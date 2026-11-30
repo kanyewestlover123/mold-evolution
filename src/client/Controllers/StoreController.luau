@@ -87,8 +87,9 @@ local function render()
 		local card = Instance.new("Frame")
 		card.Name = product.kind
 		card.LayoutOrder = i
-		Ui.block(card, product.tint, true)
-		Ui.text(card, "Name", product.title, size(7, 5), at(1, -14, 0, 28), 22)
+		Ui.card(card, product.tint)
+		Ui.text(card, "Name", product.title, size(7, 5), at(1, -14, 0, 28), 22).TextColor3 =
+			product.tint
 		Ui.text(card, "Description", product.description, size(8, 32), at(1, -16, 0, 37), 15)
 		local caption = product.unavailable
 			or (if product.price > 0 then `R$ {product.price}` else "GET PASS")

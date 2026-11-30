@@ -10,16 +10,17 @@ local colors = Theme.colors
 local Ui = {}
 Ui.colors = colors
 Ui.block = Theme.block
+Ui.card = Theme.card
 Ui.rarity = Theme.rarity
 
 local canvas: Frame? = nil
 local palette: { [string]: Color3 } = {
 	ui_is_display = colors.green,
 	ui_coins = colors.yellow,
-	ui_xp_level = colors.blue,
+	ui_xp_level = colors.navy,
 	ui_boosts = colors.blue,
 	ui_vip_badge = colors.yellow,
-	ui_health_bar = colors.red,
+	ui_health_bar = colors.navy,
 	ui_enemy_bar = colors.red,
 	ui_disinfected = colors.red,
 	ui_zone_cleared = colors.green,
@@ -79,6 +80,8 @@ function Ui.panel(id: string, pos: UDim2, size: UDim2, parent: Instance?): Frame
 	return frame
 end
 
+--- A menu: navy face, one outline, the title (added by the caller at the
+--- top) over a thin bar in the menu's accent colour. Opens above the HUD.
 function Ui.screen(id: string, pos: UDim2, size: UDim2): Frame
 	local frame = Instance.new("Frame")
 	frame.Name = id
@@ -86,10 +89,15 @@ function Ui.screen(id: string, pos: UDim2, size: UDim2): Frame
 	frame.Size = size
 	frame.ZIndex = 10
 	frame.Active = true
-	Theme.block(frame, colors.panel, false, 16)
-	local header = Ui.panel(id, UDim2.fromOffset(12, 10), UDim2.new(1, -62, 0, 43), frame)
-	header.Name = "Header"
-	header.ZIndex = 0
+	Theme.block(frame, colors.navy, false, 16)
+	local accent = Instance.new("Frame")
+	accent.Name = "Accent"
+	accent.Position = UDim2.fromOffset(20, 54)
+	accent.Size = UDim2.new(1, -40, 0, 4)
+	accent.BackgroundColor3 = palette[id] or colors.green
+	accent.BorderSizePixel = 0
+	Theme.corner(accent, 2)
+	accent.Parent = frame
 	frame.Parent = Ui.root()
 	return frame
 end
@@ -141,9 +149,110 @@ function Ui.button(
 	button:GetPropertyChangedSignal("Text"):Connect(function()
 		label.Text = button.Text
 	end)
+	if name == "Close" then
+		-- Every menu's close button: same size (a full touch target), same corner.
+		button.Size = UDim2.fromOffset(44, 44)
+		button.Position = UDim2.new(1, -54, 0, 8)
+	end
 	button.Parent = parent
 	button.Activated:Connect(onClick)
 	return button
+end
+
+local function floatingLabel(name: string, maxSize: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.BackgroundTransparency = 1
+	label.RichText = true
+	label.ZIndex = 30
+	Theme.type(label, maxSize)
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Thickness = if maxSize >= 30 then 3 else 2
+	end
+	label.Parent = Ui.root()
+	return label
+end
+
+local announceTitle: TextLabel? = nil
+local announceDetail: TextLabel? = nil
+local announceVersion = 0
+
+--- Moment-to-moment feedback: big outlined text, no box, so the world stays
+--- visible. Pops in, holds, then rises and fades. A new one replaces the old.
+function Ui.announce(title: string, detail: string?, color: Color3?, seconds: number?)
+	local t = announceTitle or floatingLabel("Announce", 44)
+	local d = announceDetail or floatingLabel("AnnounceDetail", 24)
+	announceTitle, announceDetail = t, d
+	announceVersion += 1
+	local version = announceVersion
+	t.Size = UDim2.fromOffset(620, 54)
+	d.Size = UDim2.fromOffset(620, 30)
+	-- Below the objective / guide line (y 92) and above the character.
+	t.Position = UDim2.fromScale(0.5, 0.38)
+	d.Position = UDim2.new(0.5, 0, 0.38, 40)
+	t.Text = title
+	t.TextColor3 = color or colors.text
+	d.Text = detail or ""
+	d.TextColor3 = colors.yellow
+	for _, label in { t, d } do
+		label.TextTransparency = 0
+		local stroke = label:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Transparency = 0
+		end
+	end
+	local scale = t:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+	scale.Scale = 0.55
+	scale.Parent = t
+	TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(seconds or 1.6, function()
+		if version ~= announceVersion then
+			return
+		end
+		local fade = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		for _, label in { t, d } do
+			TweenService:Create(label, fade, {
+				TextTransparency = 1,
+				Position = label.Position - UDim2.fromOffset(0, 14),
+			}):Play()
+			local stroke = label:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+			end
+		end
+	end)
+end
+
+local noticeLabel: TextLabel? = nil
+local noticeVersion = 0
+
+--- A short status line under the XP bar (server messages). No box.
+function Ui.notice(text: string, color: Color3?, seconds: number?)
+	local label = noticeLabel or floatingLabel("Notice", 21)
+	noticeLabel = label
+	noticeVersion += 1
+	local version = noticeVersion
+	label.Size = UDim2.fromOffset(560, 28)
+	label.Position = UDim2.new(0.5, 0, 0, 66)
+	label.Text = text
+	label.TextColor3 = color or colors.text
+	label.TextTransparency = 0
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Transparency = 0
+	end
+	task.delay(seconds or 2.6, function()
+		if version ~= noticeVersion then
+			return
+		end
+		local fade = TweenInfo.new(0.35)
+		TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
+		if stroke then
+			TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+		end
+	end)
 end
 
 function Ui.pop(object: GuiObject)
@@ -191,9 +300,16 @@ function Ui.list(parent: Instance, pos: UDim2, size: UDim2): ScrollingFrame
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 6)
+	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
+	-- Room for the cards' outlines: a ScrollingFrame clips at its edge.
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 4)
+	padding.PaddingBottom = UDim.new(0, 4)
+	padding.PaddingLeft = UDim.new(0, 4)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.Parent = list
 	list.Parent = parent
 	return list
 end

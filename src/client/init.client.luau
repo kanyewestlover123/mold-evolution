@@ -16,6 +16,13 @@ local HatchController = require(Controllers:WaitForChild("HatchController"))
 
 ClientState.start()
 
+-- A smaller chat window on PC, so it covers less of the play area.
+pcall(function()
+	local chat = game:GetService("TextChatService").ChatWindowConfiguration
+	chat.WidthScale = 0.8
+	chat.HeightScale = 0.8
+end)
+
 for _, name in
 	{
 		"HudController",

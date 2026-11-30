@@ -42,3 +42,11 @@ Done in sections, each playtested in Studio before the next.
 - `hub_ground`: its baked mycelium paths point to the old station spots. New layout: spawn (0, 16), plaza (0, 0), gate (0, -46), training path x -62..-18 along z = 0 (pads at z = +/-9), garden centred (38, 0), Fuse (26, -34), Rebirth (-26, -36), VIP (47, -40), ladder x -24..24, z 28..60.
 - `hub_mold_shop`: now a backdrop behind the top step at half scale (`GameConfig.hub.ladder.facadeScale`); its 20 alcoves no longer line up with stands.
 - Please check the colours with your real art under the new lighting.
+
+### Section 2: UI (items 6-8), done
+
+- **6. No popup boxes for feedback:** zone clear, disinfected and banking now show as big outlined text with no box that pops, holds and fades (`Ui.announce`), below the objective line so the arena stays visible. Server messages are a short line with no box (`Ui.notice`). Decision screens (gate, rebirth, menus) stay as panels.
+- **7. Bottom-left HUD:** IS and coins are the two big numbers; Trained / Mold / Spores sit under IS, the coin boost (or a banking hint) under coins. On phones the stack moves top-left, STORE / SPORES go under it, and the boost buttons go under REBIRTH, so nothing sits under the thumbstick or jump button. The level bar is bottom-centre like the reference. On PC the chat window covers the top-left, so REBIRTH / STORE / SPORES are a right-hand column.
+- **8. Menus restyled (roblox-ui skill rules):** navy panels with one 3 px outline everywhere, a big white title over a thin bar in the menu's colour, cards with a dark face outlined in their colour (rarity, product), coloured text for card names and odds, plain buttons without stud dots, 44 px close buttons and tabs, and padded lists so outlines are not clipped.
+- Also fixed: egg prompts overlapped (Egg 1 answered at Egg 2); they now reach 7 studs.
+- Checked on PC and an iPhone 17 Pro in Studio's Device Simulator. Not checked on a real phone. The hatch result line and the Legendary+ reveal are still the old ones; the hatch animation (item 11) replaces them in section 3.

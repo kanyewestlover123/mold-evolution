@@ -35,7 +35,7 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | 2.3 | Training path | Left of spawn: two rows of round pads facing the path, Petri Dish nearest spawn, VIP altar at the end. Each object shows its rate or requirement. |
 | 2.4 | Eggs and stations | Right of spawn: the 3 eggs stand in a row inside the hatch garden and each Hatch prompt works from the garden's front. Fuse, Rebirth and VIP are beside the gate approach. |
 | 2.5 | Fight entrance | The path straight ahead leads to Bread Box and shows the recommended IS. |
-| 2.6 | HUD | Coins, IS, level/XP bar, rebirths, buttons and the current direction are readable. |
+| 2.6 | HUD | IS and coins are the two big numbers bottom-left (top-left on a phone), each with its details in small text under it. Level bar bottom-centre. PC: REBIRTH / STORE / SPORES on the right, clear of the chat window. Phone: nothing under the thumbstick or jump button, every button at least 44 px tall. |
 | 2.7 | Wearing | The equipped mold appears on the character. |
 
 ## 3. Training
@@ -60,7 +60,7 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | 4.6 | Infect | Empty bar removes a unit and grants XP. The coin balance stays the same throughout the fight. |
 | 4.7 | Collision and health | Touching a unit costs health and grants short invulnerability. There is no regeneration during the fight. |
 | 4.8 | First-zone disinfection | Return to the entrance with full health. Already infected units stay gone and survivors refill. |
-| 4.9 | Clear | Infecting the last unit shows the payout and updates highest cleared zone. The zone stays clear while you decide. |
+| 4.9 | Clear | Infecting the last unit shows ZONE N CLEARED! and the payout as big text with no box (the arena stays visible), and updates highest cleared zone. The zone stays clear while you decide. |
 | 4.10 | Cash out | Stepping onto the gold pad pays the shown amount once and returns you to the hub. |
 | 4.11 | Continue | The next gate shows recommended IS and the amount at risk. Clearing the next zone replaces the previous offer. |
 | 4.12 | Risk and exit | Getting disinfected after continuing ends the run and forfeits unbanked coins. Exiting or resetting also forfeits unbanked coins. |
@@ -160,3 +160,12 @@ Run in a fresh `rojo build` place, so Selim's imported art was not present (plac
 - 3.1-3.4 pass: +4/s on the Petri Dish, ring and pops seen, Wet Sponge shows "Requires 2 rebirths".
 - 4.1 pass: the moved gate offers Zone 1 and entering starts the fight.
 - Not checked: Selim's real hub art under the new lighting (hub_ground's baked paths and the shop facade were made for the old layout), phone view.
+
+### 2026-11-30, BUILD m3 section 2 (UI), Studio solo, placeholders only
+
+- PC (Studio window) and iPhone 17 Pro in the Device Simulator (750 x 381, landscape). Phone layout switched on by itself.
+- 2.6 pass: stat stack readable on both; phone stats, STORE / SPORES and boosts clear of the thumbstick and jump button; level bar bottom-centre.
+- Found and fixed: Roblox's chat window covers the top-left on PC and took the STORE click; PC menu buttons moved to the right column, level bar to bottom-centre, chat window 80% size.
+- Found and fixed: Egg 1's prompt answered when standing at Egg 2 (14-stud prompts, eggs 10 apart); egg prompts now reach 7 studs. Re-tested: Egg 2 opens Egg 2.
+- 4.9 pass: ZONE 1 CLEARED! / +170 COINS READY TO BANK shown as text, arena visible; banking shows +170 COINS / BANKED.
+- Store, Spores, Hatch, gate and fight HUD checked in the new style; tabs and boosts raised to 44 px.

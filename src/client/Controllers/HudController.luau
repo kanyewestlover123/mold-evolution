@@ -46,7 +46,7 @@ function HudController.start()
 
 	local player = Players.LocalPlayer
 	local fighting = false
-	local guide = Ui.text(root, "HubGuide", "", at(0.5, -245, 0, 80), size(490, 32), 20)
+	local guide = Ui.text(root, "HubGuide", "", at(0.5, -245, 0, 92), size(490, 28), 19)
 	local function renderGuide()
 		local status = player:GetAttribute("TrainingStatus")
 		local rate = player:GetAttribute("TrainingRate")
@@ -98,7 +98,9 @@ function HudController.start()
 	end)
 	renderGuide()
 
-	local xpPanel = Ui.panel("ui_xp_level", at(0.5, -135, 0, 8), size(270, 38))
+	-- Level bar bottom-centre (like the reference): clear of the chat window
+	-- (top-left on PC), the thumbstick and the jump button.
+	local xpPanel = Ui.panel("ui_xp_level", at(0.5, -135, 1, -50), size(270, 38))
 	local xpFill = Ui.bar(xpPanel, "Bar", size(52, 6), at(1, -60, 0, 24), color.blue)
 	local level = Ui.text(xpPanel, "Level", "LV 1", size(3, 0), size(46, 34), 16)
 	local xp = Ui.text(xpPanel, "XP", "", size(52, 3), at(1, -60, 0, 28), 15)
@@ -106,28 +108,48 @@ function HudController.start()
 	Ui.text(vip, "Value", "VIP", size(0, 0), at(1, 0, 1, -5))
 	vip.Visible = false
 
-	local isValue = Ui.text(root, "InfectionStrength", "", at(0, 18, 1, -113), size(150, 38), 34)
-	isValue.TextXAlignment = Enum.TextXAlignment.Left
-	local mold = Ui.panel("ui_is_display", at(0, 158, 1, -108), size(112, 27))
-	local moldValue = Ui.text(mold, "Value", "", size(4, 0), at(1, -8, 1, -4), 15)
-	local detail = Ui.text(root, "StrengthDetail", "", at(0, 18, 1, -77), size(250, 20), 14)
-	detail.TextXAlignment = Enum.TextXAlignment.Left
-	local coins = Ui.text(root, "Coins", "", at(0, 18, 1, -52), size(240, 37), 31)
+	-- Stats: IS and coins as the two big numbers, each with its details in
+	-- small text right under it. Bottom-left on PC; on phones it moves to the
+	-- top-left so the thumbstick (bottom-left) never covers it.
+	local stats = Instance.new("Frame")
+	stats.Name = "Stats"
+	stats.BackgroundTransparency = 1
+	stats.Size = size(262, 118)
+	stats.Parent = root
+	local function statLine(name: string, y: number, height: number, textSize: number): TextLabel
+		local label = Ui.text(stats, name, "", size(0, y), size(262, height), textSize)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.RichText = true
+		return label
+	end
+	local isValue = statLine("InfectionStrength", 0, 40, 36)
+	local isDetail = statLine("StrengthDetail", 40, 18, 14)
+	isDetail.TextColor3 = color.muted
+	local coins = statLine("Coins", 64, 36, 32)
 	coins.TextColor3 = color.yellow
-	coins.TextXAlignment = Enum.TextXAlignment.Left
+	local coinDetail = statLine("CoinDetail", 100, 18, 14)
+	coinDetail.TextColor3 = color.muted
 
-	Ui.button(root, "Store", "STORE", at(0, 16, 0.24, -10), size(82, 62), function()
+	local store = Ui.button(root, "Store", "STORE", at(0, 16, 0.24, -10), size(82, 62), function()
 		HudController.open("store")
 	end, color.red)
-	Ui.button(root, "Inventory", "SPORES", at(0, 16, 0.24, 64), size(82, 62), function()
-		HudController.open("inventory")
-	end, color.yellow)
+	local spores = Ui.button(
+		root,
+		"Inventory",
+		"SPORES",
+		at(0, 16, 0.24, 64),
+		size(82, 62),
+		function()
+			HudController.open("inventory")
+		end,
+		color.yellow
+	)
 	local rebirth = Ui.button(
 		root,
 		"RebirthButton",
 		"REBIRTH",
 		at(1, -104, 0.24, -10),
-		size(88, 62),
+		size(88, 56),
 		function()
 			HudController.open("rebirth")
 		end,
@@ -137,20 +159,41 @@ function HudController.start()
 	Ui.text(ready, "Alert", "!", size(0, 0), at(1, 0, 1, -3))
 	ready.Visible = false
 
-	local trainingBuy = Ui.button(
-		root,
-		"BuyTraining",
-		"",
-		at(1, -126, 1, -105),
-		size(108, 38),
-		function()
-			Net.send("BuyProduct", "trainingBoost")
-		end,
-		color.blue
-	)
-	local coinsBuy = Ui.button(root, "BuyCoin", "", at(1, -126, 1, -57), size(108, 38), function()
+	local trainingBuy = Ui.button(root, "BuyTraining", "", at(), size(108, 44), function()
+		Net.send("BuyProduct", "trainingBoost")
+	end, color.blue)
+	local coinsBuy = Ui.button(root, "BuyCoin", "", at(), size(108, 44), function()
 		Net.send("BuyProduct", "coinBoost")
 	end, color.yellow)
+
+	-- Phone = touch with no keyboard. A "HudLayout" attribute on the local
+	-- player ("phone" / "pc") overrides it, for checking both in Studio.
+	local function layout()
+		local forced = player:GetAttribute("HudLayout")
+		local phone = if forced == "phone"
+			then true
+			elseif forced == "pc" then false
+			else UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		if phone then
+			stats.AnchorPoint = Vector2.new(0, 0)
+			stats.Position = at(0, 16, 0, 6)
+			store.Position, store.Size = at(0, 16, 0, 132), size(76, 52)
+			spores.Position, spores.Size = at(0, 16, 0, 192), size(76, 52)
+			-- Clear of the jump button: a row under REBIRTH.
+			trainingBuy.Position = at(1, -244, 0.24, 64)
+			coinsBuy.Position = at(1, -126, 0.24, 64)
+		else
+			stats.AnchorPoint = Vector2.new(0, 1)
+			stats.Position = at(0, 18, 1, -12)
+			-- Right column under REBIRTH: the PC chat window covers the top-left.
+			store.Position, store.Size = at(1, -104, 0.24, 56), size(88, 56)
+			spores.Position, spores.Size = at(1, -104, 0.24, 122), size(88, 56)
+			trainingBuy.Position = at(1, -126, 1, -114)
+			coinsBuy.Position = at(1, -126, 1, -62)
+		end
+	end
+	player:GetAttributeChangedSignal("HudLayout"):Connect(layout)
+	layout()
 
 	local confirm = Ui.screen("ui_rebirth", at(0.5, -230, 0.5, -124), size(460, 248))
 	confirm.Visible = false
@@ -210,10 +253,16 @@ function HudController.start()
 		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)} XP`
 		xpFill.Size =
 			UDim2.fromScale(if s.xpToMax > 0 then math.clamp(s.xp / s.xpToMax, 0, 1) else 0, 1)
-		isValue.Text = `{Ui.short(s.infectionStrength)} IS`
-		moldValue.Text = `MOLD x{Ui.short(s.moldMultiplier)}`
-		detail.Text = `Trained {Ui.short(s.trainedIS)}  ·  Spores +{Ui.short(s.sporePower)}`
+		local green = color.green:ToHex()
+		isValue.Text = `{Ui.short(s.infectionStrength)} <font color="#{green}">IS</font>`
+		isDetail.Text =
+			`Trained {Ui.short(s.trainedIS)}  ·  Mold ×{Ui.short(s.moldMultiplier)}  ·  Spores +{Ui.short(
+				s.sporePower
+			)}`
 		coins.Text = `{Ui.short(s.coins)} COINS`
+		coinDetail.Text = if s.coinBoost > 1 or s.vip
+			then `Coin boost ×{s.coinBoost}{if s.vip then "  ·  VIP ×1.25" else ""}`
+			else "Bank coins on the gold pad after a clear"
 		vip.Visible = s.vip
 		ready.Visible = s.canRebirth
 		trainingBuy.Text = `x{s.trainingBoost} TRAIN +`
@@ -227,20 +276,17 @@ function HudController.start()
 		offline.Visible = s.offline == true
 	end)
 
-	local toast = Ui.text(root, "Toast", "", at(0.5, -250, 0, 51), size(500, 30))
-	toast.ZIndex = 25
-	local sequence = 0
+	-- Server messages: a short line under the XP bar, no box. Banking is a
+	-- big moment, so it gets the big announcement instead.
 	local notify = Net.client("Notify")
 	if notify then
 		notify.OnClientEvent:Connect(function(message: string)
-			sequence += 1
-			local version = sequence
-			toast.Text = message
-			task.delay(3, function()
-				if sequence == version then
-					toast.Text = ""
-				end
-			end)
+			local banked = message:match("^Banked (.+) coins%.$")
+			if banked then
+				Ui.announce(`+{banked} COINS`, "BANKED", color.yellow)
+			else
+				Ui.notice(message)
+			end
 		end)
 	end
 end

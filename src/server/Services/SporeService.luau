@@ -184,6 +184,8 @@ end
 function SporeService.start()
 	for i, stand in WorldService.eggStands do
 		local prompt = WorldService.prompt(stand, "Hatch", `Egg {i}`, "ui_egg_hatch")
+		-- Eggs stand close together: a short reach so only the egg you face answers.
+		prompt.MaxActivationDistance = GameConfig.hub.eggs.promptDistance
 		prompt:SetAttribute("EggIndex", i)
 		prompt.Triggered:Connect(function(player)
 			hatch(player, i, 1)

@@ -45,7 +45,6 @@ local current: View? = nil
 local healthPanel: GuiObject
 local healthFill: Frame
 local healthPercent: TextLabel
-local overlay: GuiObject? = nil
 local objective: TextLabel
 local leaveButton: TextButton
 
@@ -66,37 +65,7 @@ local function root(): BasePart?
 	return if r and r:IsA("BasePart") then r else nil
 end
 
-local function showOverlay(id: string, text: string, seconds: number)
-	if overlay then
-		overlay:Destroy()
-	end
-	local o = Ui.panel(id, UDim2.new(0.5, -235, 0.39, -44), UDim2.fromOffset(470, 100))
-	o.ZIndex = 20
-	local title, message = text:match("^(.-)!(.*)$")
-	Ui.text(
-		o,
-		"Value",
-		string.upper(title or text) .. "!",
-		UDim2.fromOffset(12, 5),
-		UDim2.new(1, -24, 0, 48),
-		34
-	)
-	Ui.text(o, "Detail", message or "", UDim2.fromOffset(12, 52), UDim2.new(1, -24, 0, 33), 20)
-	Ui.pop(o)
-	overlay = o
-	task.delay(seconds, function()
-		if overlay == o then
-			o:Destroy()
-			overlay = nil
-		end
-	end)
-end
-
 local function clear()
-	if overlay then
-		overlay:Destroy()
-		overlay = nil
-	end
 	objective.Text = ""
 
 	if current then
@@ -261,7 +230,7 @@ local function onEvent(kind: string, arg: any)
 			Assets.playSound("sfx_hit", r)
 		end
 	elseif kind == "disinfected" and arg == 0 then
-		showOverlay("ui_disinfected", "Disinfected! Back to the entrance.", 2)
+		Ui.announce("DISINFECTED!", "Back to the entrance", Ui.colors.red)
 	elseif kind == "cleared" and v then
 		if v.aura then
 			v.aura:Destroy()
@@ -285,10 +254,11 @@ local function onEvent(kind: string, arg: any)
 		objective.Text = if v.info.finalZone
 			then `Step onto Cash Out to bank {payout} coins.`
 			else `Bank {payout} coins on the gold pad or risk them in the next zone.`
-		showOverlay(
-			"ui_zone_cleared",
-			`Zone {v.info.zone} cleared! {payout} coins ready to bank.`,
-			2.5
+		Ui.announce(
+			`ZONE {v.info.zone} CLEARED!`,
+			`+{payout} COINS READY TO BANK`,
+			Ui.colors.green,
+			2.2
 		)
 	end
 end
@@ -339,11 +309,13 @@ function FightController.start()
 		Ui.root(),
 		"FightObjective",
 		"",
-		UDim2.new(0.5, -256, 0, 80),
-		UDim2.fromOffset(512, 32),
-		20
+		UDim2.new(0.5, -256, 0, 92),
+		UDim2.fromOffset(512, 28),
+		19
 	)
-	healthPanel = Ui.panel("ui_health_bar", UDim2.new(0.5, -133, 1, -65), UDim2.fromOffset(266, 50))
+	-- Above the level bar (bottom-centre).
+	healthPanel =
+		Ui.panel("ui_health_bar", UDim2.new(0.5, -133, 1, -112), UDim2.fromOffset(266, 50))
 	healthFill =
 		Ui.bar(healthPanel, "Bar", UDim2.fromOffset(8, 26), UDim2.new(1, -16, 0, 18), Ui.colors.red)
 	healthPercent =
