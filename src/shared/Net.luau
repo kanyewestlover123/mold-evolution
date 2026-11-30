@@ -34,9 +34,10 @@ export type EventName =
 	| "PortalOffer" -- (zone: number, atRisk: number)
 	| "FightStart" -- (info) zone, server start time, units
 	| "FightUpdate" -- (health, unitHealth[]) owner only
+	| "FightUnits" -- (snapshot: buffer) owner only, unreliable, every tick (Core/Chase.encode)
 	| "FightEvent" -- (kind, data) infected / hit / disinfected / cleared
 	| "FightEnd" -- ()
-	| "Hatched" -- (results[])
+	| "Hatched" -- (results[], eggIndex)
 	| "AutoHatch" -- (eggIndex: number | nil) auto-hatch is running on that egg, or stopped
 	| "Notify" -- (text) short message for the player
 	| "TrainingGain" -- (amount: number, bonus: boolean) display only
@@ -59,12 +60,19 @@ local ALL: { EventName } = {
 	"PortalOffer",
 	"FightStart",
 	"FightUpdate",
+	"FightUnits",
 	"FightEvent",
 	"FightEnd",
 	"Hatched",
 	"AutoHatch",
 	"Notify",
 	"TrainingGain",
+}
+
+-- Sent every tick and only the newest matters: a lost one is replaced by the
+-- next, so these are UnreliableRemoteEvents (server -> client only).
+local UNRELIABLE: { [string]: boolean } = {
+	FightUnits = true,
 }
 
 local Net = {}
@@ -82,6 +90,7 @@ end
 
 --- Server: get (or create) a remote.
 function Net.server(name: EventName): RemoteEvent
+	assert(not UNRELIABLE[name], `{name} is unreliable: use Net.serverUnreliable`)
 	local folder = serverFolder()
 	local existing = folder:FindFirstChild(name)
 	if existing and existing:IsA("RemoteEvent") then
@@ -93,10 +102,28 @@ function Net.server(name: EventName): RemoteEvent
 	return remote
 end
 
+--- Server: get (or create) an unreliable remote (names in UNRELIABLE only).
+function Net.serverUnreliable(name: EventName): UnreliableRemoteEvent
+	assert(UNRELIABLE[name], `{name} is not an unreliable remote`)
+	local folder = serverFolder()
+	local existing = folder:FindFirstChild(name)
+	if existing and existing:IsA("UnreliableRemoteEvent") then
+		return existing
+	end
+	local remote = Instance.new("UnreliableRemoteEvent")
+	remote.Name = name
+	remote.Parent = folder
+	return remote
+end
+
 --- Server: create every remote up front so clients never wait on a missing one.
 function Net.createAll()
 	for _, name in ALL do
-		Net.server(name)
+		if UNRELIABLE[name] then
+			Net.serverUnreliable(name)
+		else
+			Net.server(name)
+		end
 	end
 end
 
@@ -139,6 +166,17 @@ function Net.client(name: EventName): RemoteEvent?
 	local remote = folder:WaitForChild(name, CLIENT_WAIT_TIMEOUT)
 	if not remote or not remote:IsA("RemoteEvent") then
 		warn(`[Net] remote {name} never arrived`)
+		return nil
+	end
+	return remote
+end
+
+--- Client: wait for an unreliable remote (server -> client only).
+function Net.clientUnreliable(name: EventName): UnreliableRemoteEvent?
+	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME, CLIENT_WAIT_TIMEOUT)
+	local remote = folder and folder:WaitForChild(name, CLIENT_WAIT_TIMEOUT)
+	if not remote or not remote:IsA("UnreliableRemoteEvent") then
+		warn(`[Net] unreliable remote {name} never arrived`)
 		return nil
 	end
 	return remote

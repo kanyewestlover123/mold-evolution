@@ -1,10 +1,15 @@
 --!strict
 -- FightController: draws YOUR units, your health bar and your aura.
 --
--- Units exist only on this client (other players never see them). Their
--- positions come from Core/Patterns with the shared server clock, the same
--- maths the server uses for collisions, so nothing is streamed. The server
--- sends unit health and events; this file only displays them.
+-- Units exist only on this client (other players never see them). The server
+-- moves them (Core/Chase) and sends a small snapshot every tick; this file
+-- draws them interpGap seconds in the past, blending the two snapshots around
+-- that moment. The server judges hits against that same moment, so a unit
+-- touches you when it looks like it does.
+--
+-- A unit about to lunge winds up: it glows, leans back, shakes, and a strip
+-- on the ground shows where it will dash. The strip follows you, then turns
+-- bright when the aim locks; step out of it then to dodge.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -13,7 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
-local Patterns = require(Shared.Core.Patterns)
+local Chase = require(Shared.Core.Chase)
 
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -25,9 +30,17 @@ type UnitView = {
 	model: Model,
 	fill: Frame,
 	maxHealth: number,
-	speed: number,
 	height: number,
+	radius: number,
+	windup: number,
+	lungeDistance: number,
 	infected: boolean,
+	mode: Chase.Mode,
+	modeAt: number, -- snapshot time the current mode was first seen
+	facing: Vector3,
+	last: Vector3?,
+	highlight: Highlight,
+	strip: BasePart,
 }
 
 type View = {
@@ -39,7 +52,12 @@ type View = {
 	cashSign: TextLabel?,
 	cashSignOriginal: string?,
 	auraFx: Instance?, -- the real fx_infect_aura on the character, if delivered
+	snaps: { Chase.Snapshot }, -- oldest first
 }
+
+local MAX_SNAPS = 12
+local WINDUP_COLOR = Color3.fromRGB(255, 70, 50)
+local LOCKED_COLOR = Color3.fromRGB(255, 225, 120)
 
 local current: View? = nil
 local healthPanel: GuiObject
@@ -126,6 +144,35 @@ local function makeAura(radius: number, parent: Instance): (BasePart, Instance?)
 	return disc, fx
 end
 
+-- The ground strip that shows where a winding-up unit will dash.
+local function makeStrip(parent: Instance): BasePart
+	local strip = Instance.new("Part")
+	strip.Name = "LungeTelegraph"
+	strip.Anchored = true
+	strip.CanCollide = false
+	strip.CanTouch = false
+	strip.CanQuery = false
+	strip.CastShadow = false
+	strip.Material = Enum.Material.Neon
+	strip.Color = WINDUP_COLOR
+	strip.Transparency = 1
+	strip.Size = Vector3.new(1, 0.12, 1)
+	strip.Parent = parent
+	return strip
+end
+
+local function makeHighlight(model: Model): Highlight
+	local h = Instance.new("Highlight")
+	h.Name = "WindupGlow"
+	h.Adornee = model
+	h.FillColor = WINDUP_COLOR
+	h.OutlineColor = Color3.new(1, 1, 1)
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.Enabled = false
+	h.Parent = model
+	return h
+end
+
 local function showObjective(view: View)
 	local risk = if view.info.stake > 0
 		then `  ·  {Ui.short(view.info.stake)} coins at risk`
@@ -145,6 +192,7 @@ local function onStart(info: any)
 		aura = nil,
 		remaining = #info.units,
 		auraFx = nil,
+		snaps = {},
 	}
 	for i, u in info.units do
 		local model = Assets.get(u.id)
@@ -165,13 +213,22 @@ local function onStart(info: any)
 		if model.PrimaryPart then
 			Assets.playEffect(info.attackFxId, model.PrimaryPart, 1e9)
 		end
+		model:PivotTo(CFrame.new(0, -500, 0)) -- out of sight until the first snapshot
 		view.units[i] = {
 			model = model,
 			fill = enemyBar(model),
 			maxHealth = u.maxHealth,
-			speed = u.speed,
 			height = model:GetExtentsSize().Y,
+			radius = u.radius,
+			windup = u.windup,
+			lungeDistance = u.lungeDistance,
 			infected = false,
+			mode = "patrol",
+			modeAt = 0,
+			facing = Vector3.new(0, 0, 1),
+			last = nil,
+			highlight = makeHighlight(model),
+			strip = makeStrip(folder),
 		}
 	end
 	view.aura, view.auraFx = makeAura(info.auraRadius, folder)
@@ -219,6 +276,8 @@ local function onEvent(kind: string, arg: any)
 			if u.model.PrimaryPart then
 				Assets.playEffect("fx_unit_infected", u.model.PrimaryPart)
 			end
+			u.strip.Transparency = 1
+			u.highlight.Enabled = false
 			task.delay(0.2, function()
 				u.model:Destroy()
 			end)
@@ -263,6 +322,85 @@ local function onEvent(kind: string, arg: any)
 	end
 end
 
+local function onUnits(buf: unknown)
+	local v = current
+	if not v or typeof(buf) ~= "buffer" then
+		return
+	end
+	local snap = Chase.decode(buf)
+	if not snap or snap.t < v.info.start then
+		return -- malformed, or left over from an earlier fight
+	end
+	local snaps = v.snaps
+	local newest = snaps[#snaps]
+	if newest and snap.t <= newest.t then
+		return -- unreliable: late or duplicate
+	end
+	table.insert(snaps, snap)
+	if #snaps > MAX_SNAPS then
+		table.remove(snaps, 1)
+	end
+end
+
+-- The two snapshots around time t and the blend between them.
+local function bracket(
+	snaps: { Chase.Snapshot },
+	t: number
+): (Chase.Snapshot?, Chase.Snapshot?, number)
+	local n = #snaps
+	if n == 0 then
+		return nil, nil, 0
+	end
+	if t >= snaps[n].t then
+		return snaps[n], snaps[n], 0 -- no newer data yet: hold the newest
+	end
+	for k = n - 1, 1, -1 do
+		local a, b = snaps[k], snaps[k + 1]
+		if a.t <= t then
+			return a, b, math.clamp((t - a.t) / (b.t - a.t), 0, 1)
+		end
+	end
+	return snaps[1], snaps[1], 0
+end
+
+local function hideTelegraph(u: UnitView)
+	u.highlight.Enabled = false
+	u.strip.Transparency = 1
+end
+
+local function drawWindup(
+	u: UnitView,
+	info: any,
+	pos: Vector3,
+	aim: Vector3,
+	t: number,
+	groundY: number
+): Vector3
+	local elapsed = math.max(0, t - u.modeAt)
+	local f = math.clamp(elapsed / math.max(u.windup, 0.05), 0, 1)
+	local locked = elapsed >= u.windup - info.aimLock
+	-- Glow that pulses faster as the lunge gets close.
+	u.highlight.Enabled = true
+	local pulse = 0.5 + 0.5 * math.sin(elapsed * (10 + 22 * f))
+	u.highlight.FillTransparency = 0.75 - 0.4 * f - 0.15 * pulse
+	u.highlight.OutlineTransparency = if locked then 0 else 0.5
+	u.highlight.FillColor = if locked then LOCKED_COLOR else WINDUP_COLOR
+	-- Strip from the unit's edge along the aim, as long as the dash.
+	local length = u.lungeDistance + u.radius
+	local mid = pos + aim * (length / 2)
+	u.strip.Size = Vector3.new(u.radius * 2, 0.12, length)
+	u.strip.CFrame = CFrame.lookAt(
+		Vector3.new(mid.X, groundY + 0.08, mid.Z),
+		Vector3.new(mid.X, groundY + 0.08, mid.Z) + aim
+	)
+	u.strip.Color = if locked then LOCKED_COLOR else WINDUP_COLOR
+	u.strip.Transparency = if locked then 0.35 else 0.85 - 0.35 * f
+	-- Lean back and shake: anticipation before the dash.
+	local shake = 0.12 + 0.35 * f
+	local jitter = Vector3.new(math.sin(elapsed * 61) * shake, 0, math.cos(elapsed * 47) * shake)
+	return pos - aim * (0.9 * f) + jitter
+end
+
 local lastTick = 0
 
 local function render()
@@ -271,25 +409,65 @@ local function render()
 		return
 	end
 	local info = v.info
-	local t = workspace:GetServerTimeNow() - info.start
-	local n = #v.units
+	local t = workspace:GetServerTimeNow() - info.interpDelay
+	local a, b, f = bracket(v.snaps, t)
+	if not a or not b then
+		return
+	end
 	local center: Vector3 = info.center
 	local r = root()
 	local draining = false
+	local aura2 = info.auraRadius * info.auraRadius
 	for i, u in v.units do
-		if not u.infected then
-			local x, z = Patterns.position(info.pattern, i, n, t, u.speed)
-			local pos = Vector3.new(
-				center.X + x * info.half,
-				center.Y + u.height / 2,
-				center.Z + z * info.half
-			)
-			u.model:PivotTo(CFrame.new(pos))
-			if r then
-				local dx, dz = r.Position.X - pos.X, r.Position.Z - pos.Z
-				if dx * dx + dz * dz <= info.auraRadius * info.auraRadius then
-					draining = true
+		local ua, ub = a.units[i], b.units[i]
+		if u.infected or not ua or not ub then
+			continue
+		end
+		-- The mode as of the older snapshot; remember when it began.
+		if ua.mode ~= u.mode then
+			u.mode = ua.mode
+			u.modeAt = a.t
+			if ua.mode == "windup" then
+				local primary = u.model.PrimaryPart
+				if primary then
+					Assets.playEffect("fx_unit_windup", primary, u.windup)
+					Assets.playSound("sfx_unit_windup", primary)
 				end
+			end
+		end
+		local x = ua.x + (ub.x - ua.x) * f
+		local z = ua.z + (ub.z - ua.z) * f
+		local pos = Vector3.new(center.X + x, center.Y + u.height / 2, center.Z + z)
+		local aim = Vector3.new(ub.aimX, 0, ub.aimZ)
+
+		-- Face the aim while attacking, otherwise the way it is moving.
+		if u.mode ~= "patrol" then
+			u.facing = aim
+		elseif u.last then
+			local step = Vector3.new(pos.X - u.last.X, 0, pos.Z - u.last.Z)
+			if step.Magnitude > 0.02 then
+				u.facing = u.facing:Lerp(step.Unit, 0.25)
+			end
+		end
+		u.last = pos
+
+		local drawAt = pos
+		if u.mode == "windup" then
+			drawAt = drawWindup(u, info, pos, aim, t, center.Y)
+		elseif u.mode == "lunge" then
+			u.highlight.Enabled = true
+			u.highlight.FillTransparency = 0.3
+			u.strip.Transparency = math.min(1, u.strip.Transparency + 0.12)
+		else
+			hideTelegraph(u)
+		end
+		local look = if u.facing.Magnitude > 0.01 then u.facing.Unit else Vector3.new(0, 0, 1)
+		u.model:PivotTo(CFrame.lookAt(drawAt, drawAt + look))
+
+		if r then
+			local dx, dz = r.Position.X - pos.X, r.Position.Z - pos.Z
+			if dx * dx + dz * dz <= aura2 then
+				draining = true
 			end
 		end
 	end
@@ -340,6 +518,10 @@ function FightController.start()
 	local u = Net.client("FightUpdate")
 	if u then
 		u.OnClientEvent:Connect(onUpdate)
+	end
+	local units = Net.clientUnreliable("FightUnits")
+	if units then
+		units.OnClientEvent:Connect(onUnits)
 	end
 	local e = Net.client("FightEvent")
 	if e then

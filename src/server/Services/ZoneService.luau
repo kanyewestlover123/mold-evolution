@@ -2,13 +2,15 @@
 -- ZoneService: per-player fights (CLAUDE.md "Core fight rules").
 --
 -- Every player has their OWN units. Units are not Instances on the server:
--- they are data in a Core/Fight state, moved by Core/Patterns from the shared
--- server clock. The owning client gets FightStart (pattern, start time, unit
--- list) and draws the units itself from the same pattern maths, so other
--- players never see or touch your units, and no positions go over the wire.
+-- they are data in a Core/Fight state (health) and a Core/Chase field
+-- (movement: zone pattern, chase, wind-up, lunge). The owning client gets
+-- FightStart (unit list), then a small FightUnits snapshot every tick, and
+-- draws the units itself, so other players never see or touch your units.
 --
--- The server ticks each fight at GameConfig.fight.tickRate: aura drain,
--- collisions, rewards, disinfect and clear, all decided here.
+-- The server ticks each fight at GameConfig.fight.tickRate: unit movement,
+-- aura drain, collisions, rewards, disinfect and clear, all decided here.
+-- Aura and collisions are checked against where the client was showing the
+-- units (interpDelay + ping ago, capped), so hits match what the player saw.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -20,6 +22,7 @@ local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
 local Monetization = require(Shared.Config.Monetization)
 local Fight = require(Shared.Core.Fight)
+local Chase = require(Shared.Core.Chase)
 local Patterns = require(Shared.Core.Patterns)
 local Economy = require(Shared.Core.Economy)
 
@@ -30,14 +33,22 @@ local WorldService = require(script.Parent.WorldService)
 local ZoneService = {}
 
 local P = GameConfig.player
+local AI = GameConfig.units.ai
+local W = GameConfig.world
+
+local unitBounds =
+	Chase.arenaBounds(W.arenaSize, W.unitMargin, GameConfig.units.wallMargin, Patterns.LIMIT)
+-- Enough ticks to look back maxRewind seconds, plus slack.
+local HISTORY_TICKS = math.ceil(GameConfig.fight.maxRewind * GameConfig.fight.tickRate) + 4
 
 type Active = {
 	zone: number,
 	state: Fight.State,
+	field: Chase.Field,
+	history: Chase.History,
+	alive: { boolean },
 	start: number, -- server time the attempt started (pattern clock zero)
 	center: Vector3,
-	pattern: string,
-	speeds: { number }, -- per unit, arena widths per second
 	payout: number?,
 	stake: number,
 	lastSent: number,
@@ -68,8 +79,15 @@ local function sendStart(player: Player, a: Active)
 	local z = Balance.zones[a.zone]
 	local units = {}
 	for i, u in a.state.units do
-		units[i] =
-			{ kind = u.kind, id = z.unitIds[u.kind], maxHealth = u.maxHealth, speed = a.speeds[i] }
+		local brain = a.field.brains[i]
+		units[i] = {
+			kind = u.kind,
+			id = z.unitIds[u.kind],
+			maxHealth = u.maxHealth,
+			radius = u.radius,
+			windup = brain.tuning.windup,
+			lungeDistance = brain.tuning.lungeDistance,
+		}
 	end
 	Net.server("FightStart"):FireClient(player, {
 		zone = a.zone,
@@ -78,8 +96,8 @@ local function sendStart(player: Player, a: Active)
 		name = z.name,
 		start = a.start,
 		center = a.center,
-		half = GameConfig.world.arenaSize / 2 - GameConfig.world.unitMargin, -- unit area
-		pattern = a.pattern,
+		interpDelay = GameConfig.fight.interpDelay,
+		aimLock = AI.aimLock,
 		units = units,
 		maxHealth = a.state.maxHealth,
 		auraRadius = P.auraRadius,
@@ -105,19 +123,36 @@ local function enter(player: Player, zone: number, stake: number)
 	local state = Fight.new(z, counts, GameConfig.units.radius, P.maxHealth)
 	local start = now()
 	state.invulnerableUntil = start + P.spawnProtectSeconds
+
+	-- Patrol: the zone's pattern, on the pattern clock, in studs.
+	local n = #state.units
+	local speeds: { number } = {}
+	local specs = {}
+	for i, u in state.units do
+		speeds[i] = GameConfig.units.speed[u.kind] * zp.speed
+		specs[i] = { kind = u.kind, radius = u.radius }
+	end
+	local patrolHalf = W.arenaSize / 2 - W.unitMargin
+	local pattern = zp.pattern
+	local function patrol(i: number, t: number): (number, number)
+		local x, zz = Patterns.position(pattern, i, n, t - start, speeds[i])
+		return x * patrolHalf, zz * patrolHalf
+	end
+	local field = Chase.new(patrol, unitBounds, AI, specs, zp.speed, start)
+	Chase.calm(field, start, P.spawnProtectSeconds)
+
 	local a: Active = {
 		zone = zone,
 		state = state,
+		field = field,
+		history = Chase.newHistory(HISTORY_TICKS),
+		alive = table.create(n, true),
 		start = start,
 		center = WorldService.arenaCenter(zone),
-		pattern = zp.pattern,
-		speeds = {},
 		stake = stake,
 		lastSent = 0,
 	}
-	for i, u in state.units do
-		a.speeds[i] = GameConfig.units.speed[u.kind] * zp.speed
-	end
+	Chase.record(a.history, field, start)
 	fights[player] = a
 	WorldService.teleport(player, WorldService.arenaEntrance(zone))
 	sendStart(player, a)
@@ -158,6 +193,16 @@ end
 local xs: { number } = {}
 local zs: { number } = {}
 
+-- How far back the player's screen is: the client's interpolation delay plus
+-- the trip of the player's own position to the server.
+local function rewindFor(player: Player): number
+	local ok, ping = pcall(function()
+		return player:GetNetworkPing()
+	end)
+	local latency = if ok and typeof(ping) == "number" then ping else 0
+	return math.clamp(GameConfig.fight.interpDelay + latency, 0, GameConfig.fight.maxRewind)
+end
+
 local function tick(player: Player, a: Active, t: number, dt: number)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -181,20 +226,22 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 		end
 		return
 	end
-	local half = GameConfig.world.arenaSize / 2
-	local unitHalf = half - GameConfig.world.unitMargin
+	local half = W.arenaSize / 2
 	local n = #a.state.units
-	local elapsed = t - a.start
-	for i = 1, n do
-		local ux, uz = Patterns.position(a.pattern, i, n, elapsed, a.speeds[i])
-		xs[i] = ux * unitHalf
-		zs[i] = uz * unitHalf
-	end
 	local px = root.Position.X - a.center.X
 	local pz = root.Position.Z - a.center.Z
 	if math.abs(px) > half + 5 or math.abs(pz) > half + 5 then
 		return -- not in the arena (mid-teleport); do nothing this tick
 	end
+
+	-- Move the units, then judge against what the client is showing.
+	for i, u in a.state.units do
+		a.alive[i] = not u.infected
+	end
+	Chase.step(a.field, t, dt, px, pz, a.alive, true)
+	Chase.record(a.history, a.field, t)
+	Net.serverUnreliable("FightUnits"):FireClient(player, Chase.encode(a.field, t))
+	Chase.sample(a.history, t - rewindFor(player), xs, zs)
 
 	local damage = PlayerService.infectionStrength(player) * GameConfig.fight.auraDamageMultiplier
 	local events = Fight.step(a.state, t, dt, px, pz, xs, zs, damage, rules)
@@ -206,6 +253,7 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 		elseif e.kind == "hit" then
 			fightEvent:FireClient(player, "hit", e.unit)
 		elseif e.kind == "disinfected" then
+			Chase.calm(a.field, t, AI.calmAfterDisinfect)
 			fightEvent:FireClient(player, "disinfected", a.stake)
 			if a.stake > 0 then
 				ZoneService.leave(player, true)
