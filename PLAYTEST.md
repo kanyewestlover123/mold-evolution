@@ -55,6 +55,9 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | 4.1 | Enter Zone 1 | Walking into the hub gate opens the IS comparison. Confirming starts a fight with 7 units. |
 | 4.2 | One-way progress | The far gate is unavailable until all 7 units are infected. |
 | 4.3 | Units and aura | Units move smoothly. Walking near them drains their bars automatically. The green footprint brightens when dealing damage. |
+| 4.3a | Chasing | Walk into the arena: the nearest units (at most 3) turn and walk at you; the rest keep the zone's pattern. Walking away always outpaces them. Step back to the entrance and they return to their pattern. |
+| 4.3b | Wind-up and lunge | A unit that gets close stops, glows red, leans back and shakes, and a red strip on the ground points at you and follows you. The strip turns bright yellow just before the dash (the aim is locked). Stepping out of the strip then makes it miss; standing in it gets you hit. |
+| 4.3c | Hits match the screen | A hit only happens when a unit visibly touches you, and a lunge that visibly misses never hits. Repeat with Studio's network simulation at about 150 ms. |
 | 4.4 | Safe entrance | Standing at the entrance takes no hits and cannot reach units with the aura. |
 | 4.5 | Zone 1 at 40 IS | The boss takes five seconds of sustained aura contact. Collision damage still applies if you touch it. |
 | 4.6 | Infect | Empty bar removes a unit and grants XP. The coin balance stays the same throughout the fight. |
@@ -65,7 +68,7 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | 4.11 | Continue | The next gate shows recommended IS and the amount at risk. Clearing the next zone replaces the previous offer. |
 | 4.12 | Risk and exit | Getting disinfected after continuing ends the run and forfeits unbanked coins. Exiting or resetting also forfeits unbanked coins. |
 | 4.13 | Zone 20 | The final zone has a cash-out pad and its units cycle through patterns. |
-| 4.14 | Other players | Two players can see each other in an arena. Each player has their own enemies, cash-out amount and access to the next gate. |
+| 4.14 | Other players | Two players can see each other in an arena. Each player has their own enemies, cash-out amount and access to the next gate. Your units chase only you; the other player's units never appear on your screen. |
 
 ## 5. Molds
 
@@ -80,14 +83,18 @@ Run this before calling a build playable. Every line is a pass/fail check.
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 6.1 | Hatch 1x | At an egg with coins: price deducted, one spore of that egg's rarities, result shown |
+| 6.1 | Hatch 1x | At an egg with coins: price deducted, one spore of that egg's rarities. The screen dims, the egg drops in, shakes three times (harder each time, glowing more for better rarities), cracks with a flash, then the spore spins with its rarity and name for about 2 s. The result line in the egg screen fills in afterwards. |
+| 6.1a | Skip | Tapping during the shake jumps to the reveal. Tapping during the reveal closes it, but not in its first half second. |
+| 6.1b | Legendary+ | Legendary, Mythic and Secret get bigger rays, "RARITY!" and a 3 s hold, even during auto-hatch. (`DevCommand` coins + Egg 3 is the quickest way to see one.) |
+| 6.1c | Multi and repeat | 3x: three eggs side by side crack one after another and all three spores show together. Pressing Hatch again or auto-hatch: hatches queue and play the short version; nothing piles up. |
 | 6.2 | Too far | Hatching away from the egg does nothing |
 | 6.3 | 3x without pass | Refused / offers the pass |
 | 6.4 | Equip | Up to 3 spores (4 with VIP, 6 when filled); IS rises by their power |
 | 6.5 | Slot limit | Equipping past the slot count is refused |
 | 6.6 | Fuse | At the Fuse Station, 5 unequipped identical = 1 Gold; 5 Gold = 1 Rainbow |
 | 6.7 | Fuse equipped | Equipped copies are not consumed |
-| 6.8 | Worn spores | Equipped spores float around the character |
+| 6.8 | Trailing spores | Equipped spores follow behind the character, hopping while you run and floating when you stop. Running stretches them into a trail. A sharp turn swings them round behind you (they never pass through you). |
+| 6.9 | Spores: 6, respawn, teleport | With 6 equipped they form two rows. After a reset or entering a zone they appear behind you at once (no flying across the map). Equipping one more does not reset the others. A second player sees your spores trailing too. |
 
 ## 7. Rebirth
 
