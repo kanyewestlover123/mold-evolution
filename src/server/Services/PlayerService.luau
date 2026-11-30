@@ -43,11 +43,6 @@ function PlayerService.isKnownSpore(id: string): boolean
 	return sporeById[id] ~= nil
 end
 
-function PlayerService.isVip(player: Player): boolean
-	local d = DataService.get(player)
-	return d ~= nil and d.purchases.vip
-end
-
 function PlayerService.slots(player: Player): number
 	local d = DataService.get(player)
 	if not d then
@@ -118,6 +113,12 @@ end
 
 function PlayerService.notify(player: Player, text: string)
 	Net.server("Notify"):FireClient(player, text)
+end
+
+--- A sound only this player hears. Assets.playSound on the server would play
+--- it for everyone in the place.
+function PlayerService.playSound(player: Player, soundId: string)
+	Net.server("Sfx"):FireClient(player, soundId)
 end
 
 -- HUD sync -------------------------------------------------------------------

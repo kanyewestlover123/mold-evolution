@@ -123,12 +123,15 @@ local function makeRays(parent: Frame, color: Color3, big: boolean): Frame
 	return rays
 end
 
+-- The hub egg the hatch came from (its prompt carries the egg index).
 local function eggAt(index: number): Instance?
 	local world = workspace:FindFirstChild("World")
-	if not world then
+	local hub = world and world:FindFirstChild("Hub")
+	local garden = hub and hub:FindFirstChild("HatchGarden")
+	if not garden then
 		return nil
 	end
-	for _, d in world:GetDescendants() do
+	for _, d in garden:GetDescendants() do
 		if d:IsA("ProximityPrompt") and d:GetAttribute("EggIndex") == index then
 			return d.Parent
 		end

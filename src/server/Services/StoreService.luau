@@ -17,7 +17,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
-local Assets = require(Shared.Assets)
 local GameConfig = require(Shared.Config.GameConfig)
 local Monetization = require(Shared.Config.Monetization)
 local Economy = require(Shared.Core.Economy)
@@ -80,7 +79,7 @@ local function grantPass(player: Player, kind: string)
 			PlayerService.isKnownSpore
 		)
 	end
-	Assets.playSound("sfx_purchase")
+	PlayerService.playSound(player, "sfx_purchase")
 	DataService.changed(player)
 end
 
@@ -98,7 +97,7 @@ local function applyProduct(player: Player, grant: Grant)
 		d.purchases.coinBoostSteps =
 			Economy.addBoostStep(d.purchases.coinBoostSteps, GameConfig.boosts.maxSteps)
 	end
-	Assets.playSound("sfx_purchase")
+	PlayerService.playSound(player, "sfx_purchase")
 	DataService.changed(player)
 end
 
@@ -141,7 +140,7 @@ local function productFor(player: Player, kind: string): (number?, Grant?, strin
 		local missing =
 			Economy.missingSlots(d.purchases.vip, d.purchases.slotsFilled, GameConfig.slots)
 		if missing <= 0 then
-			return nil, nil, "All 6 slots are already open."
+			return nil, nil, `All {GameConfig.slots.cap} slots are already open.`
 		end
 		return Monetization.slotFill[missing].id, { kind = kind, step = missing }, nil
 	end
@@ -151,7 +150,7 @@ local function productFor(player: Player, kind: string): (number?, Grant?, strin
 			else d.purchases.coinBoostSteps
 		local step = owned + 1
 		if not Economy.canBuyBoostStep(owned, step, GameConfig.boosts.maxSteps) then
-			return nil, nil, "That boost is already at 6x."
+			return nil, nil, `That boost is already at {GameConfig.boosts.maxSteps + 1}x.`
 		end
 		local list = if kind == "trainingBoost"
 			then Monetization.trainingBoost

@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
+local GameConfig = require(Shared.Config.GameConfig)
 local Monetization = require(Shared.Config.Monetization)
 local Ui = require(script.Parent.Parent.Ui)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -31,11 +32,13 @@ local function render()
 	local training = Monetization.trainingBoost[state.trainingBoostSteps + 1]
 	local coins = Monetization.coinBoost[state.coinBoostSteps + 1]
 	local slots = Monetization.slotFill[state.missingSlots]
+	local maxBoost = GameConfig.boosts.maxSteps + 1
+	local vip = Monetization.vip.coinMultiplier
 	local products: { Product } = {
 		{
 			kind = "vip",
 			title = "VIP",
-			description = "×1.25 strength, coins and XP\n+1 spore slot and the VIP altar",
+			description = `×{vip} strength, coins and XP\n+{GameConfig.slots.vipBonus} spore slot and the VIP altar`,
 			tint = color.yellow,
 			price = Monetization.passes.vip.price,
 			unavailable = if state.vip then "OWNED" else nil,
@@ -43,7 +46,7 @@ local function render()
 		{
 			kind = "trainingBoost",
 			title = "TRAINING BOOST",
-			description = `Now ×{state.trainingBoost} · up to ×6`,
+			description = `Now ×{state.trainingBoost} · up to ×{maxBoost}`,
 			tint = color.blue,
 			price = if training then training.price else 0,
 			unavailable = if training then nil else "MAXED",
@@ -51,7 +54,7 @@ local function render()
 		{
 			kind = "coinBoost",
 			title = "COIN BOOST",
-			description = `Now ×{state.coinBoost} · up to ×6`,
+			description = `Now ×{state.coinBoost} · up to ×{maxBoost}`,
 			tint = color.orange,
 			price = if coins then coins.price else 0,
 			unavailable = if coins then nil else "MAXED",

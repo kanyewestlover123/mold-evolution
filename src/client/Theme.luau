@@ -1,5 +1,5 @@
 --!strict
--- Native Roblox styling for the stud-block UI mockup.
+-- Theme: colours, outlines and text style shared by every screen.
 local Theme = {}
 
 Theme.colors = {
@@ -45,9 +45,8 @@ function Theme.corner(parent: GuiObject, radius: number)
 end
 
 -- The depth stack: a dark outline, a top-lit face and a darker lip along the
--- bottom edge (the hard step in the gradient). `studs` is kept for callers
--- but no longer draws the stud dots: they made every surface busy.
-function Theme.block(parent: GuiObject, color: Color3, _studs: boolean?, radius: number?)
+-- bottom edge (the hard step in the gradient).
+function Theme.block(parent: GuiObject, color: Color3, radius: number?)
 	parent.BackgroundColor3 = color
 	parent.BorderSizePixel = 0
 	Theme.corner(parent, radius or 10)

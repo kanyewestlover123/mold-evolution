@@ -76,39 +76,24 @@ return {
 		assert(Economy.missingSlots(true, true, slots) == 0)
 	end,
 
-	["zone 1 unit rewards follow the sheet"] = function()
-		local z = Balance.zones[1]
-		local coins, xp = Economy.unitReward(1, "small", z.smallHealth, Balance.params, 1, 1, 1)
-		assert(coins == 10 and xp == 5, `got {coins} coins {xp} xp`)
-		local _, bossXp = Economy.unitReward(1, "boss", z.bossHealth, Balance.params, 1, 1, 1)
-		assert(bossXp == 40)
+	["zone 1 unit XP follows the sheet"] = function()
+		assert(Economy.unitXp(1, "small", Balance.params, 1) == 5)
+		assert(Economy.unitXp(1, "boss", Balance.params, 1) == 40)
+		assert(Economy.unitXp(1, "small", Balance.params, 1.25) == 6.25, "VIP XP multiplier")
 	end,
 
-	["a full zone 1 clear pays the sheet's coins and XP per clear"] = function()
-		local z = Balance.zones[1]
+	["every zone: unit XP adds up to the sheet's XP per clear, coins to health x coins/health"] = function()
 		local p = Balance.params
-		local coins, xp = 0, 0
-		local function add(kind: any, hp: number, n: number)
-			local c, x = Economy.unitReward(1, kind, hp, p, 1, 1, 1)
-			coins += c * n
-			xp += x * n
+		local function near(a: number, b: number): boolean
+			return math.abs(a - b) <= 1e-9 * math.max(1, math.abs(b))
 		end
-		add("small", z.smallHealth, p.smallPerZone)
-		add("medium", z.mediumHealth, p.mediumPerZone)
-		add("boss", z.bossHealth, p.bossPerZone)
-		assert(coins == z.coinsPerClear, `coins {coins} vs {z.coinsPerClear}`)
-		assert(xp == z.xpPerClear, `xp {xp} vs {z.xpPerClear}`)
-	end,
-
-	["coin boost and VIP stack multiplicatively on coins"] = function()
-		local coins = Economy.unitReward(1, "small", 100, Balance.params, 4, 1.25, 1)
-		assert(coins == 50)
-	end,
-
-	["any mold can enter zone n once zone n-1 is cleared"] = function()
-		assert(Economy.zoneUnlocked(1, 0))
-		assert(not Economy.zoneUnlocked(2, 0))
-		assert(Economy.zoneUnlocked(2, 1))
-		assert(Economy.zoneUnlocked(1, 5), "earlier zones stay open")
+		for i, z in Balance.zones do
+			local xp = Economy.unitXp(i, "small", p, 1) * p.smallPerZone
+				+ Economy.unitXp(i, "medium", p, 1) * p.mediumPerZone
+				+ Economy.unitXp(i, "boss", p, 1) * p.bossPerZone
+			assert(near(xp, z.xpPerClear), `zone {i}: xp {xp} vs {z.xpPerClear}`)
+			local coins = z.totalHealth * p.coinsPerHealth
+			assert(near(coins, z.coinsPerClear), `zone {i}: coins {coins} vs {z.coinsPerClear}`)
+		end
 	end,
 }

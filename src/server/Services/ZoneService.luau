@@ -21,6 +21,7 @@ local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
 local Monetization = require(Shared.Config.Monetization)
+local Format = require(Shared.Format)
 local Fight = require(Shared.Core.Fight)
 local Chase = require(Shared.Core.Chase)
 local Patterns = require(Shared.Core.Patterns)
@@ -163,17 +164,9 @@ local function rewardXp(player: Player, a: Active, unitIndex: number)
 	if not d then
 		return
 	end
-	local u = a.state.units[unitIndex]
-	local _, xp = Economy.unitReward(
-		a.zone,
-		u.kind,
-		u.maxHealth,
-		Balance.params,
-		1,
-		1,
-		if d.purchases.vip then Monetization.vip.xpMultiplier else 1
-	)
-	PlayerService.addXp(player, xp)
+	local vipXp = if d.purchases.vip then Monetization.vip.xpMultiplier else 1
+	local kind = a.state.units[unitIndex].kind
+	PlayerService.addXp(player, Economy.unitXp(a.zone, kind, Balance.params, vipXp))
 end
 
 local function exitRun(player: Player)
@@ -184,7 +177,7 @@ local function exitRun(player: Player)
 		if amount > 0 then
 			PlayerService.notify(
 				player,
-				`Run ended. You lost {WorldService.short(amount)} coins you had not cashed out.`
+				`Run ended. You lost {Format.short(amount)} coins you had not cashed out.`
 			)
 		end
 	end
@@ -220,9 +213,9 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 			and DataService.get(player)
 		then
 			local amount = a.payout
+			Net.server("FightEvent"):FireClient(player, "banked", amount)
 			ZoneService.leave(player, true)
 			PlayerService.addCoins(player, amount)
-			PlayerService.notify(player, `Banked {WorldService.short(amount)} coins.`)
 		end
 		return
 	end
@@ -259,7 +252,7 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 				ZoneService.leave(player, true)
 				PlayerService.notify(
 					player,
-					`Disinfected! You lost {WorldService.short(a.stake)} coins you had not cashed out.`
+					`Disinfected! You lost {Format.short(a.stake)} coins you had not cashed out.`
 				)
 				return
 			end
@@ -358,7 +351,7 @@ function ZoneService.start()
 				local price = Economy.teleportPrice(zone, Balance.zones, factor) :: number
 				PlayerService.notify(
 					player,
-					`You need {WorldService.short(price)} coins to teleport to Zone {zone}.`
+					`You need {Format.short(price)} coins to teleport to Zone {zone}.`
 				)
 			end
 			return

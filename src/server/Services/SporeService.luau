@@ -10,6 +10,7 @@ local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
+local Format = require(Shared.Format)
 local Hatch = require(Shared.Core.Hatch)
 local Inventory = require(Shared.Core.Inventory)
 local Strength = require(Shared.Core.Strength)
@@ -74,7 +75,7 @@ local function hatch(player: Player, eggIndex: number, count: number, quiet: boo
 	local cost = egg.price * count
 	if d.coins < cost then
 		if not quiet then
-			PlayerService.notify(player, `Egg {eggIndex} costs {WorldService.short(cost)} coins.`)
+			PlayerService.notify(player, `Egg {eggIndex} costs {Format.short(cost)} coins.`)
 		end
 		return false
 	end

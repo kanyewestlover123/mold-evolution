@@ -5,9 +5,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance)
+local Format = require(Shared.Format)
 local Economy = require(Shared.Core.Economy)
 
 local DataService = require(script.Parent.DataService)
@@ -38,12 +38,12 @@ local function buy(player: Player, moldId: string)
 	end
 	local price = Economy.moldPrice(mold.price, d.purchases.vip, Balance.params.vipMoldDiscount)
 	if d.coins < price then
-		PlayerService.notify(player, `{mold.name} costs {WorldService.short(price)} coins.`)
+		PlayerService.notify(player, `{mold.name} costs {Format.short(price)} coins.`)
 		return
 	end
 	d.coins -= price
 	d.ownedMolds[moldId] = true
-	Assets.playSound("sfx_purchase")
+	PlayerService.playSound(player, "sfx_purchase")
 	wear(player, moldId)
 end
 

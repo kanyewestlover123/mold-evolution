@@ -41,6 +41,7 @@ export type EventName =
 	| "Hatched" -- (results[], eggIndex)
 	| "AutoHatch" -- (eggIndex: number | nil) auto-hatch is running on that egg, or stopped
 	| "Notify" -- (text) short message for the player
+	| "Sfx" -- (soundId) a sound only this player hears (purchase, rebirth)
 	| "TrainingGain" -- (amount: number, bonus: boolean) display only
 
 local ALL: { EventName } = {
@@ -68,6 +69,7 @@ local ALL: { EventName } = {
 	"Hatched",
 	"AutoHatch",
 	"Notify",
+	"Sfx",
 	"TrainingGain",
 }
 

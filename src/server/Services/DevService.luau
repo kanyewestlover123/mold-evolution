@@ -17,6 +17,9 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Balance = require(ReplicatedStorage:WaitForChild("Shared").Config.Balance)
 
 local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
@@ -37,7 +40,7 @@ local function handle(cmd: string, amount: number?): any
 	elseif cmd == "trained" then
 		d.trainedIS += n
 	elseif cmd == "clear" then
-		d.zonesCleared = math.clamp(math.floor(n), 0, 20)
+		d.zonesCleared = math.clamp(math.floor(n), 0, #Balance.zones)
 	elseif cmd ~= "dump" then
 		return `unknown command {cmd}`
 	end

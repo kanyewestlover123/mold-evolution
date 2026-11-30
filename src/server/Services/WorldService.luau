@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
+local Format = require(Shared.Format)
 
 local WorldService = {}
 
@@ -172,17 +173,6 @@ local function onTouch(trigger: BasePart, cb: (Player) -> ())
 	end)
 end
 
-local function short(n: number): string
-	local units = { "", "K", "M", "B", "T", "Qa", "Qi" }
-	local i = 1
-	while math.abs(n) >= 1000 and i < #units do
-		n /= 1000
-		i += 1
-	end
-	return (if i == 1 then string.format("%d", n) else string.format("%.1f", n)) .. units[i]
-end
-WorldService.short = short
-
 -- The hub has one main route. Side decks house the activities; the corridor
 -- ends at a single expedition entrance.
 local GROUND = Color3.fromHex("8D6859")
@@ -286,7 +276,7 @@ local function screenText(screen: Part, zone: number)
 	line("Name", z.name, 0.27, 0.16, Color3.fromHex("F4F7F2"))
 	line(
 		"Recommended",
-		`Recommended strength: {short(z.recommendedIS)}`,
+		`Recommended strength: {Format.short(z.recommendedIS)}`,
 		0.47,
 		0.11,
 		Color3.fromHex("F4F7F2")
@@ -418,9 +408,9 @@ local function pricePlate(stand: Model, edge: Vector3, mold: any)
 	t.TextStrokeTransparency = 0
 	t.TextScaled = true
 	t.Font = Enum.Font.FredokaOne
-	t.Text = `{mold.name}\n×{short(mold.multiplier)}  ·  {if mold.price == 0
+	t.Text = `{mold.name}\n×{Format.short(mold.multiplier)}  ·  {if mold.price == 0
 		then "FREE"
-		else short(mold.price)}`
+		else Format.short(mold.price)}`
 	t.Parent = gui
 	local rounding = Instance.new("UICorner")
 	rounding.CornerRadius = UDim.new(0.18, 0)
@@ -547,7 +537,7 @@ local function buildTraining(hub: Instance, y: number)
 			tier.id,
 			Vector3.new(x, y, row * T.rowZ),
 			Vector3.new(0, 0, -row), -- face the path at z = 0
-			`{tier.name}\n+{short(gain)} strength/sec{requirement}`,
+			`{tier.name}\n+{Format.short(gain)} strength/sec{requirement}`,
 			if i == 1 then Color3.fromHex("97F066") else Color3.fromHex("5FBF73")
 		)
 	end
@@ -575,7 +565,7 @@ local function buildHatchGarden(hub: Instance, y: number)
 	for i, e in Balance.eggs do
 		local z = (i - (n + 1) / 2) * E.spacing
 		local stand = place(e.id, Vector3.new(E.eggX, y + 0.35, z), garden, math.pi / 2)
-		sign(stand, `Egg {i}\n{short(e.price)} coins`, nil, 8.6, nil, 60)
+		sign(stand, `Egg {i}\n{Format.short(e.price)} coins`, nil, 8.6, nil, 60)
 		WorldService.eggStands[i] = stand
 	end
 end

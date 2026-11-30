@@ -23,6 +23,8 @@ export type PowerParams = {
 
 local LEVEL_BONUS = 0.01
 local REBIRTH_BONUS = 0.02
+Strength.LEVEL_BONUS = LEVEL_BONUS
+Strength.REBIRTH_BONUS = REBIRTH_BONUS -- shown to players on the rebirth screen
 
 function Strength.variantMultiplier(variant: Variant, params: PowerParams): number
 	if variant == "gold" then

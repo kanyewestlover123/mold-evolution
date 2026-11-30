@@ -173,11 +173,6 @@ function Assets.exists(id: string): boolean
 	return byId[id] ~= nil
 end
 
-function Assets.typeOf(id: string): string?
-	local e = byId[id]
-	return if e then e.type else nil
-end
-
 --- True if the friend's real asset is in place (not our placeholder).
 function Assets.isReal(id: string): boolean
 	local inst = stored(id)

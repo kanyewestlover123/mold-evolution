@@ -1,5 +1,5 @@
 --!strict
--- Economy: mold prices, boosts, spore slots and kill rewards.
+-- Economy: mold prices, boosts, spore slots, XP per unit, payouts, teleports.
 
 local Economy = {}
 
@@ -44,8 +44,7 @@ function Economy.missingSlots(isVip: boolean, filledToCap: boolean, rules: SlotR
 	return rules.cap - Economy.slotCount(isVip, filledToCap, rules)
 end
 
-export type RewardParams = {
-	coinsPerHealth: number,
+export type XpParams = {
 	xpPerSmallPerZone: number,
 	xpMediumMult: number,
 	xpBossMult: number,
@@ -53,35 +52,25 @@ export type RewardParams = {
 
 export type UnitKind = "small" | "medium" | "boss"
 
---- Coins and XP for infecting one unit.
---- coins = unit health x coinsPerHealth x coin boost x VIP coin multiplier
---- xp    = xpPerSmall x zone # x kind multiplier x VIP XP multiplier
-function Economy.unitReward(
+--- XP for infecting one unit (granted at once). Units drop no coins: coins
+--- come only from cashing out a cleared zone (zonePayout).
+--- xp = xpPerSmall x zone # x kind multiplier x VIP XP multiplier
+function Economy.unitXp(
 	zoneIndex: number,
 	kind: UnitKind,
-	unitHealth: number,
-	params: RewardParams,
-	coinBoost: number,
-	vipCoinMult: number,
+	params: XpParams,
 	vipXpMult: number
-): (number, number)
-	local coins = unitHealth * params.coinsPerHealth * coinBoost * vipCoinMult
+): number
 	local kindMult = if kind == "boss"
 		then params.xpBossMult
 		elseif kind == "medium" then params.xpMediumMult
 		else 1
-	local xp = params.xpPerSmallPerZone * zoneIndex * kindMult * vipXpMult
-	return math.floor(coins), xp
+	return params.xpPerSmallPerZone * zoneIndex * kindMult * vipXpMult
 end
 
 --- Coins offered at the end of a fully cleared zone.
 function Economy.zonePayout(baseCoins: number, coinBoost: number, vipCoinMult: number): number
 	return math.floor(baseCoins * coinBoost * vipCoinMult)
-end
-
---- Is zone `zoneIndex` open to a player who has cleared up to `zonesCleared`?
-function Economy.zoneUnlocked(zoneIndex: number, zonesCleared: number): boolean
-	return zoneIndex >= 1 and zoneIndex <= zonesCleared + 1
 end
 
 --- Coins to teleport straight to zone `zoneIndex` and start a run there,

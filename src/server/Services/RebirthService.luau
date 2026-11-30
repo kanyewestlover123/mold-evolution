@@ -9,6 +9,7 @@ local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
 local GameConfig = require(Shared.Config.GameConfig)
 local Progression = require(Shared.Core.Progression)
+local Strength = require(Shared.Core.Strength)
 
 local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
@@ -22,7 +23,7 @@ local function rebirth(player: Player)
 		return
 	end
 	if not Progression.canRebirth(d.level) then
-		PlayerService.notify(player, "You need Level 100 to rebirth.")
+		PlayerService.notify(player, `You need Level {Progression.MAX_LEVEL} to rebirth.`)
 		return
 	end
 	d.rebirths += 1
@@ -33,8 +34,9 @@ local function rebirth(player: Player)
 	if root then
 		Assets.playEffect("fx_rebirth", root)
 	end
-	Assets.playSound("sfx_rebirth")
-	PlayerService.notify(player, `Rebirth {d.rebirths}! You now have +{d.rebirths * 2}% strength.`)
+	PlayerService.playSound(player, "sfx_rebirth")
+	local bonus = math.round(d.rebirths * Strength.REBIRTH_BONUS * 100)
+	PlayerService.notify(player, `Rebirth {d.rebirths}! You now have +{bonus}% strength.`)
 	DataService.changed(player)
 end
 

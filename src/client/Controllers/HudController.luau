@@ -7,7 +7,11 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
+local Monetization = require(Shared.Config.Monetization)
+local Progression = require(Shared.Core.Progression)
+local Strength = require(Shared.Core.Strength)
 
 local Ui = require(script.Parent.Parent.Ui)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -221,7 +225,7 @@ function HudController.start()
 	Ui.text(
 		confirm,
 		"Benefit",
-		"Each rebirth gives you +2% strength, forever.",
+		`Each rebirth gives you +{math.round(Strength.REBIRTH_BONUS * 100)}% strength, forever.`,
 		size(20, 110),
 		size(420, 25),
 		20
@@ -266,6 +270,8 @@ function HudController.start()
 		12
 	)
 	offline.Visible = false
+	local MAX_LEVEL = Progression.MAX_LEVEL
+	local vipCoins = `  ·  VIP ×{Monetization.vip.coinMultiplier}`
 	ClientState.onChange(function(s)
 		level.Text = `Level {s.level}`
 		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)} XP`
@@ -279,31 +285,34 @@ function HudController.start()
 			)}`
 		coins.Text = `{Ui.short(s.coins)} COINS`
 		coinDetail.Text = if s.coinBoost > 1 or s.vip
-			then `Coin boost ×{s.coinBoost}{if s.vip then "  ·  VIP ×1.25" else ""}`
+			then `Coin boost ×{s.coinBoost}{if s.vip then vipCoins else ""}`
 			else "Cash out on the gold pad after clearing a zone"
 		vip.Visible = s.vip
 		ready.Visible = s.canRebirth
 		trainingBuy.Text = `+ TRAINING ×{s.trainingBoost}`
 		coinsBuy.Text = `+ COINS ×{s.coinBoost}`
-		status.Text = `LEVEL {s.level} / 100     ·     {if s.canRebirth
+		status.Text = `LEVEL {s.level} / {MAX_LEVEL}     ·     {if s.canRebirth
 			then "READY!"
 			else `{s.rebirths} {if s.rebirths == 1 then "REBIRTH" else "REBIRTHS"}`}`
-		progress.Size = UDim2.fromScale(math.clamp(s.level / 100, 0, 1), 1)
-		accept.Text = if s.canRebirth then "REBIRTH" else "REQUIRES LEVEL 100"
+		progress.Size = UDim2.fromScale(math.clamp(s.level / MAX_LEVEL, 0, 1), 1)
+		accept.Text = if s.canRebirth then "REBIRTH" else `REQUIRES LEVEL {MAX_LEVEL}`
 		accept.Interactable = s.canRebirth
 		offline.Visible = s.offline == true
 	end)
 
-	-- Server messages: a short line under the XP bar, no box. Banking is a
-	-- big moment, so it gets the big announcement instead.
+	-- Server messages: a short line under the XP bar, no box.
 	local notify = Net.client("Notify")
 	if notify then
 		notify.OnClientEvent:Connect(function(message: string)
-			local banked = message:match("^Banked (.+) coins%.$")
-			if banked then
-				Ui.announce(`+{banked} COINS`, "BANKED", color.yellow)
-			else
-				Ui.notice(message)
+			Ui.notice(message)
+		end)
+	end
+	-- Sounds the server wants only this player to hear.
+	local sfx = Net.client("Sfx")
+	if sfx then
+		sfx.OnClientEvent:Connect(function(soundId: unknown)
+			if typeof(soundId) == "string" and Assets.exists(soundId) then
+				Assets.playSound(soundId)
 			end
 		end)
 	end

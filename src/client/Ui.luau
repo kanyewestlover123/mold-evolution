@@ -1,31 +1,32 @@
 --!strict
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Assets = require(ReplicatedStorage:WaitForChild("Shared").Assets)
+-- Ui: builders for every screen (panels, menus, text, buttons, bars, lists)
+-- and the box-free feedback text (announce, notice). Placeholder styling until
+-- the friend's ui_* assets land.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Assets = require(Shared.Assets)
+local Format = require(Shared.Format)
 local Theme = require(script.Parent.Theme)
 local colors = Theme.colors
 
 local Ui = {}
 Ui.colors = colors
-Ui.block = Theme.block
 Ui.card = Theme.card
 Ui.rarity = Theme.rarity
+Ui.short = Format.short
 
 local canvas: Frame? = nil
+-- Panel face (Ui.panel) or menu accent bar (Ui.screen) per ui_* manifest ID.
 local palette: { [string]: Color3 } = {
-	ui_is_display = colors.green,
-	ui_coins = colors.yellow,
 	ui_xp_level = colors.navy,
-	ui_boosts = colors.blue,
 	ui_vip_badge = colors.yellow,
 	ui_health_bar = colors.navy,
 	ui_enemy_bar = colors.red,
 	ui_disinfected = colors.red,
-	ui_zone_cleared = colors.green,
-	ui_reveal_legendary = colors.orange,
-	ui_reveal_secret = Theme.rarity("Secret"),
 	ui_egg_hatch = colors.yellow,
 	ui_inventory = colors.green,
 	ui_store = colors.yellow,
@@ -76,7 +77,7 @@ function Ui.panel(id: string, pos: UDim2, size: UDim2, parent: Instance?): Frame
 	frame.Name = id
 	frame.Position = pos
 	frame.Size = size
-	Theme.block(frame, palette[id] or colors.panel, id ~= "ui_enemy_bar")
+	Theme.block(frame, palette[id] or colors.panel)
 	frame.Parent = parent or Ui.root()
 	return frame
 end
@@ -90,7 +91,7 @@ function Ui.screen(id: string, pos: UDim2, size: UDim2): Frame
 	frame.Size = size
 	frame.ZIndex = 10
 	frame.Active = true
-	Theme.block(frame, colors.navy, false, 16)
+	Theme.block(frame, colors.navy, 16)
 	local accent = Instance.new("Frame")
 	accent.Name = "Accent"
 	accent.Position = UDim2.fromOffset(20, 54)
@@ -144,7 +145,7 @@ function Ui.button(
 	button.Text = text
 	button.AutoButtonColor = true
 	local tint = color or (if name == "Close" or name == "Leave" then colors.red else colors.green)
-	Theme.block(button, tint, true)
+	Theme.block(button, tint)
 	local label =
 		Ui.text(button, "Caption", text, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, -5), 20)
 	button:GetPropertyChangedSignal("Text"):Connect(function()
@@ -321,17 +322,6 @@ function Ui.clearList(list: ScrollingFrame)
 			child:Destroy()
 		end
 	end
-end
-
-function Ui.short(n: number): string
-	local units = { "", "K", "M", "B", "T", "Qa", "Qi" }
-	local i = 1
-	while math.abs(n) >= 1000 and i < #units do
-		n /= 1000
-		i += 1
-	end
-	return (if i == 1 then string.format("%d", math.floor(n)) else string.format("%.1f", n))
-		.. units[i]
 end
 
 function Ui.preview(parent: Instance, id: string, position: UDim2, size: UDim2): ViewportFrame

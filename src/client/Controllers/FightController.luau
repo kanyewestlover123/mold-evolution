@@ -64,7 +64,6 @@ local healthPanel: GuiObject
 local healthFill: Frame
 local healthPercent: TextLabel
 local objective: TextLabel
-local leaveButton: TextButton
 
 local function musicFor(zone: number?): string
 	if not zone then
@@ -234,7 +233,6 @@ local function onStart(info: any)
 	end
 	view.aura, view.auraFx = makeAura(info.auraRadius, folder)
 	current = view
-	leaveButton.Text = "Exit run"
 	showObjective(view)
 	healthPanel.Visible = true
 	healthFill.Size = UDim2.fromScale(1, 1)
@@ -298,6 +296,8 @@ local function onEvent(kind: string, arg: any)
 			Assets.playEffect("fx_collision_hit", r)
 			Assets.playSound("sfx_hit", r)
 		end
+	elseif kind == "banked" then
+		Ui.announce(`+{Ui.short(arg)} COINS`, "BANKED", Ui.colors.yellow)
 	elseif kind == "disinfected" and arg == 0 then
 		Ui.announce("DISINFECTED!", "Back to the start of the zone", Ui.colors.red)
 	elseif kind == "cleared" and v then
@@ -510,7 +510,7 @@ function FightController.start()
 		Ui.text(healthPanel, "Percent", "", UDim2.fromOffset(8, 24), UDim2.new(1, -16, 0, 21), 15)
 	healthPanel.Visible = false
 
-	leaveButton = Ui.button(
+	Ui.button(
 		healthPanel,
 		"Leave",
 		"Exit run",
