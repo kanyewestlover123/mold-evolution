@@ -25,7 +25,48 @@ GameConfig.player = {
 -- Unit bodies (collision radius in studs) and base move speed (arena widths per second)
 GameConfig.units = {
 	radius = { small = 2, medium = 3, boss = 5 },
-	speed = { small = 0.18, medium = 0.13, boss = 0.09 },
+	speed = { small = 0.18, medium = 0.13, boss = 0.09 }, -- patrol pattern speed
+	-- How units chase and attack (Core/Chase). Chase speeds stay under
+	-- player.walkSpeed even in the fastest zone (x1.5), so backing off always
+	-- works. Wind-up and recover shrink by sqrt(zone speed).
+	ai = {
+		small = {
+			chaseSpeed = 11,
+			lungeRange = 9,
+			windup = 0.65,
+			lungeSpeed = 42,
+			lungeDistance = 13,
+			recover = 0.8,
+		},
+		medium = {
+			chaseSpeed = 9.5,
+			lungeRange = 11,
+			windup = 0.8,
+			lungeSpeed = 40,
+			lungeDistance = 15,
+			recover = 1.0,
+		},
+		boss = {
+			chaseSpeed = 8,
+			lungeRange = 14,
+			windup = 1.0,
+			lungeSpeed = 38,
+			lungeDistance = 18,
+			recover = 1.3,
+		},
+		returnSpeed = 18, -- walking back to the pattern
+		aggroRadius = 32,
+		maxEngaged = 3, -- attackers at once; the rest keep the zone pattern
+		aimLock = 0.25, -- the aim stops following you for the end of the wind-up
+		engagePad = 4, -- you can be chased this far outside the unit area
+		giveUpSeconds = 1.0,
+		retreatSeconds = 3,
+		separation = 1,
+		calmAfterDisinfect = 3, -- seconds nobody chases after you respawn
+	},
+	-- Chasing units may use the arena up to this close to the side and far walls.
+	-- The entrance side keeps unitMargin (see world.unitMargin).
+	wallMargin = 7,
 }
 
 -- World layout. The hub is at the origin; zones are laid out along -Z.
@@ -47,6 +88,11 @@ GameConfig.fight = {
 	tickRate = 20, -- server simulation steps per second
 	auraDamageMultiplier = 4, -- damage per second per point of IS
 	clientStateRate = 10, -- unit health updates sent to the owner per second
+	-- The client draws units this far in the past so it always has two
+	-- snapshots to blend. The server checks hits against the same moment
+	-- (this delay + the player's ping), so what you see is what hits you.
+	interpDelay = 0.1,
+	maxRewind = 0.35, -- cap on that look-back, so high ping cannot dodge forever
 }
 
 -- Standing on a pad earns a bundle every second. Taps add a smaller bonus.
@@ -103,12 +149,39 @@ GameConfig.slots = {
 	cap = 6,
 }
 
+-- Equipped spores trailing behind the player (Core/Follow, client only)
+GameConfig.sporeFollow = {
+	rowBack = 5, -- studs behind the player to the first row
+	rowGap = 3.5,
+	spacing = 3.4,
+	perRow = 3,
+	smoothTime = 0.14, -- seconds; the first spore
+	smoothPerSlot = 0.05, -- each later spore lags this much more (the trail)
+	verticalSmooth = 0.08,
+	turnRate = math.rad(320), -- the formation swings round at most this fast
+	snapDistance = 40, -- farther from its slot than this = teleport (respawn, zone entry)
+	hover = 0.4, -- studs above the ground at rest
+}
+
 -- Hatching
 GameConfig.hatch = {
 	multiCount = 3, -- the 3x hatch gamepass
 	autoHatchInterval = 1.5, -- seconds between auto hatches
 	revealFrom = "Legendary", -- Legendary and above get a reveal
 	fuseCost = 5, -- 5 identical -> 1 of the next variant
+	-- The hatch animation (HatchAnimation, timing in Core/Hatch.timeline):
+	-- egg drops in, shakes harder three times, cracks, then shows the spore.
+	animation = {
+		full = { intro = 0.35, shake = 1.35, crack = 0.25, hold = 1.7, outro = 0.25 },
+		-- While more hatches wait (repeat or auto-hatch). Must stay under
+		-- autoHatchInterval so auto-hatch never piles up (tests/Hatch.spec).
+		fast = { intro = 0.12, shake = 0.35, crack = 0.13, hold = 0.65, outro = 0.1 },
+		revealHold = 3.0, -- Legendary and above: always the full build-up, then this long
+		multiStagger = 0.18, -- eggs in a multi-hatch crack one after another
+		multiHoldExtra = 0.6, -- three names take longer to read
+		minRead = 0.5, -- a tap cannot skip a reveal sooner than this
+		maxQueue = 2, -- older waiting hatches beyond this skip straight to the results list
+	},
 }
 
 -- Boosts: each purchase adds +1x, additive, up to this many steps (1x + 5 = 6x)

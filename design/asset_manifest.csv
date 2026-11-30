@@ -253,6 +253,8 @@ fx_unit_infected,effect,Fx Unit Infected,Unit becomes infected,in_progress,asset
 fx_rebirth,effect,Fx Rebirth,Rebirth burst,in_progress,assets/effect/install_effects.luau,Selim
 fx_fuse,effect,Fx Fuse,Fusing effect,in_progress,assets/effect/install_effects.luau,Selim
 fx_levelup,effect,Fx Levelup,Level up,in_progress,assets/effect/install_effects.luau,Selim
+fx_unit_windup,effect,Fx Unit Windup,"Unit charging a lunge (plays for the wind-up, before the dash)",placeholder,,Selim
+fx_egg_open,effect,Fx Egg Open,"Burst at the hub egg when the hatch animation cracks it",placeholder,,Selim
 sfx_infect_tick,audio,Sfx Infect Tick,Aura drain loop,placeholder,,
 sfx_hit,audio,Sfx Hit,Player hit,placeholder,,
 sfx_zone_clear,audio,Sfx Zone Clear,Zone cleared,placeholder,,
@@ -260,6 +262,8 @@ sfx_hatch,audio,Sfx Hatch,Egg hatch,placeholder,,
 sfx_reveal_rare,audio,Sfx Reveal Rare,Legendary+ reveal,placeholder,,
 sfx_rebirth,audio,Sfx Rebirth,Rebirth,placeholder,,
 sfx_purchase,audio,Sfx Purchase,Purchase,placeholder,,
+sfx_unit_windup,audio,Sfx Unit Windup,Unit charging a lunge,placeholder,,
+sfx_egg_shake,audio,Sfx Egg Shake,"Egg rocking during the hatch build-up (one per shake)",placeholder,,
 music_hub,audio,Music Hub,Hub music,placeholder,,
 music_zone_early,audio,Music Zone Early,Zones 1-7 music,placeholder,,
 music_zone_mid,audio,Music Zone Mid,Zones 8-14 music,placeholder,,
