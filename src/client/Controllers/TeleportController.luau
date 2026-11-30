@@ -70,8 +70,8 @@ end
 function TeleportController.start()
 	panel = Ui.screen("ui_teleport", at(0.5, -280, 0.5, -190), size(560, 380))
 	panel.Visible = false
-	Ui.text(panel, "Title", "TELEPORT", size(22, 12), size(460, 35), 29)
-	Ui.button(panel, "Close", "X", size(0, 0), size(44, 44), function()
+	Ui.title(panel, "TELEPORT")
+	Ui.close(panel, function()
 		panel.Visible = false
 	end)
 	local hint = Ui.text(

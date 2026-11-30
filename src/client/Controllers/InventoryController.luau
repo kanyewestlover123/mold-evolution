@@ -309,8 +309,8 @@ function InventoryController.start()
 	panel = Ui.screen("ui_inventory", at(0.5, -335, 0.5, -174), size(670, 348))
 	panel.Visible = false
 	-- Tabs sit in the title row at full touch height; the title takes the rest.
-	title = Ui.text(panel, "Title", "SPORES", size(246, 12), size(360, 35), 27)
-	Ui.button(panel, "Close", "X", size(624, 11), size(35, 40), function()
+	title = Ui.title(panel, "SPORES", 246)
+	Ui.close(panel, function()
 		panel.Visible = false
 	end)
 	sporesTab = Ui.button(panel, "SporesTab", "SPORES", size(16, 8), size(104, 44), function()
@@ -371,8 +371,8 @@ function InventoryController.start()
 
 	fusePanel = Ui.screen("ui_fuse", at(0.5, -305, 0.5, -155), size(610, 310))
 	fusePanel.Visible = false
-	Ui.text(fusePanel, "Title", "FUSE SPORES", size(20, 12), size(528, 35), 28)
-	Ui.button(fusePanel, "Close", "X", size(563, 11), size(35, 40), function()
+	Ui.title(fusePanel, "FUSE SPORES")
+	Ui.close(fusePanel, function()
 		fusePanel.Visible = false
 	end)
 	Ui.text(fusePanel, "Recipe", "NORMAL → GOLD → RAINBOW", size(22, 63), size(566, 23), 21)

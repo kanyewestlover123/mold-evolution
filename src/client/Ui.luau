@@ -20,10 +20,9 @@ Ui.rarity = Theme.rarity
 Ui.short = Format.short
 
 local canvas: Frame? = nil
--- Panel face (Ui.panel) or menu accent bar (Ui.screen) when the ID has no
--- designed shell yet. Keys are ui_* manifest IDs, plus ReadyBadge (not art).
+-- Panel face (Ui.panel) or menu title bar (Ui.screen) colour when the built-in
+-- look is used. Keys are ui_* manifest IDs.
 local palette: { [string]: Color3 } = {
-	ReadyBadge = colors.red,
 	ui_xp_level = colors.navy,
 	ui_vip_badge = colors.yellow,
 	ui_health_bar = colors.navy,
@@ -118,8 +117,8 @@ end
 local USE_SCREEN_SHELLS = false
 
 --- A menu that opens above the HUD, like the reference shops: a coloured stud
---- title bar (the caller's "Title" text sits in it, left-aligned, with the X
---- on the right) over a dark body.
+--- title bar over a dark body. Callers add Ui.title and Ui.close into the bar
+--- and their content below Theme.HEADER.
 function Ui.screen(id: string, pos: UDim2, size: UDim2): Frame
 	local frame = if USE_SCREEN_SHELLS then shell(id, pos, size) else nil
 	if not frame then
@@ -168,7 +167,6 @@ function Ui.screen(id: string, pos: UDim2, size: UDim2): Frame
 		Theme.studs(header, 14, 0.78)
 		Theme.shine(header, 16)
 		header.Parent = block
-		block:SetAttribute("MenuScreen", true)
 		frame = block
 	end
 	local out = frame :: Frame
@@ -198,18 +196,52 @@ function Ui.text(
 	label.BackgroundTransparency = 1
 	label.Text = text
 	Theme.type(label, maxSize or 22)
-	if name == "Title" and parent:GetAttribute("MenuScreen") then
-		-- A menu title: big, left-aligned and centred in the title bar.
-		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.Position = UDim2.new(pos.X, UDim.new(0, 9))
-		label.Size = UDim2.new(size.X, UDim.new(0, Theme.HEADER - 20))
-		local stroke = label:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Thickness = 3
-		end
-	end
 	label.Parent = parent
 	return label
+end
+
+--- A menu's title: big, left-aligned in the title bar, stopping short of the
+--- X. `left` moves it right of anything else in the bar (inventory tabs).
+--- Calling it again updates the text.
+function Ui.title(panel: Instance, text: string, left: number?): TextLabel
+	local x = left or 22
+	local label = Ui.text(
+		panel,
+		"Title",
+		text,
+		UDim2.fromOffset(x, 9),
+		UDim2.new(1, -x - 62, 0, Theme.HEADER - 20),
+		32
+	)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Thickness = 3
+	end
+	return label
+end
+
+--- An icon from Theme.icons by key: the friend's art for its manifest ID when
+--- installed, else the placeholder emoji drawn as text.
+function Ui.icon(parent: Instance, key: string, pos: UDim2, size: UDim2): GuiObject
+	local icon = Theme.icons[key]
+	assert(icon, `Ui.icon: no Theme.icons entry {key}`)
+	local out: GuiObject
+	if Assets.isReal(icon.id) then
+		out = Assets.ui(icon.id)
+	else
+		local glyph = Instance.new("TextLabel")
+		glyph.BackgroundTransparency = 1
+		glyph.Font = Enum.Font.FredokaOne
+		glyph.TextScaled = true
+		glyph.Text = icon.glyph
+		out = glyph
+	end
+	out.Name = "Icon"
+	out.Position = pos
+	out.Size = size
+	out.Parent = parent
+	return out
 end
 
 function Ui.button(
@@ -228,33 +260,40 @@ function Ui.button(
 	button.TextTransparency = 1
 	button.Text = text
 	button.AutoButtonColor = true
-	local tint = color or (if name == "Close" or name == "Leave" then colors.red else colors.green)
-	Theme.block(button, tint)
+	Theme.block(button, color or colors.green)
 	local label =
 		Ui.text(button, "Caption", text, UDim2.fromOffset(5, 1), UDim2.new(1, -10, 1, -7), 22)
 	button:GetPropertyChangedSignal("Text"):Connect(function()
 		label.Text = button.Text
 	end)
-	if name == "Close" then
-		-- Every menu's close button: same size (a full touch target), same
-		-- corner, centred in the title bar.
-		button.Size = UDim2.fromOffset(44, 44)
-		button.Position = UDim2.new(1, -52, 0, (Theme.HEADER - 44) / 2 - 1)
-		label.Text = "X"
-		local constraint = label:FindFirstChildOfClass("UITextSizeConstraint")
-		if constraint then
-			constraint.MaxTextSize = 30
-		end
-	end
 	Theme.press(button)
 	button.Parent = parent
 	button.Activated:Connect(onClick)
 	return button
 end
 
+--- Every menu's red X: the same full touch target in the same corner,
+--- centred in the title bar.
+function Ui.close(panel: Instance, onClick: () -> ()): TextButton
+	local button = Ui.button(
+		panel,
+		"Close",
+		"X",
+		UDim2.new(1, -52, 0, (Theme.HEADER - 44) / 2 - 1),
+		UDim2.fromOffset(44, 44),
+		onClick,
+		colors.red
+	)
+	local caption = button:FindFirstChild("Caption")
+	local constraint = caption and caption:FindFirstChildOfClass("UITextSizeConstraint")
+	if constraint then
+		constraint.MaxTextSize = 30
+	end
+	return button
+end
+
 --- A square HUD menu tile like the reference's left-side buttons: a big icon
---- with its name across the bottom. `icon` is placeholder glyph text until
---- the friend's icons land.
+--- (`icon` is a Theme.icons key) with its name across the bottom.
 function Ui.tile(
 	parent: Instance,
 	name: string,
@@ -268,15 +307,7 @@ function Ui.tile(
 	button.Text = ""
 	button.AutoButtonColor = true
 	Theme.block(button, color, 14)
-	local glyph = Instance.new("TextLabel")
-	glyph.Name = "Icon"
-	glyph.BackgroundTransparency = 1
-	glyph.Position = UDim2.fromScale(0.1, 0.06)
-	glyph.Size = UDim2.fromScale(0.8, 0.58)
-	glyph.Font = Enum.Font.FredokaOne
-	glyph.TextScaled = true
-	glyph.Text = icon
-	glyph.Parent = button
+	Ui.icon(button, icon, UDim2.fromScale(0.1, 0.06), UDim2.fromScale(0.8, 0.58))
 	local caption =
 		Ui.text(button, "Caption", text, UDim2.new(0, 2, 1, -27), UDim2.new(1, -4, 0, 22), 17)
 	caption.ZIndex = 2
@@ -410,13 +441,26 @@ function Ui.pop(object: GuiObject)
 	if object:GetAttribute("Pop") == true then
 		return -- a designed shell that plays its own pop-in (Juice)
 	end
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0.85
-	scale.Parent = object
+	-- Roblox honours one UIScale per object, so reuse one the object already
+	-- has (the hatch reveal's, or our own from a pop still playing).
+	local scale = object:FindFirstChildOfClass("UIScale")
+	local base = 1
+	if not scale then
+		local created = Instance.new("UIScale")
+		created.Name = "Pop"
+		created.Parent = object
+		scale = created
+	elseif scale.Name ~= "Pop" then
+		base = scale.Scale
+	end
+	local pop = scale :: UIScale
+	pop.Scale = base * 0.85
 	local tween =
-		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 })
-	tween.Completed:Once(function()
-		scale:Destroy()
+		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = base })
+	tween.Completed:Once(function(state)
+		if state == Enum.PlaybackState.Completed and pop.Name == "Pop" then
+			pop:Destroy()
+		end
 	end)
 	tween:Play()
 end

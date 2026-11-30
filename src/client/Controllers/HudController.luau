@@ -61,18 +61,25 @@ function HudController.start()
 	menu.Name = "Menu"
 	menu.BackgroundTransparency = 1
 	menu.Parent = root
-	local storeTile = Ui.tile(menu, "Store", "STORE", "🛒", color.red, function()
+	local storeTile = Ui.tile(menu, "Store", "STORE", "store", color.red, function()
 		HudController.open("store")
 	end)
-	local sporesTile = Ui.tile(menu, "Inventory", "SPORES", "🍄", color.yellow, function()
+	local sporesTile = Ui.tile(menu, "Inventory", "SPORES", "spores", color.yellow, function()
 		HudController.open("inventory")
 	end)
-	local rebirthTile = Ui.tile(menu, "RebirthButton", "REBIRTH", "🔄", color.blue, function()
+	local rebirthTile = Ui.tile(menu, "RebirthButton", "REBIRTH", "rebirth", color.blue, function()
 		HudController.open("rebirth")
 	end)
-	local teleportTile = Ui.tile(menu, "TeleportButton", "TELEPORT", "🌀", color.pink, function()
-		HudController.open("teleport")
-	end)
+	local teleportTile = Ui.tile(
+		menu,
+		"TeleportButton",
+		"TELEPORT",
+		"teleport",
+		color.pink,
+		function()
+			HudController.open("teleport")
+		end
+	)
 	local tiles = { storeTile, sporesTile, rebirthTile, teleportTile }
 	local ready = Ui.badge(rebirthTile)
 	ready.Visible = false
@@ -174,19 +181,11 @@ function HudController.start()
 	boosts.BackgroundTransparency = 1
 	boosts.Parent = root
 	type Promo = { button: TextButton, headline: TextLabel, price: TextLabel, tag: Frame }
-	local function promo(name: string, icon: string, tint: Color3, kind: string): Promo
+	local function promo(name: string, tint: Color3, kind: string): Promo
 		local button = Ui.button(boosts, name, "", at(), size(158, 58), function()
 			Net.send("BuyProduct", kind)
 		end, tint)
-		local glyph = Instance.new("TextLabel")
-		glyph.Name = "Icon"
-		glyph.BackgroundTransparency = 1
-		glyph.Position = size(6, 7)
-		glyph.Size = size(38, 38)
-		glyph.Font = Enum.Font.FredokaOne
-		glyph.TextScaled = true
-		glyph.Text = icon
-		glyph.Parent = button
+		Ui.icon(button, kind, size(6, 7), size(38, 38))
 		local headline = Ui.text(button, "Headline", "", size(46, 4), at(1, -52, 0, 26), 21)
 		headline.TextXAlignment = Enum.TextXAlignment.Left
 		local tag = Instance.new("Frame")
@@ -201,8 +200,8 @@ function HudController.start()
 		tag.Parent = button
 		return { button = button, headline = headline, price = price, tag = tag }
 	end
-	local trainingBuy = promo("BuyTraining", "⚡", color.blue, "trainingBoost")
-	local coinsBuy = promo("BuyCoin", "💰", color.orange, "coinBoost")
+	local trainingBuy = promo("BuyTraining", color.blue, "trainingBoost")
+	local coinsBuy = promo("BuyCoin", color.orange, "coinBoost")
 
 	-- Phone = touch with no keyboard. A "HudLayout" attribute on the local
 	-- player ("phone" / "pc") overrides it, for checking both in Studio.
@@ -256,7 +255,7 @@ function HudController.start()
 	-- Rebirth: what you have now and after, like the reference's rebirth card.
 	local confirm = Ui.screen("ui_rebirth", at(0.5, -230, 0.5, -132), size(460, 264))
 	confirm.Visible = false
-	Ui.text(confirm, "Title", "REBIRTH", size(20, 13), size(380, 34), 30)
+	Ui.title(confirm, "REBIRTH")
 	local function bonusCard(name: string, x: number, heading: string): TextLabel
 		local card = Instance.new("Frame")
 		card.Name = name
@@ -299,7 +298,7 @@ function HudController.start()
 		end,
 		color.blue
 	)
-	Ui.button(confirm, "Close", "X", size(413, 11), size(35, 40), function()
+	Ui.close(confirm, function()
 		confirm.Visible = false
 	end)
 	HudController.registerScreen("rebirth", function()

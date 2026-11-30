@@ -26,10 +26,28 @@ Theme.colors = {
 	purple = Color3.fromHex("A368FF"),
 	grey = Color3.fromHex("B9C4CC"),
 	gold = Color3.fromHex("FFB21E"),
-	navy = Color3.fromHex("222A3A"), -- menu faces
+	navy = Color3.fromHex("222A3A"), -- HUD panels without a designed shell
 	card = Color3.fromHex("2F384B"), -- cards inside a menu
-	body = Color3.fromHex("2A2E35"), -- menu body under the header
+	body = Color3.fromHex("2A2E35"), -- menu body under the title bar
 }
+
+-- HUD and store icons. Each has a manifest ID; until the friend's art is
+-- installed under that ID (an ImageLabel in ReplicatedStorage/Assets/ui),
+-- Ui.icon draws the emoji `glyph` as a PLACEHOLDER (see HANDOFF.md). Store
+-- keys are the product kinds the server knows (Monetization).
+export type Icon = { id: string, glyph: string }
+Theme.icons = {
+	store = { id = "ui_icon_store", glyph = "🛒" },
+	spores = { id = "ui_icon_spores", glyph = "🍄" },
+	rebirth = { id = "ui_icon_rebirth", glyph = "🔄" },
+	teleport = { id = "ui_icon_teleport", glyph = "🌀" },
+	trainingBoost = { id = "ui_icon_training_boost", glyph = "⚡" },
+	coinBoost = { id = "ui_icon_coin_boost", glyph = "💰" },
+	slotFill = { id = "ui_icon_slot_fill", glyph = "➕" },
+	vip = { id = "ui_icon_vip", glyph = "👑" },
+	hatch3x = { id = "ui_icon_hatch3x", glyph = "🥚" },
+	autoHatch = { id = "ui_icon_auto_hatch", glyph = "🔁" },
+} :: { [string]: Icon }
 
 -- One outline weight for every panel, card and button on the screen.
 Theme.STROKE = 3

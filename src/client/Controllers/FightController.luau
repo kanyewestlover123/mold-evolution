@@ -518,7 +518,8 @@ function FightController.start()
 		UDim2.fromOffset(92, 52),
 		function()
 			Net.send("LeaveZone")
-		end
+		end,
+		Ui.colors.red
 	)
 
 	local s = Net.client("FightStart")

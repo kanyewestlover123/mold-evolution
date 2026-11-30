@@ -89,8 +89,54 @@ All gates are green (`python scripts/check.py`, 85 specs). Not replayed in Studi
 
 ### Selim's UI shells are now used in game
 
+*(Changed again in the next section: menus now use the built-in stud look. HUD panels still use shells.)*
+
 `Ui.panel` and `Ui.screen` now use the designed shell from `ReplicatedStorage/Assets/ui/<id>` when it is there and fall back to the built-in look when it is not. The XP bar, VIP badge, health bar, enemy bars, store, inventory, fuse, egg hatch, rebirth and zone gate screens use shells. `ui_teleport` has no shell yet. Zone clear, disinfected and the reveals stay as text with no box (section 2), so `ui_zone_cleared`, `ui_disinfected`, `ui_reveal_*`, `ui_is_display`, `ui_coins`, `ui_boosts` and `ui_shop_mold` are not used. The store grid now fits 3 columns, so all 6 products show.
 
 **For Selim, two bugs in `assets/ui` (I patched the installed copies in my place, not your files):**
 - `install_ui.luau` errors with "ColorSequence must end at time=1.0". Three hazard-stripe gradients have more than Roblox's 20 keypoints and get cut before 1.0. Cap the stripes so the sequence ends at 1.0 within 20 keypoints.
 - `_build/juice.luau` does not parse. Lines starting with `(inst :: X).Prop = ...` right after another statement are "ambiguous syntax" in Luau, so no shell animation runs. Write them as `local target = inst :: X` then `target.Prop = ...`.
+
+### Lord's playtest fixes and UI restyle, 30 November
+
+- **Training "+N":** it always said +4 because it showed raw training reps (pad 1 gives 4 a second). It now shows the strength you actually gain: training x mold x spores x level x rebirths x VIP. That matches how fast the STRENGTH counter rises. A new player (Bread, Level 0) still sees +4, because that is the real gain at the start. Code: `PlayerService.strengthPerTrained`, used by `TrainingService`.
+- **Behind the hub gate:** players could walk into the strip behind the Zone 1 gate. An invisible wall (`HubGateBackWall`, `WorldService`) right behind the doorway now closes it, wall to wall and taller than any jump.
+- **First-steps hint:** "Train on a pad to the left · Zone 1 straight ahead" now hides once the player has trained, this session or ever (from saved data: trained above the start value, or any rebirth).
+- **New UI look**, copied from Lord's two reference recordings and the vault's stud-UI notes: flat bright faces with embossed studs, a lit strip on top, a dark lip along the bottom, a thick ink outline, and a squash when pressed. No colour fades.
+  - Menus have a coloured stud title bar with the title on the left and a red X, over a dark body. Code: `Ui.screen`, `Ui.title`, `Ui.close`.
+  - HUD: four square icon tiles (Store, Spores, Rebirth, Teleport). They sit left on PC and top right on phones. Rebirth gets a bouncing "!" when ready. The boost buttons show the next step and its price ("x2 TRAINING · R$ 3").
+  - Store: BOOSTS and PASSES sections, with one bright tile per product. Tiles are built once and update in place.
+  - Rebirth: NOW / AFTER REBIRTH strength cards, a level bar, and a button that turns blue when you can rebirth.
+- **Menus no longer use the installed shells.** Lord did not like how they read, so `Ui.screen` uses the built-in look even when a `ui_*` shell is installed. To switch the shells back on, set `USE_SCREEN_SHELLS = true` at the top of `src/client/Ui.luau`. HUD panels (`Ui.panel`: XP bar, VIP badge, health and enemy bars) still use shells.
+- **Cleanup:**
+  - `Ui.pop` no longer adds a second UIScale to a frame that already has one (the hatch reveal did this, and Roblox honours only one).
+  - Close buttons and titles go through one helper each instead of special-casing the name "Close" inside `Ui.button`.
+  - The unused `ReadyBadge` colour is removed.
+
+**For Selim: the icons are placeholders, please design them.** Every icon on the HUD tiles, the boost buttons and the store tiles is an emoji drawn as text, standing in until you make real ones. They are not final art. Each one has a manifest ID (status `placeholder`, owner you):
+
+| ID | Placeholder | Where |
+| --- | --- | --- |
+| `ui_icon_store` | 🛒 | HUD Store tile |
+| `ui_icon_spores` | 🍄 | HUD Spores tile |
+| `ui_icon_rebirth` | 🔄 | HUD Rebirth tile |
+| `ui_icon_teleport` | 🌀 | HUD Teleport tile |
+| `ui_icon_training_boost` | ⚡ | HUD training offer and store tile |
+| `ui_icon_coin_boost` | 💰 | HUD coin offer and store tile |
+| `ui_icon_slot_fill` | ➕ | Store, Fill Slots |
+| `ui_icon_vip` | 👑 | Store, VIP |
+| `ui_icon_hatch3x` | 🥚 | Store, 3x Hatch |
+| `ui_icon_auto_hatch` | 🔁 | Store, Auto Hatch |
+
+To deliver one, put an `ImageLabel` (transparent background) named exactly the ID in `ReplicatedStorage/Assets/ui/`, then set its status in the manifest. `Ui.icon` picks it up automatically: no code change. The code sets its position and size, so design square icons. The emoji and IDs live in one table, `Theme.icons` in `src/client/Theme.luau`.
+
+**Checks:** all gates green (`python scripts/check.py`, 85 specs). Seen in Studio Play:
+- the HUD on PC and in the phone layout
+- the store (both sections)
+- the rebirth screen, before and after Level 100
+- training showing +4, then +8 at Level 100
+- the hint hiding after training
+- the gate wall stopping a walk and a jump
+- after the cleanup: the Spores, Fuse, Teleport and Zone 1 gate menus, with no script errors
+
+Not opened live: the egg menu (it uses the same title and close helpers). Not tried on a real phone.

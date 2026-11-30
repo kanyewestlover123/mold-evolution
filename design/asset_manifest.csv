@@ -248,6 +248,16 @@ ui_store,ui,Ui Store,Robux store,in_progress,assets/ui/install_ui.luau,Selim
 ui_boosts,ui,Ui Boosts,Boost buttons,in_progress,assets/ui/install_ui.luau,Selim
 ui_vip_badge,ui,Ui Vip Badge,VIP badge,in_progress,assets/ui/install_ui.luau,Selim
 ui_icons,ui,Ui Icons,App icon / thumbnails,in_progress,assets/ui/icons/icon_512.png,Selim
+ui_icon_store,ui,Ui Icon Store,HUD Store tile icon (emoji placeholder in code),placeholder,,Selim
+ui_icon_spores,ui,Ui Icon Spores,HUD Spores tile icon (emoji placeholder in code),placeholder,,Selim
+ui_icon_rebirth,ui,Ui Icon Rebirth,HUD Rebirth tile icon (emoji placeholder in code),placeholder,,Selim
+ui_icon_teleport,ui,Ui Icon Teleport,HUD Teleport tile icon (emoji placeholder in code),placeholder,,Selim
+ui_icon_training_boost,ui,Ui Icon Training Boost,Training boost icon, HUD offer and store (emoji placeholder in code),placeholder,,Selim
+ui_icon_coin_boost,ui,Ui Icon Coin Boost,Coin boost icon, HUD offer and store (emoji placeholder in code),placeholder,,Selim
+ui_icon_slot_fill,ui,Ui Icon Slot Fill,Fill slots store icon (emoji placeholder in code),placeholder,,Selim
+ui_icon_vip,ui,Ui Icon Vip,VIP store icon (emoji placeholder in code),placeholder,,Selim
+ui_icon_hatch3x,ui,Ui Icon Hatch3x,3x hatch store icon (emoji placeholder in code),placeholder,,Selim
+ui_icon_auto_hatch,ui,Ui Icon Auto Hatch,Auto hatch store icon (emoji placeholder in code),placeholder,,Selim
 fx_infect_aura,effect,Fx Infect Aura,Aura around player,in_progress,assets/effect/install_effects.luau,Selim
 fx_collision_hit,effect,Fx Collision Hit,Hit flash on player,in_progress,assets/effect/install_effects.luau,Selim
 fx_unit_infected,effect,Fx Unit Infected,Unit becomes infected,in_progress,assets/effect/install_effects.luau,Selim

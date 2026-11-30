@@ -64,7 +64,7 @@ local function renderButtons()
 	end
 	local s = ClientState.data
 	renderEgg()
-	Ui.text(panel, "Title", `EGG {eggIndex}`, size(20, 12), size(500, 34), 29)
+	Ui.title(panel, `EGG {eggIndex}`)
 	Ui.button(buttons, "One", "Hatch 1", UDim2.fromScale(0, 0), UDim2.fromScale(0.32, 1), function()
 		Net.send("Hatch", eggIndex, 1)
 	end, Ui.colors.green)
@@ -124,7 +124,7 @@ function HatchController.start()
 	buttons.Size = size(414, 43)
 	buttons.Parent = panel
 	results = Ui.text(panel, "Results", "", size(18, 258), size(584, 55), 17)
-	Ui.button(panel, "Close", "X", size(574, 11), size(35, 40), function()
+	Ui.close(panel, function()
 		panel.Visible = false
 	end)
 

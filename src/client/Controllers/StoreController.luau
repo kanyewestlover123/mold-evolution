@@ -26,11 +26,11 @@ type Tile = {
 	title: TextLabel,
 	description: TextLabel,
 	buy: TextButton,
+	tag: Frame?,
 }
 
 type Product = {
-	kind: string,
-	icon: string,
+	kind: string, -- also its Theme.icons key
 	tint: Color3,
 	tag: string?,
 	offer: (state: any) -> Offer,
@@ -55,7 +55,6 @@ local sections: { { title: string, products: { Product } } } = {
 		products = {
 			{
 				kind = "trainingBoost",
-				icon = "⚡",
 				tint = color.blue,
 				offer = function(s)
 					local step = Monetization.trainingBoost[s.trainingBoostSteps + 1]
@@ -64,7 +63,6 @@ local sections: { { title: string, products: { Product } } } = {
 			},
 			{
 				kind = "coinBoost",
-				icon = "💰",
 				tint = color.orange,
 				offer = function(s)
 					local step = Monetization.coinBoost[s.coinBoostSteps + 1]
@@ -73,7 +71,6 @@ local sections: { { title: string, products: { Product } } } = {
 			},
 			{
 				kind = "slotFill",
-				icon = "➕",
 				tint = color.pink,
 				offer = function(s)
 					local step = Monetization.slotFill[s.missingSlots]
@@ -92,7 +89,6 @@ local sections: { { title: string, products: { Product } } } = {
 		products = {
 			{
 				kind = "vip",
-				icon = "👑",
 				tint = color.gold,
 				tag = "BEST!",
 				offer = function(s)
@@ -106,7 +102,6 @@ local sections: { { title: string, products: { Product } } } = {
 			},
 			{
 				kind = "hatch3x",
-				icon = "🥚",
 				tint = color.purple,
 				offer = function(s)
 					return {
@@ -119,7 +114,6 @@ local sections: { { title: string, products: { Product } } } = {
 			},
 			{
 				kind = "autoHatch",
-				icon = "🔁",
 				tint = color.cyan,
 				offer = function(s)
 					return {
@@ -145,15 +139,7 @@ local function buildTile(row: Frame, index: number, product: Product)
 	tile.Size = size(TILE_W, TILE_H)
 	Theme.block(tile, product.tint, 12, { shine = false })
 
-	local icon = Instance.new("TextLabel")
-	icon.Name = "Icon"
-	icon.BackgroundTransparency = 1
-	icon.Position = size(8, 8)
-	icon.Size = size(52, 52)
-	icon.Font = Enum.Font.FredokaOne
-	icon.TextScaled = true
-	icon.Text = product.icon
-	icon.Parent = tile
+	Ui.icon(tile, product.kind, size(8, 8), size(52, 52))
 
 	local title = Ui.text(tile, "Name", "", size(64, 8), at(1, -70, 0, 28), 24)
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -161,25 +147,27 @@ local function buildTile(row: Frame, index: number, product: Product)
 	description.TextXAlignment = Enum.TextXAlignment.Left
 	description.TextYAlignment = Enum.TextYAlignment.Top
 
+	local tag: Frame? = nil
 	if product.tag then
-		local tag = Instance.new("Frame")
-		tag.Name = "Tag"
-		tag.AnchorPoint = Vector2.new(0.5, 0.5)
-		tag.Position = at(1, -30, 0, 14)
-		tag.Size = size(58, 22)
-		tag.Rotation = 10
-		tag.BackgroundColor3 = color.red
-		tag.ZIndex = 3
-		Theme.corner(tag, 6)
-		Theme.stroke(tag, color.ink, 2)
-		Ui.text(tag, "Text", product.tag, size(3, 0), at(1, -6, 1, 0), 15).ZIndex = 3
-		tag.Parent = tile
+		local badge = Instance.new("Frame")
+		badge.Name = "Tag"
+		badge.AnchorPoint = Vector2.new(0.5, 0.5)
+		badge.Position = at(1, -30, 0, 14)
+		badge.Size = size(58, 22)
+		badge.Rotation = 10
+		badge.BackgroundColor3 = color.red
+		badge.ZIndex = 3
+		Theme.corner(badge, 6)
+		Theme.stroke(badge, color.ink, 2)
+		Ui.text(badge, "Text", product.tag, size(3, 0), at(1, -6, 1, 0), 15).ZIndex = 3
+		badge.Parent = tile
+		tag = badge
 	end
 
 	local buy = Ui.button(tile, "Buy", "", at(0, 10, 1, -50), at(1, -20, 0, 40), function()
 		Net.send("BuyProduct", product.kind)
 	end, color.green)
-	tiles[product.kind] = { title = title, description = description, buy = buy }
+	tiles[product.kind] = { title = title, description = description, buy = buy, tag = tag }
 	tile.Parent = row
 end
 
@@ -198,6 +186,9 @@ local function render()
 				or (if offer.price > 0 then `R$ {offer.price}` else "GET PASS")
 			tile.buy.BackgroundColor3 = if offer.unavailable then color.well else color.green
 			tile.buy.Interactable = offer.unavailable == nil
+			if tile.tag then
+				tile.tag.Visible = offer.unavailable == nil
+			end
 		end
 	end
 end
@@ -205,8 +196,8 @@ end
 function StoreController.start()
 	panel = Ui.screen("ui_store", at(0.5, -346, 0.5, -176), size(692, 352))
 	panel.Visible = false
-	Ui.text(panel, "Title", "STORE", size(22, 12), size(560, 35), 32)
-	Ui.button(panel, "Close", "X", size(645, 11), size(35, 40), function()
+	Ui.title(panel, "STORE")
+	Ui.close(panel, function()
 		panel.Visible = false
 	end)
 

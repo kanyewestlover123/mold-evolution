@@ -82,7 +82,7 @@ function PortalController.start()
 
 	local panel = Ui.screen("ui_portal_recommended", at(0.5, -240, 0.5, -148), size(480, 296))
 	panel.Visible = false
-	local title = Ui.text(panel, "Title", "", size(20, 12), size(396, 35), 27)
+	local title = Ui.title(panel, "")
 	local target = Ui.text(panel, "Recommended", "", size(22, 67), size(436, 27), 22)
 	target.TextColor3 = color.yellow
 	local current = Ui.text(panel, "Current", "", size(22, 98), size(436, 27), 24)
@@ -174,7 +174,7 @@ function PortalController.start()
 		end,
 		color.blue
 	)
-	Ui.button(panel, "Close", "X", size(434, 11), size(35, 40), function()
+	Ui.close(panel, function()
 		panel.Visible = false
 	end)
 	HudController.registerScreen("portal", function()
