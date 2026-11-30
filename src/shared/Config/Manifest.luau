@@ -1458,6 +1458,12 @@ return {
 		status = "in_progress",
 	},
 	{
+		id = "ui_teleport",
+		type = "ui",
+		name = "Ui Teleport",
+		status = "placeholder",
+	},
+	{
 		id = "ui_disinfected",
 		type = "ui",
 		name = "Ui Disinfected",

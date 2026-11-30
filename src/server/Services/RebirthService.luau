@@ -22,7 +22,7 @@ local function rebirth(player: Player)
 		return
 	end
 	if not Progression.canRebirth(d.level) then
-		PlayerService.notify(player, "Rebirth needs Level 100.")
+		PlayerService.notify(player, "You need Level 100 to rebirth.")
 		return
 	end
 	d.rebirths += 1
@@ -34,7 +34,7 @@ local function rebirth(player: Player)
 		Assets.playEffect("fx_rebirth", root)
 	end
 	Assets.playSound("sfx_rebirth")
-	PlayerService.notify(player, `Rebirth {d.rebirths}! +2% IS`)
+	PlayerService.notify(player, `Rebirth {d.rebirths}! You now have +{d.rebirths * 2}% strength.`)
 	DataService.changed(player)
 end
 

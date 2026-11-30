@@ -184,7 +184,7 @@ local function exitRun(player: Player)
 		if amount > 0 then
 			PlayerService.notify(
 				player,
-				`Run ended. Lost {WorldService.short(amount)} unbanked coins.`
+				`Run ended. You lost {WorldService.short(amount)} coins you had not cashed out.`
 			)
 		end
 	end
@@ -259,7 +259,7 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 				ZoneService.leave(player, true)
 				PlayerService.notify(
 					player,
-					`Disinfected. Lost {WorldService.short(a.stake)} unbanked coins.`
+					`Disinfected! You lost {WorldService.short(a.stake)} coins you had not cashed out.`
 				)
 				return
 			end
@@ -303,14 +303,15 @@ function ZoneService.start()
 				return
 			end
 			if source.payout == nil then
-				PlayerService.notify(player, "Infect every enemy to open the next zone.")
+				PlayerService.notify(player, "Infect every enemy in this zone to open the gate.")
 				return
 			end
 		elseif source then
 			return
 		end
 		offers[player] = { zone = zone, trigger = trigger, character = character, source = source }
-		Net.server("PortalOffer"):FireClient(player, zone, if source then source.payout else 0)
+		Net.server("PortalOffer")
+			:FireClient(player, zone, if source then source.payout else 0, trigger.Position)
 	end)
 	Net.onServer("EnterZone", 0.5, function(player, zone)
 		local offer = offers[player]
@@ -331,10 +332,42 @@ function ZoneService.start()
 			return
 		end
 		if (root.Position - offer.trigger.Position).Magnitude > GameConfig.interactDistance then
-			PlayerService.notify(player, "Walk back to the gate to enter.")
+			PlayerService.notify(player, "Walk back to the gate to go in.")
 			return
 		end
 		enter(player, offer.zone, if offer.source then offer.source.payout or 0 else 0)
+	end)
+	-- Teleport menu: pay coins to start a fresh run at a later zone. Only from
+	-- outside a run, and only to a zone whose previous zone was cleared before.
+	Net.onServer("TeleportZone", 1, function(player, zone)
+		if typeof(zone) ~= "number" or zone ~= zone or fights[player] then
+			return
+		end
+		local d = DataService.get(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not d or not humanoid or humanoid.Health <= 0 then
+			return
+		end
+		local factor = GameConfig.teleport.priceFactor
+		local ok, why = Economy.canTeleport(zone, d.zonesCleared, d.coins, Balance.zones, factor)
+		if not ok then
+			if why == "locked" then
+				PlayerService.notify(player, `Clear Zone {zone - 1} first to unlock this teleport.`)
+			elseif why == "coins" then
+				local price = Economy.teleportPrice(zone, Balance.zones, factor) :: number
+				PlayerService.notify(
+					player,
+					`You need {WorldService.short(price)} coins to teleport to Zone {zone}.`
+				)
+			end
+			return
+		end
+		local price = Economy.teleportPrice(zone, Balance.zones, factor) :: number
+		d.coins -= price
+		DataService.changed(player)
+		offers[player] = nil
+		enter(player, zone, 0)
 	end)
 	WorldService.onExit(exitRun)
 	Net.onServer("LeaveZone", 0.5, exitRun)

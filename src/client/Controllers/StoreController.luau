@@ -35,14 +35,14 @@ local function render()
 		{
 			kind = "vip",
 			title = "VIP",
-			description = "×1.25 IS, coins and XP\n+1 slot and VIP altar",
+			description = "×1.25 strength, coins and XP\n+1 spore slot and the VIP altar",
 			tint = color.yellow,
 			price = Monetization.passes.vip.price,
 			unavailable = if state.vip then "OWNED" else nil,
 		},
 		{
 			kind = "trainingBoost",
-			title = "TRAINING +1×",
+			title = "TRAINING BOOST",
 			description = `Now ×{state.trainingBoost} · up to ×6`,
 			tint = color.blue,
 			price = if training then training.price else 0,
@@ -50,7 +50,7 @@ local function render()
 		},
 		{
 			kind = "coinBoost",
-			title = "COINS +1×",
+			title = "COIN BOOST",
 			description = `Now ×{state.coinBoost} · up to ×6`,
 			tint = color.orange,
 			price = if coins then coins.price else 0,

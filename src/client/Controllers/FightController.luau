@@ -177,7 +177,8 @@ local function showObjective(view: View)
 	local risk = if view.info.stake > 0
 		then `  ·  {Ui.short(view.info.stake)} coins at risk`
 		else ""
-	objective.Text = `Aura attacks automatically  ·  {view.remaining} enemies left{risk}`
+	local enemies = if view.remaining == 1 then "enemy" else "enemies"
+	objective.Text = `Your aura infects enemies near you  ·  {view.remaining} {enemies} left{risk}`
 end
 
 local function onStart(info: any)
@@ -241,10 +242,19 @@ local function onStart(info: any)
 	Ui.text(
 		healthPanel,
 		"Value",
-		string.upper(`{info.zone} · {info.name}`),
+		string.upper(`Zone {info.zone}: {info.name}`),
 		UDim2.fromOffset(4, 1),
 		UDim2.new(1, -8, 0, 25),
 		18
+	)
+	-- The zone's name across the screen as the player comes through the gate.
+	Ui.announce(
+		string.upper(`Zone {info.zone}: {info.name}`),
+		if info.finalZone
+			then "The final zone. Infect every enemy!"
+			else "Infect every enemy to open the next gate",
+		Ui.colors.yellow,
+		2
 	)
 	Assets.playMusic(musicFor(info.zone))
 end
@@ -289,7 +299,7 @@ local function onEvent(kind: string, arg: any)
 			Assets.playSound("sfx_hit", r)
 		end
 	elseif kind == "disinfected" and arg == 0 then
-		Ui.announce("DISINFECTED!", "Back to the entrance", Ui.colors.red)
+		Ui.announce("DISINFECTED!", "Back to the start of the zone", Ui.colors.red)
 	elseif kind == "cleared" and v then
 		if v.aura then
 			v.aura:Destroy()
@@ -311,11 +321,11 @@ local function onEvent(kind: string, arg: any)
 			label.Text = `CASH OUT\n{payout} COINS`
 		end
 		objective.Text = if v.info.finalZone
-			then `Step onto Cash Out to bank {payout} coins.`
-			else `Bank {payout} coins on the gold pad or risk them in the next zone.`
+			then `Step onto the gold pad to cash out {payout} coins.`
+			else `Cash out {payout} coins on the gold pad, or risk them in the next zone.`
 		Ui.announce(
 			`ZONE {v.info.zone} CLEARED!`,
-			`+{payout} COINS READY TO BANK`,
+			`+{payout} COINS READY TO CASH OUT`,
 			Ui.colors.green,
 			2.2
 		)

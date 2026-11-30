@@ -28,10 +28,11 @@ export type EventName =
 	| "TrainingTap" -- () bonus rep on the current pad
 	| "EnterZone" -- (zone: number)
 	| "LeaveZone" -- ()
+	| "TeleportZone" -- (zone: number) pay coins to start a run at that zone
 	| "BuyProduct" -- (kind: string) "vip" | "hatch3x" | "autoHatch" | "slotFill" | "trainingBoost" | "coinBoost"
 	-- server -> client
 	| "State" -- (snapshot) everything the HUD shows
-	| "PortalOffer" -- (zone: number, atRisk: number)
+	| "PortalOffer" -- (zone: number, atRisk: number, gate: Vector3)
 	| "FightStart" -- (info) zone, server start time, units
 	| "FightUpdate" -- (health, unitHealth[]) owner only
 	| "FightUnits" -- (snapshot: buffer) owner only, unreliable, every tick (Core/Chase.encode)
@@ -55,6 +56,7 @@ local ALL: { EventName } = {
 	"TrainingTap",
 	"EnterZone",
 	"LeaveZone",
+	"TeleportZone",
 	"BuyProduct",
 	"State",
 	"PortalOffer",

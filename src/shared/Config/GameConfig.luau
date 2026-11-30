@@ -142,6 +142,23 @@ GameConfig.hub = {
 -- Interaction distance for hub stands (mold shop, eggs, fuse, rebirth)
 GameConfig.interactDistance = 14
 
+-- A zone gate's popup closes once the player walks this far from the gate.
+GameConfig.portalCloseDistance = 18
+
+-- Zone gates: a doorway with a see-through screen showing the next zone.
+GameConfig.gate = {
+	width = 12, -- studs, the screen between the pillars
+	height = 10,
+	wallInset = 1.5, -- the arena gate's screen sits this far inside the far wall
+}
+
+-- Teleport menu: pay coins to start a run at a later zone. Only zones whose
+-- previous zone the player has cleared before are open. Price of zone N =
+-- priceFactor x the base clear payout of zone N-1 (see Economy.teleportPrice).
+GameConfig.teleport = {
+	priceFactor = 1, -- placeholder, Lord to tune
+}
+
 -- Spore slots (design contract: start 3, VIP +1, cap 6)
 GameConfig.slots = {
 	start = 3,

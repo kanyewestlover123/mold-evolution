@@ -65,3 +65,11 @@ Built in a cloud session with no Studio, so none of this has been playtested yet
 
 Also: `Manifest.luau` was re-exported. Your status updates in the CSV (placeholder -> in_progress) had never been exported. Nothing reads that field, so nothing changes in game.
 
+### Extra: Lord's playtest notes, 30 November (gates, wording, teleport)
+
+- **Gate popup:** the green button says ENTER ZONE whenever you are at or above the recommended strength. It only says RISK IT & ENTER (or ENTER ANYWAY in the hub) when you are under it. The popup closes once you walk 18 studs from the gate (`GameConfig.portalCloseDistance`).
+- **Plain English everywhere:** "IS" is now "strength" on every screen and sign ("Recommended strength: 77", "Your strength: 8.1K", "891 STRENGTH" on the HUD). "10375% of recommended" now reads "You are 103 times stronger than recommended". Also LV became Level, bank became cash out, pass became game pass, and server messages are full sentences.
+- **Zone screens (like the reference's stage doors):** each arena's next-zone gate is now a doorway in the middle of the far wall. A see-through screen across it shows the zone number, name and recommended strength. Each player sees it red, saying "Infect every enemy in Zone N", until they clear the zone. Then it turns blue and says "Walk in to enter". The screen is solid. Walking into it opens the gate popup. Going in shows the zone name across the top of the screen. The hub's Zone 1 gate uses the same screen and is always open.
+- **Teleport menu:** a new TELEPORT button (beside REBIRTH on PC, beside STORE on phones, hidden during a run) lists Zones 2-20. A zone opens once you have cleared the zone before it in any run. Paying coins starts a fresh run there. Price = `GameConfig.teleport.priceFactor` (placeholder 1) x the zone before's base clear payout, so Zone 2 is 170 and Zone 4 is 1.3K. **Lord:** please tune this, and move it into the sheet when the Params tab gets a row for it.
+
+**For Selim:** new UI placeholder `ui_teleport` (manifest row added). The arena gate moved from (14, -38) to the centre of the far wall, (0, -43.5) from the arena centre, so `zone_XX_portal` art now stands there. The screen, its frame and the dark doorway behind it are code-built parts in front of your portal art.

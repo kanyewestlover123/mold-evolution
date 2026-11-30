@@ -106,7 +106,7 @@ local function equip(player: Player, id: unknown, variant: unknown)
 		return
 	end
 	if not Inventory.canEquip(d.spores, d.equippedSpores, id, v, PlayerService.slots(player)) then
-		PlayerService.notify(player, "No free slot, or no spare copy to equip.")
+		PlayerService.notify(player, "No free slot, or no spare copy of that spore to equip.")
 		return
 	end
 	table.insert(d.equippedSpores, { id = id, variant = v })
@@ -157,7 +157,7 @@ local function fuse(player: Player, id: unknown, variant: unknown)
 		return
 	end
 	if variant == "rainbow" then
-		PlayerService.notify(player, "Rainbow is the top version; it cannot be fused.")
+		PlayerService.notify(player, "Rainbow is the best version. It cannot be fused further.")
 		return
 	end
 	local result = Inventory.fuse(
@@ -168,7 +168,10 @@ local function fuse(player: Player, id: unknown, variant: unknown)
 		GameConfig.hatch.fuseCost
 	)
 	if not result then
-		PlayerService.notify(player, `Need {GameConfig.hatch.fuseCost} unequipped copies to fuse.`)
+		PlayerService.notify(
+			player,
+			`You need {GameConfig.hatch.fuseCost} unequipped copies to fuse.`
+		)
 		return
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -207,7 +210,7 @@ function SporeService.start()
 			setAutoHatch(player, nil)
 		elseif typeof(eggIndex) == "number" and Balance.eggs[eggIndex] then
 			if not d.purchases.autoHatch then
-				PlayerService.notify(player, "Auto-hatch is a gamepass.")
+				PlayerService.notify(player, "Auto-hatch needs the Auto Hatch game pass.")
 				setAutoHatch(player, nil)
 				return
 			end

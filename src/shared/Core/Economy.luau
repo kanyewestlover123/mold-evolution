@@ -84,4 +84,41 @@ function Economy.zoneUnlocked(zoneIndex: number, zonesCleared: number): boolean
 	return zoneIndex >= 1 and zoneIndex <= zonesCleared + 1
 end
 
+--- Coins to teleport straight to zone `zoneIndex` and start a run there,
+--- skipping the zones before it. Zone 1 is never a teleport (walk in from the
+--- hub), so it returns nil, as does a zone that does not exist.
+--- price = factor x the base payout for clearing the zone before it.
+function Economy.teleportPrice(
+	zoneIndex: number,
+	zones: { { coinsPerClear: number } },
+	factor: number
+): number?
+	if zoneIndex < 2 or zoneIndex > #zones or zoneIndex % 1 ~= 0 then
+		return nil
+	end
+	return math.floor(zones[zoneIndex - 1].coinsPerClear * factor)
+end
+
+--- Can a player teleport to `zoneIndex`? They must have cleared the zone
+--- before it at least once and have the coins.
+function Economy.canTeleport(
+	zoneIndex: number,
+	zonesCleared: number,
+	coins: number,
+	zones: { { coinsPerClear: number } },
+	factor: number
+): (boolean, string?)
+	local price = Economy.teleportPrice(zoneIndex, zones, factor)
+	if not price then
+		return false, "unknown"
+	end
+	if zonesCleared < zoneIndex - 1 then
+		return false, "locked"
+	end
+	if coins < price then
+		return false, "coins"
+	end
+	return true, nil
+end
+
 return Economy

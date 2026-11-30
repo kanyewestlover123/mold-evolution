@@ -28,6 +28,7 @@ for _, name in
 		"HudController",
 		"FightController",
 		"PortalController",
+		"TeleportController",
 		"InventoryController",
 		"HatchController",
 		"StoreController",

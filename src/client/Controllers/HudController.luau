@@ -1,5 +1,5 @@
 --!strict
--- HudController: IS, coins, XP/level, boosts, VIP badge, notifications and
+-- HudController: strength, coins, XP/level, boosts, VIP badge, notifications and
 -- the buttons that open the other screens. Display only.
 
 local Players = game:GetService("Players")
@@ -46,6 +46,17 @@ function HudController.start()
 
 	local player = Players.LocalPlayer
 	local fighting = false
+	local teleportButton = Ui.button(
+		root,
+		"TeleportButton",
+		"TELEPORT",
+		at(),
+		size(88, 56),
+		function()
+			HudController.open("teleport")
+		end,
+		color.pink
+	)
 	local guide = Ui.text(root, "HubGuide", "", at(0.5, -245, 0, 92), size(490, 28), 19)
 	local function renderGuide()
 		local status = player:GetAttribute("TrainingStatus")
@@ -53,7 +64,7 @@ function HudController.start()
 		guide.Visible = not fighting
 		if typeof(rate) == "number" then
 			local input = if UserInputService.TouchEnabled then "Tap" else "Click"
-			guide.Text = `Training +{Ui.short(rate)}/sec  ·  {input} for a bonus`
+			guide.Text = `Training: +{Ui.short(rate)} strength/sec  ·  {input} for a bonus`
 			guide.TextColor3 = color.green
 		else
 			guide.Text = if typeof(status) == "string"
@@ -69,6 +80,7 @@ function HudController.start()
 		started.OnClientEvent:Connect(function()
 			fighting = true
 			renderGuide()
+			teleportButton.Visible = false
 		end)
 	end
 	local ended = Net.client("FightEnd")
@@ -76,6 +88,7 @@ function HudController.start()
 		ended.OnClientEvent:Connect(function()
 			fighting = false
 			renderGuide()
+			teleportButton.Visible = true
 		end)
 	end
 	local function bonus(processed: boolean)
@@ -101,14 +114,14 @@ function HudController.start()
 	-- Level bar bottom-centre (like the reference): clear of the chat window
 	-- (top-left on PC), the thumbstick and the jump button.
 	local xpPanel = Ui.panel("ui_xp_level", at(0.5, -135, 1, -50), size(270, 38))
-	local xpFill = Ui.bar(xpPanel, "Bar", size(52, 6), at(1, -60, 0, 24), color.blue)
-	local level = Ui.text(xpPanel, "Level", "LV 1", size(3, 0), size(46, 34), 16)
-	local xp = Ui.text(xpPanel, "XP", "", size(52, 3), at(1, -60, 0, 28), 15)
+	local xpFill = Ui.bar(xpPanel, "Bar", size(78, 6), at(1, -86, 0, 24), color.blue)
+	local level = Ui.text(xpPanel, "Level", "Level 1", size(4, 0), size(70, 34), 16)
+	local xp = Ui.text(xpPanel, "XP", "", size(78, 3), at(1, -86, 0, 28), 15)
 	local vip = Ui.panel("ui_vip_badge", at(1, -92, 0, 10), size(76, 36))
 	Ui.text(vip, "Value", "VIP", size(0, 0), at(1, 0, 1, -5))
 	vip.Visible = false
 
-	-- Stats: IS and coins as the two big numbers, each with its details in
+	-- Stats: strength and coins as the two big numbers, each with its details in
 	-- small text right under it. Bottom-left on PC; on phones it moves to the
 	-- top-left so the thumbstick (bottom-left) never covers it.
 	local stats = Instance.new("Frame")
@@ -179,6 +192,8 @@ function HudController.start()
 			stats.Position = at(0, 16, 0, 6)
 			store.Position, store.Size = at(0, 16, 0, 132), size(76, 52)
 			spores.Position, spores.Size = at(0, 16, 0, 192), size(76, 52)
+			-- Beside STORE: below SPORES the thumbstick takes over.
+			teleportButton.Position, teleportButton.Size = at(0, 100, 0, 132), size(84, 52)
 			-- Clear of the jump button: a row under REBIRTH.
 			trainingBuy.Position = at(1, -244, 0.24, 64)
 			coinsBuy.Position = at(1, -126, 0.24, 64)
@@ -188,6 +203,9 @@ function HudController.start()
 			-- Right column under REBIRTH: the PC chat window covers the top-left.
 			store.Position, store.Size = at(1, -104, 0.24, 56), size(88, 56)
 			spores.Position, spores.Size = at(1, -104, 0.24, 122), size(88, 56)
+			-- Beside REBIRTH: a fourth button in the column would reach the
+			-- boost buttons on short screens.
+			teleportButton.Position, teleportButton.Size = at(1, -208, 0.24, -10), size(96, 56)
 			trainingBuy.Position = at(1, -126, 1, -114)
 			coinsBuy.Position = at(1, -126, 1, -62)
 		end
@@ -203,7 +221,7 @@ function HudController.start()
 	Ui.text(
 		confirm,
 		"Benefit",
-		"Gain +2% infection strength per rebirth.",
+		"Each rebirth gives you +2% strength, forever.",
 		size(20, 110),
 		size(420, 25),
 		20
@@ -211,7 +229,7 @@ function HudController.start()
 	Ui.text(
 		confirm,
 		"Reset",
-		"Level and training reset. Keep coins, molds, spores and zones.",
+		"Your level and trained strength reset. You keep coins, molds, spores and zones.",
 		size(20, 141),
 		size(420, 28),
 		17
@@ -249,12 +267,12 @@ function HudController.start()
 	)
 	offline.Visible = false
 	ClientState.onChange(function(s)
-		level.Text = `LV {s.level}`
+		level.Text = `Level {s.level}`
 		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)} XP`
 		xpFill.Size =
 			UDim2.fromScale(if s.xpToMax > 0 then math.clamp(s.xp / s.xpToMax, 0, 1) else 0, 1)
 		local green = color.green:ToHex()
-		isValue.Text = `{Ui.short(s.infectionStrength)} <font color="#{green}">IS</font>`
+		isValue.Text = `{Ui.short(s.infectionStrength)} <font color="#{green}">STRENGTH</font>`
 		isDetail.Text =
 			`Trained {Ui.short(s.trainedIS)}  ·  Mold ×{Ui.short(s.moldMultiplier)}  ·  Spores +{Ui.short(
 				s.sporePower
@@ -262,14 +280,14 @@ function HudController.start()
 		coins.Text = `{Ui.short(s.coins)} COINS`
 		coinDetail.Text = if s.coinBoost > 1 or s.vip
 			then `Coin boost ×{s.coinBoost}{if s.vip then "  ·  VIP ×1.25" else ""}`
-			else "Bank coins on the gold pad after a clear"
+			else "Cash out on the gold pad after clearing a zone"
 		vip.Visible = s.vip
 		ready.Visible = s.canRebirth
-		trainingBuy.Text = `x{s.trainingBoost} TRAIN +`
-		coinsBuy.Text = `x{s.coinBoost} COINS +`
+		trainingBuy.Text = `+ TRAINING ×{s.trainingBoost}`
+		coinsBuy.Text = `+ COINS ×{s.coinBoost}`
 		status.Text = `LEVEL {s.level} / 100     ·     {if s.canRebirth
 			then "READY!"
-			else `{s.rebirths} REBIRTHS`}`
+			else `{s.rebirths} {if s.rebirths == 1 then "REBIRTH" else "REBIRTHS"}`}`
 		progress.Size = UDim2.fromScale(math.clamp(s.level / 100, 0, 1), 1)
 		accept.Text = if s.canRebirth then "REBIRTH" else "REQUIRES LEVEL 100"
 		accept.Interactable = s.canRebirth

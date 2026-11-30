@@ -72,7 +72,7 @@ local function renderButtons()
 	Ui.button(
 		buttons,
 		"Multi",
-		if s and s.hatch3x then `Hatch {m}` else `Hatch {m} (pass)`,
+		if s and s.hatch3x then `Hatch {m}` else `Hatch {m} (game pass)`,
 		UDim2.fromScale(0.34, 0),
 		UDim2.fromScale(0.32, 1),
 		function()
@@ -87,7 +87,10 @@ local function renderButtons()
 	Ui.button(
 		buttons,
 		"Auto",
-		if autoOn then "Auto: ON" elseif s and s.autoHatch then "Auto: off" else "Auto (pass)",
+		if autoOn
+			then "Auto-hatch: on"
+			elseif s and s.autoHatch then "Auto-hatch: off"
+			else "Auto-hatch (game pass)",
 		UDim2.fromScale(0.68, 0),
 		UDim2.fromScale(0.32, 1),
 		function()

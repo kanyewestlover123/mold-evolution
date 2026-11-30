@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
@@ -254,34 +255,105 @@ function WorldService.onExit(cb: (Player) -> ())
 	table.insert(exitCallbacks, cb)
 end
 
+-- The writing on a zone screen, seen from the side players walk up from (+Z).
+-- The client recolours the screen and rewrites the Status line per player
+-- (locked until every enemy in the zone before it is infected).
+local function screenText(screen: Part, zone: number)
+	local z = Balance.zones[zone]
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "ScreenGui"
+	gui.Face = Enum.NormalId.Back -- +Z, toward the player walking up
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.MaxDistance = 160
+	gui.Parent = screen
+	local function line(name: string, text: string, y: number, height: number, color: Color3)
+		local t = Instance.new("TextLabel")
+		t.Name = name
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.fromScale(0.05, y)
+		t.Size = UDim2.fromScale(0.9, height)
+		t.Font = Enum.Font.FredokaOne
+		t.TextScaled = true
+		t.TextColor3 = color
+		t.TextStrokeTransparency = 0
+		t.Text = text
+		t.Parent = gui
+		return t
+	end
+	line("Zone", `Zone {zone}`, 0.06, 0.2, Color3.fromHex("FFD12E"))
+	line("Name", z.name, 0.27, 0.16, Color3.fromHex("F4F7F2"))
+	line(
+		"Recommended",
+		`Recommended strength: {short(z.recommendedIS)}`,
+		0.47,
+		0.11,
+		Color3.fromHex("F4F7F2")
+	)
+	line("Status", "Walk in to enter", 0.72, 0.12, Color3.fromHex("6BD12F"))
+end
+
+-- A zone gate: a doorway with a see-through screen across it, like a stage
+-- door. The screen is solid; walking into it opens the gate popup (once the
+-- zone before it is cleared), and going in teleports the player through.
 local function gate(parent: Instance, pos: Vector3, zone: number, fromArena: boolean)
 	local z = Balance.zones[zone]
 	local portal = place(z.portalId, pos, parent)
 	if not Assets.isReal(z.portalId) and portal.PrimaryPart then
 		portal.PrimaryPart.Transparency = 1
 	end
-	for _, x in { -7, 7 } do
-		surface("GatePillar", pos + Vector3.new(x, 5.5, 0), Vector3.new(2, 11, 3), PORTAL, portal)
+	local G = GameConfig.gate
+	local halfOpening = G.width / 2
+	for _, x in { -1, 1 } do
+		surface(
+			"GatePillar",
+			pos + Vector3.new(x * (halfOpening + 1), (G.height + 1) / 2, 0),
+			Vector3.new(2, G.height + 1, 3),
+			PORTAL,
+			portal
+		)
 	end
-	surface("GateLintel", pos + Vector3.new(0, 11, 0), Vector3.new(16, 2, 3), PATH, portal)
+	surface(
+		"GateLintel",
+		pos + Vector3.new(0, G.height + 1, 0),
+		Vector3.new(G.width + 4, 2, 3),
+		PATH,
+		portal
+	)
 	surface(
 		"GateThreshold",
-		pos + Vector3.new(0, 0.19, 0),
-		Vector3.new(14, 0.25, 7),
+		pos + Vector3.new(0, 0.19, 1.5),
+		Vector3.new(G.width, 0.25, 6),
 		PORTAL,
 		portal
 	)
-	marker(
-		"GateSign",
-		pos + Vector3.new(0, 10, 0),
-		`ZONE {zone} · {string.upper(z.name)}\nRECOMMENDED {short(z.recommendedIS)} IS`,
-		23,
-		PORTAL,
+	-- A dim passage behind the screen, so it reads as a doorway.
+	local back = surface(
+		"Doorway",
+		pos + Vector3.new(0, G.height / 2, -1.2),
+		Vector3.new(G.width, G.height, 0.4),
+		Color3.fromHex("1B2230"),
 		portal
 	)
+	back.Material = Enum.Material.SmoothPlastic
+	local screen = surface(
+		"ZoneScreen",
+		pos + Vector3.new(0, G.height / 2, 0),
+		Vector3.new(G.width, G.height, 0.4),
+		Color3.fromHex("2FB2FF"),
+		portal
+	)
+	screen.Material = Enum.Material.Glass
+	screen.Transparency = 0.35
+	screen.CanCollide = true
+	screen:SetAttribute("Zone", zone)
+	screen:SetAttribute("FromArena", fromArena)
+	CollectionService:AddTag(screen, "ZoneScreen")
+	screenText(screen, zone)
 	local trigger = invisiblePart(
 		"Trigger",
-		Vector3.new(12, 7, 6),
+		Vector3.new(G.width, 7, 6),
 		CFrame.new(pos + Vector3.new(0, 3, 0)),
 		false,
 		portal
@@ -469,13 +541,13 @@ local function buildTraining(hub: Instance, y: number)
 			* GameConfig.training.passiveRepsPerSecond
 		local requirement = if tier.rebirthsNeeded == 0
 			then ""
-			else `\n{tier.rebirthsNeeded} rebirths`
+			else `\nNeeds {tier.rebirthsNeeded} rebirths`
 		station(
 			tostring(i),
 			tier.id,
 			Vector3.new(x, y, row * T.rowZ),
 			Vector3.new(0, 0, -row), -- face the path at z = 0
-			`{tier.name}\n+{short(gain)}/sec{requirement}`,
+			`{tier.name}\n+{short(gain)} strength/sec{requirement}`,
 			if i == 1 then Color3.fromHex("97F066") else Color3.fromHex("5FBF73")
 		)
 	end
@@ -684,13 +756,14 @@ local function buildArena(i: number)
 	marker(
 		"CashOutSign",
 		cashPos + Vector3.new(0, 1.5, 0),
-		"CASH OUT\nCLEAR THE ZONE",
+		"CASH OUT\nClear the zone first",
 		17,
 		Color3.fromHex("8D5C20"),
 		folder
 	)
 	if i < #Balance.zones then
-		gate(folder, c + Vector3.new(14, 0, -38), i + 1, true)
+		-- The next zone's screen fills a doorway in the far wall.
+		gate(folder, c + Vector3.new(0, 0, -half + GameConfig.gate.wallInset), i + 1, true)
 	end
 end
 
