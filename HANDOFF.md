@@ -86,3 +86,11 @@ A bug hunt and tidy-up of all of `src/`. No gameplay or art changes. Placeholder
 - **Removed dead code:** unit coin rewards (units only give XP, and coins come from cashing out; `Economy.unitReward` is now `Economy.unitXp`), `Economy.zoneUnlocked`, `Assets.typeOf`, `PlayerService.isVip`, `WorldService.short`, the unused `studs` argument on `Theme.block` and unused UI palette entries.
 
 All gates are green (`python scripts/check.py`, 85 specs). Not replayed in Studio yet: check a purchase sound, banking, and Zones 10, 16 and 20 the next time you play.
+
+### Selim's UI shells are now used in game
+
+`Ui.panel` and `Ui.screen` now use the designed shell from `ReplicatedStorage/Assets/ui/<id>` when it is there and fall back to the built-in look when it is not. The XP bar, VIP badge, health bar, enemy bars, store, inventory, fuse, egg hatch, rebirth and zone gate screens use shells. `ui_teleport` has no shell yet. Zone clear, disinfected and the reveals stay as text with no box (section 2), so `ui_zone_cleared`, `ui_disinfected`, `ui_reveal_*`, `ui_is_display`, `ui_coins`, `ui_boosts` and `ui_shop_mold` are not used. The store grid now fits 3 columns, so all 6 products show.
+
+**For Selim, two bugs in `assets/ui` (I patched the installed copies in my place, not your files):**
+- `install_ui.luau` errors with "ColorSequence must end at time=1.0". Three hazard-stripe gradients have more than Roblox's 20 keypoints and get cut before 1.0. Cap the stripes so the sequence ends at 1.0 within 20 keypoints.
+- `_build/juice.luau` does not parse. Lines starting with `(inst :: X).Prop = ...` right after another statement are "ambiguous syntax" in Luau, so no shell animation runs. Write them as `local target = inst :: X` then `target.Prop = ...`.

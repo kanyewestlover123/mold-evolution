@@ -117,7 +117,8 @@ function StoreController.start()
 		vertical:Destroy()
 	end
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = size(206, 122)
+	-- Three columns: 3 x 202 + 2 x 12 fits the 640 px inside the list padding.
+	grid.CellSize = size(202, 122)
 	grid.CellPadding = size(12, 10)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = cards

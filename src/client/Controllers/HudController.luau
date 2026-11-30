@@ -172,7 +172,7 @@ function HudController.start()
 		end,
 		color.blue
 	)
-	local ready = Ui.panel("ui_disinfected", at(1, -21, 0, -8), size(24, 24), rebirth)
+	local ready = Ui.panel("ReadyBadge", at(1, -21, 0, -8), size(24, 24), rebirth)
 	Ui.text(ready, "Alert", "!", size(0, 0), at(1, 0, 1, -3))
 	ready.Visible = false
 

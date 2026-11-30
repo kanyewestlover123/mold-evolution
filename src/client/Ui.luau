@@ -20,13 +20,14 @@ Ui.rarity = Theme.rarity
 Ui.short = Format.short
 
 local canvas: Frame? = nil
--- Panel face (Ui.panel) or menu accent bar (Ui.screen) per ui_* manifest ID.
+-- Panel face (Ui.panel) or menu accent bar (Ui.screen) when the ID has no
+-- designed shell yet. Keys are ui_* manifest IDs, plus ReadyBadge (not art).
 local palette: { [string]: Color3 } = {
+	ReadyBadge = colors.red,
 	ui_xp_level = colors.navy,
 	ui_vip_badge = colors.yellow,
 	ui_health_bar = colors.navy,
 	ui_enemy_bar = colors.red,
-	ui_disinfected = colors.red,
 	ui_egg_hatch = colors.yellow,
 	ui_inventory = colors.green,
 	ui_store = colors.yellow,
@@ -72,36 +73,70 @@ function Ui.root(): Frame
 	return frame
 end
 
-function Ui.panel(id: string, pos: UDim2, size: UDim2, parent: Instance?): Frame
-	local frame = Instance.new("Frame")
-	frame.Name = id
-	frame.Position = pos
-	frame.Size = size
-	Theme.block(frame, palette[id] or colors.panel)
-	frame.Parent = parent or Ui.root()
-	return frame
+-- The friend's designed shell for a ui_* ID (assets/ui), placed and sized by
+-- the code, or nil while only the placeholder exists. A shell is a clear
+-- Frame: its `Back` layer (ZIndex 0) draws behind the labels, bars and buttons
+-- the code adds (ZIndex 1), its `Front` badges (ZIndex 2) sit on top, and its
+-- `Juice` LocalScript animates it once it is in the PlayerGui.
+local function shell(id: string, pos: UDim2, size: UDim2): Frame?
+	if not Assets.isReal(id) then
+		return nil
+	end
+	local inst = Assets.ui(id)
+	if not inst:IsA("Frame") then
+		warn(`[Ui] {id} is a {inst.ClassName}, expected a Frame shell; using the built-in look`)
+		inst:Destroy()
+		return nil
+	end
+	inst.Name = id
+	inst.Position = pos
+	inst.Size = size
+	return inst
 end
 
---- A menu: navy face, one outline, the title (added by the caller at the
---- top) over a thin bar in the menu's accent colour. Opens above the HUD.
+--- A HUD panel: the designed shell for `id` if it has landed, else a plain
+--- block in the palette colour.
+function Ui.panel(id: string, pos: UDim2, size: UDim2, parent: Instance?): Frame
+	local frame = shell(id, pos, size)
+	if not frame then
+		local block = Instance.new("Frame")
+		block.Name = id
+		block.Position = pos
+		block.Size = size
+		Theme.block(block, palette[id] or colors.panel)
+		frame = block
+	end
+	local out = frame :: Frame
+	out.Parent = parent or Ui.root()
+	return out
+end
+
+--- A menu that opens above the HUD. The designed shell for `id` if it has
+--- landed; otherwise a navy face with one outline and a thin bar in the menu's
+--- accent colour under the title (the caller adds the title at the top).
 function Ui.screen(id: string, pos: UDim2, size: UDim2): Frame
-	local frame = Instance.new("Frame")
-	frame.Name = id
-	frame.Position = pos
-	frame.Size = size
-	frame.ZIndex = 10
-	frame.Active = true
-	Theme.block(frame, colors.navy, 16)
-	local accent = Instance.new("Frame")
-	accent.Name = "Accent"
-	accent.Position = UDim2.fromOffset(20, 54)
-	accent.Size = UDim2.new(1, -40, 0, 4)
-	accent.BackgroundColor3 = palette[id] or colors.green
-	accent.BorderSizePixel = 0
-	Theme.corner(accent, 2)
-	accent.Parent = frame
-	frame.Parent = Ui.root()
-	return frame
+	local frame = shell(id, pos, size)
+	if not frame then
+		local block = Instance.new("Frame")
+		block.Name = id
+		block.Position = pos
+		block.Size = size
+		Theme.block(block, colors.navy, 16)
+		local accent = Instance.new("Frame")
+		accent.Name = "Accent"
+		accent.Position = UDim2.fromOffset(20, 54)
+		accent.Size = UDim2.new(1, -40, 0, 4)
+		accent.BackgroundColor3 = palette[id] or colors.green
+		accent.BorderSizePixel = 0
+		Theme.corner(accent, 2)
+		accent.Parent = block
+		frame = block
+	end
+	local out = frame :: Frame
+	out.ZIndex = 10
+	out.Active = true
+	out.Parent = Ui.root()
+	return out
 end
 
 function Ui.text(
@@ -258,6 +293,9 @@ function Ui.notice(text: string, color: Color3?, seconds: number?)
 end
 
 function Ui.pop(object: GuiObject)
+	if object:GetAttribute("Pop") == true then
+		return -- a designed shell that plays its own pop-in (Juice)
+	end
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.85
 	scale.Parent = object
