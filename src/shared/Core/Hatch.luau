@@ -72,4 +72,46 @@ function Hatch.isReveal(rarity: string, order: { string }, from: string): boolea
 	return fromIdx > 0 and rarIdx >= fromIdx
 end
 
+-- Hatch animation timing (client display only) ------------------------------
+
+export type Phases = { intro: number, shake: number, crack: number, hold: number, outro: number }
+export type AnimTuning = {
+	full: Phases,
+	fast: Phases,
+	revealHold: number,
+	multiStagger: number,
+	multiHoldExtra: number,
+}
+export type Timeline = {
+	intro: number,
+	shake: number,
+	crack: number, -- includes the stagger between eggs in a multi-hatch
+	hold: number,
+	outro: number,
+	stagger: number,
+	total: number,
+}
+
+--- Phase lengths for one hatch of `count` eggs. `fast` is used when more
+--- hatches are waiting (repeat or auto-hatch). A Legendary+ result always gets
+--- the full build-up and the long reveal hold, fast or not.
+function Hatch.timeline(anim: AnimTuning, count: number, fast: boolean, reveal: boolean): Timeline
+	local p = if fast and not reveal then anim.fast else anim.full
+	local stagger = if count > 1 then anim.multiStagger else 0
+	local hold = if reveal then math.max(anim.revealHold, p.hold) else p.hold
+	if count > 1 then
+		hold += anim.multiHoldExtra
+	end
+	local crack = p.crack + stagger * (count - 1)
+	return {
+		intro = p.intro,
+		shake = p.shake,
+		crack = crack,
+		hold = hold,
+		outro = p.outro,
+		stagger = stagger,
+		total = p.intro + p.shake + crack + hold + p.outro,
+	}
+end
+
 return Hatch

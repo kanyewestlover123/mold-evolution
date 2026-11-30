@@ -90,8 +90,8 @@ local function hatch(player: Player, eggIndex: number, count: number, quiet: boo
 			reveal = Hatch.isReveal(spore.rarity, rarityOrder, GameConfig.hatch.revealFrom),
 		})
 	end
-	Assets.playSound("sfx_hatch")
-	Net.server("Hatched"):FireClient(player, results)
+	-- The client plays sfx_hatch when its egg animation cracks the egg.
+	Net.server("Hatched"):FireClient(player, results, eggIndex)
 	DataService.changed(player)
 	return true
 end

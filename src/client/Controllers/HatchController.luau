@@ -1,17 +1,18 @@
 --!strict
--- HatchController: the egg screen (1x, 3x and auto-hatch buttons), hatch
--- results, and the Legendary+ reveal. Rolls happen on the server.
+-- HatchController: the egg screen (1x, 3x and auto-hatch buttons) and the
+-- results list. Each hatch plays the egg animation (HatchAnimation) first.
+-- Rolls happen on the server.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
 
 local Ui = require(script.Parent.Parent.Ui)
 local ClientState = require(script.Parent.Parent.ClientState)
+local HatchAnimation = require(script.Parent.Parent.HatchAnimation)
 local HudController = require(script.Parent.HudController)
 
 local HatchController = {}
@@ -102,29 +103,8 @@ local function renderButtons()
 	)
 end
 
-local currentReveal: Frame?
-local function reveal(rarity: string, name: string, sporeId: string)
-	if currentReveal then
-		currentReveal:Destroy()
-	end
-	local id = if rarity == "Secret" then "ui_reveal_secret" else "ui_reveal_legendary"
-	local o = Ui.panel(id, at(0.5, -210, 0.5, -118), size(420, 236))
-	o.ZIndex = 20
-	currentReveal = o
-	Ui.text(o, "Rarity", string.upper(rarity) .. "!", size(10, 8), size(400, 42), 35)
-	Ui.preview(o, sporeId, size(139, 51), size(142, 135))
-	Ui.text(o, "Spore", name, size(10, 185), size(400, 40), 27)
-	Ui.pop(o)
-	Assets.playSound("sfx_reveal_rare")
-	task.delay(2.5, function()
-		if currentReveal == o then
-			currentReveal = nil
-			o:Destroy()
-		end
-	end)
-end
-
 function HatchController.start()
+	HatchAnimation.start()
 	panel = Ui.screen("ui_egg_hatch", at(0.5, -310, 0.5, -160), size(620, 320))
 	panel.Visible = false
 	Ui.text(panel, "OddsTitle", "WHAT'S INSIDE", size(190, 70), size(400, 26), 20)
@@ -163,6 +143,7 @@ function HatchController.start()
 	if auto then
 		auto.OnClientEvent:Connect(function(egg: number?)
 			autoOn = egg ~= nil
+			HatchAnimation.setAuto(autoOn)
 			if panel.Visible then
 				renderButtons()
 			end
@@ -171,15 +152,15 @@ function HatchController.start()
 
 	local hatched = Net.client("Hatched")
 	if hatched then
-		hatched.OnClientEvent:Connect(function(list: { any })
+		hatched.OnClientEvent:Connect(function(list: { any }, egg: number?)
 			local lines = {}
 			for _, r in list do
 				table.insert(lines, `{r.name} [{r.rarity}]`)
-				if r.reveal then
-					reveal(r.rarity, r.name, r.id)
-				end
 			end
-			results.Text = table.concat(lines, "\n")
+			-- List the results once the animation has shown them.
+			HatchAnimation.play(egg or eggIndex, list, function()
+				results.Text = table.concat(lines, "\n")
+			end)
 		end)
 	end
 end

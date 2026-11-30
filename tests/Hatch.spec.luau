@@ -2,6 +2,7 @@
 local Hatch = require("../src/shared/Core/Hatch")
 local Inventory = require("../src/shared/Core/Inventory")
 local Balance = require("../src/shared/Config/Balance")
+local GameConfig = require("../src/shared/Config/GameConfig")
 
 local order = {}
 for _, r in Balance.rarities do
@@ -129,5 +130,31 @@ return {
 			return id ~= "ghost"
 		end)
 		assert(#eq == 1)
+	end,
+
+	["hatch animation: fast mode keeps up with auto-hatch"] = function()
+		local A = GameConfig.hatch.animation
+		local one = Hatch.timeline(A, 1, true, false)
+		assert(
+			one.total < GameConfig.hatch.autoHatchInterval,
+			`fast hatch takes {one.total}s, auto-hatch fires every {GameConfig.hatch.autoHatchInterval}s`
+		)
+	end,
+
+	["hatch animation: Legendary+ always gets the full build-up and a long hold"] = function()
+		local A = GameConfig.hatch.animation
+		local fast = Hatch.timeline(A, 1, true, true)
+		local full = Hatch.timeline(A, 1, false, false)
+		assert(fast.shake == full.shake, "a reveal must not be rushed")
+		assert(fast.hold >= A.revealHold)
+	end,
+
+	["hatch animation: multi-hatch staggers the cracks and holds longer"] = function()
+		local A = GameConfig.hatch.animation
+		local one = Hatch.timeline(A, 1, false, false)
+		local three = Hatch.timeline(A, GameConfig.hatch.multiCount, false, false)
+		assert(three.crack > one.crack and three.hold > one.hold)
+		local sum = three.intro + three.shake + three.crack + three.hold + three.outro
+		assert(math.abs(sum - three.total) < 1e-9)
 	end,
 }
