@@ -33,6 +33,7 @@ for _, name in
 		"HatchController",
 		"StoreController",
 		"HubController",
+		"TutorialController",
 		"SporeFollowController",
 	}
 do

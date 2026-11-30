@@ -59,7 +59,7 @@ local function tile(
 	local frame = Instance.new("Frame")
 	frame.Name = name
 	frame.Size = size(91, 112)
-	Ui.card(frame, tint(rarity, variant))
+	Ui.block(frame, tint(rarity, variant), 11)
 	Ui.preview(frame, assetId(id, variant), size(8, 0), size(75, 58))
 	Ui.text(frame, "Name", name, size(4, 56), size(83, 18), 15)
 	Ui.text(frame, "Detail", detail, size(3, 73), size(85, 16), 13)
@@ -122,7 +122,16 @@ local function render()
 	end
 
 	if panel.Visible then
-		title.Text = `SPORES     +{Ui.short(state.sporePower)} POWER`
+		title.Text = "SPORES"
+		Ui.text(
+			panel,
+			"Power",
+			`+{Ui.short(state.sporePower)} POWER`,
+			size(487, 60),
+			size(153, 28),
+			17
+		).Visible =
+			true
 		Ui.text(
 			panel,
 			"EquippedLabel",
@@ -199,18 +208,19 @@ local function render()
 					)}`
 				)
 				card.LayoutOrder = order
-				local button = Ui.button(
-					card,
-					"Equip",
-					if count > eq then "EQUIP" else "EQUIPPED",
-					size(5, 90),
-					size(81, 18),
-					function()
-						Net.send("EquipSpore", spore.id, variant)
-					end,
-					if count > eq then color.green else color.well
-				)
+				local caption = if count > eq then "EQUIP" else "EQUIPPED"
+				Ui.text(card, "Action", caption, size(3, 90), size(85, 17), 14)
+				local button = Instance.new("TextButton")
+				button.Name = "Equip"
+				button.Size = UDim2.fromScale(1, 1)
+				button.BackgroundTransparency = 1
+				button.TextTransparency = 1
+				button.Text = caption
 				button.Interactable = count > eq
+				button.Activated:Connect(function()
+					Net.send("EquipSpore", spore.id, variant)
+				end)
+				button.Parent = card
 			else
 				local cost = GameConfig.hatch.fuseCost
 				local target = if variant == "normal" then "GOLD" else "RAINBOW"
@@ -262,7 +272,7 @@ local function selectTab(showMolds: boolean)
 	if showMolds then
 		fillSlots.Visible = false
 	end
-	for _, name in { "EquippedLabel", "OwnedLabel" } do
+	for _, name in { "EquippedLabel", "OwnedLabel", "OwnedWell", "Power" } do
 		local label = panel:FindFirstChild(name)
 		if label and label:IsA("GuiObject") then
 			label.Visible = not showMolds
@@ -329,7 +339,13 @@ function InventoryController.start()
 
 	Ui.text(panel, "OwnedLabel", "OWNED", size(20, 191), size(450, 18), 17).TextXAlignment =
 		Enum.TextXAlignment.Left
-	owned = Ui.list(panel, size(20, 213), size(461, 126))
+	local ownedWell = Instance.new("Frame")
+	ownedWell.Name = "OwnedWell"
+	ownedWell.Position = size(16, 211)
+	ownedWell.Size = size(465, 127)
+	Ui.card(ownedWell, color.ink)
+	ownedWell.Parent = panel
+	owned = Ui.list(ownedWell, size(3, 1), size(459, 124))
 	owned.ScrollingDirection = Enum.ScrollingDirection.X
 	owned.AutomaticCanvasSize = Enum.AutomaticSize.X
 	local layout = owned:FindFirstChildOfClass("UIListLayout")
@@ -337,10 +353,7 @@ function InventoryController.start()
 		layout.FillDirection = Enum.FillDirection.Horizontal
 		layout.Padding = UDim.new(0, 9)
 	end
-	local inset = Instance.new("UIPadding")
-	inset.PaddingLeft = UDim.new(0, 4)
-	inset.PaddingTop = UDim.new(0, 4)
-	inset.Parent = owned
+
 	molds = Ui.list(panel, size(20, 104), size(633, 233))
 
 	fillSlots = Ui.button(

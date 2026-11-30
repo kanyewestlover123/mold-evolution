@@ -130,7 +130,7 @@ local sections: { { title: string, products: { Product } } } = {
 
 local tiles: { [string]: Tile } = {}
 
-local TILE_W, TILE_H, GAP = 204, 142, 12
+local TILE_W, TILE_H, GAP = 214, 134, 12
 
 local function buildTile(row: Frame, index: number, product: Product)
 	local tile = Instance.new("Frame")
@@ -139,7 +139,7 @@ local function buildTile(row: Frame, index: number, product: Product)
 	tile.Size = size(TILE_W, TILE_H)
 	Theme.block(tile, product.tint, 12, { shine = false })
 
-	Ui.icon(tile, product.kind, size(8, 8), size(52, 52))
+	Ui.icon(tile, product.kind, size(8, 8), size(51, 51))
 
 	local title = Ui.text(tile, "Name", "", size(64, 8), at(1, -70, 0, 28), 24)
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -164,7 +164,7 @@ local function buildTile(row: Frame, index: number, product: Product)
 		tag = badge
 	end
 
-	local buy = Ui.button(tile, "Buy", "", at(0, 10, 1, -50), at(1, -20, 0, 40), function()
+	local buy = Ui.button(tile, "Buy", "", at(0, 10, 1, -53), at(1, -20, 0, 44), function()
 		Net.send("BuyProduct", product.kind)
 	end, color.green)
 	tiles[product.kind] = { title = title, description = description, buy = buy, tag = tag }
@@ -194,45 +194,29 @@ local function render()
 end
 
 function StoreController.start()
-	panel = Ui.screen("ui_store", at(0.5, -346, 0.5, -176), size(692, 352))
+	panel = Ui.screen("ui_store", at(0.5, -356, 0.5, -178), size(712, 356))
 	panel.Visible = false
 	Ui.title(panel, "STORE")
 	Ui.close(panel, function()
 		panel.Visible = false
 	end)
 
-	local list = Ui.list(panel, size(14, Theme.HEADER + 8), at(1, -28, 1, -(Theme.HEADER + 16)))
-	local layout = list:FindFirstChildOfClass("UIListLayout")
-	if layout then
-		layout.Padding = UDim.new(0, 6)
-		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	end
+	-- HTML mockup screen 04: every offer is visible in one three-by-two grid.
 	for i, section in sections do
-		local heading = Ui.text(
-			list,
-			`{section.title}Heading`,
-			`— {section.title} —`,
-			at(),
-			size(400, 28),
-			24
-		)
-		heading.LayoutOrder = i * 2 - 1
-		heading.TextColor3 = color.lime
 		local row = Instance.new("Frame")
 		row.Name = `{section.title}Row`
-		row.LayoutOrder = i * 2
 		row.BackgroundTransparency = 1
-		row.Size = size(TILE_W * 3 + GAP * 2, TILE_H + 6)
+		row.Position = size(23, Theme.HEADER + 10 + (i - 1) * (TILE_H + GAP))
+		row.Size = size(TILE_W * 3 + GAP * 2, TILE_H)
 		local rowLayout = Instance.new("UIListLayout")
 		rowLayout.FillDirection = Enum.FillDirection.Horizontal
 		rowLayout.Padding = UDim.new(0, GAP)
-		rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 		rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		rowLayout.Parent = row
 		for j, product in section.products do
 			buildTile(row, j, product)
 		end
-		row.Parent = list
+		row.Parent = panel
 	end
 
 	HudController.registerScreen("store", function()

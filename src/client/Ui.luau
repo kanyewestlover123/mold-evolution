@@ -16,10 +16,13 @@ local colors = Theme.colors
 local Ui = {}
 Ui.colors = colors
 Ui.card = Theme.card
+Ui.block = Theme.block
 Ui.rarity = Theme.rarity
 Ui.short = Format.short
 
 local canvas: Frame? = nil
+local openScreens: { [Frame]: boolean } = {}
+local screenShade: Frame? = nil
 -- Panel face (Ui.panel) or menu title bar (Ui.screen) colour when the built-in
 -- look is used. Keys are ui_* manifest IDs.
 local palette: { [string]: Color3 } = {
@@ -29,7 +32,7 @@ local palette: { [string]: Color3 } = {
 	ui_enemy_bar = colors.red,
 	ui_egg_hatch = colors.yellow,
 	ui_inventory = colors.green,
-	ui_store = colors.lime,
+	ui_store = colors.yellow,
 	ui_fuse = colors.orange,
 	ui_rebirth = colors.blue,
 	ui_portal_recommended = colors.blue,
@@ -110,70 +113,79 @@ function Ui.panel(id: string, pos: UDim2, size: UDim2, parent: Instance?): Frame
 	return out
 end
 
--- Menus use the built-in stud look below even when a designed ui_* shell is
--- installed (Lord, 2026-11-30: the installed shells did not read well). Set
--- true to let the shells take over the menus again; HUD panels (Ui.panel)
--- always use a shell when one is installed.
-local USE_SCREEN_SHELLS = false
-
---- A menu that opens above the HUD, like the reference shops: a coloured stud
---- title bar over a dark body. Callers add Ui.title and Ui.close into the bar
---- and their content below Theme.HEADER.
+-- Native layout of the panel and phead components in design/Mold Evolution UI.html.
 function Ui.screen(id: string, pos: UDim2, size: UDim2): Frame
-	local frame = if USE_SCREEN_SHELLS then shell(id, pos, size) else nil
-	if not frame then
-		local block = Instance.new("Frame")
-		block.Name = id
-		block.Position = pos
-		block.Size = size
-		block.BackgroundColor3 = colors.body
-		block.BorderSizePixel = 0
-		Theme.corner(block, 16)
-		Theme.stroke(block)
+	local block = Instance.new("Frame")
+	block.Name = id
+	block.Position = pos
+	block.Size = size
+	block.BackgroundColor3 = colors.body
+	block.BorderSizePixel = 0
+	Theme.corner(block, 16)
+	Theme.stroke(block, colors.ink, 4)
+	Theme.studs(block, 24, 0.94)
 
-		local accent = palette[id] or colors.green
-		local header = Instance.new("Frame")
-		header.Name = "Header"
-		header.Size = UDim2.new(1, 0, 0, Theme.HEADER)
-		header.BackgroundColor3 = accent
-		header.BorderSizePixel = 0
-		header.ZIndex = 0
-		Theme.corner(header, 16)
-		-- Square off the header's bottom corners where it meets the body.
-		local base = Instance.new("Frame")
-		base.Name = "Base"
-		base.Position = UDim2.new(0, 0, 1, -18)
-		base.Size = UDim2.new(1, 0, 0, 18)
-		base.BackgroundColor3 = accent
-		base.BorderSizePixel = 0
-		base.ZIndex = 0
-		base.Parent = header
-		local lip = Instance.new("Frame")
-		lip.Name = "Lip"
-		lip.Position = UDim2.new(0, 0, 1, -6)
-		lip.Size = UDim2.new(1, 0, 0, 6)
-		lip.BackgroundColor3 = accent:Lerp(colors.ink, 0.35)
-		lip.BorderSizePixel = 0
-		lip.ZIndex = 0
-		lip.Parent = header
-		local line = Instance.new("Frame")
-		line.Name = "Line"
-		line.Position = UDim2.fromScale(0, 1)
-		line.Size = UDim2.new(1, 0, 0, Theme.STROKE)
-		line.BackgroundColor3 = colors.ink
-		line.BorderSizePixel = 0
-		line.ZIndex = 0
-		line.Parent = header
-		Theme.studs(header, 14, 0.78)
-		Theme.shine(header, 16)
-		header.Parent = block
-		frame = block
+	local accent = palette[id] or colors.green
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.new(1, 0, 0, Theme.HEADER)
+	header.BackgroundColor3 = accent
+	header.BorderSizePixel = 0
+	header.ZIndex = 0
+	Theme.corner(header, 16)
+	-- Square off the header's bottom corners where it meets the body.
+	local base = Instance.new("Frame")
+	base.Name = "Base"
+	base.Position = UDim2.new(0, 0, 1, -18)
+	base.Size = UDim2.new(1, 0, 0, 18)
+	base.BackgroundColor3 = accent
+	base.BorderSizePixel = 0
+	base.ZIndex = 0
+	base.Parent = header
+	local lip = Instance.new("Frame")
+	lip.Name = "Lip"
+	lip.Position = UDim2.new(0, 0, 1, -6)
+	lip.Size = UDim2.new(1, 0, 0, 6)
+	lip.BackgroundColor3 = accent:Lerp(colors.ink, 0.35)
+	lip.BorderSizePixel = 0
+	lip.ZIndex = 0
+	lip.Parent = header
+	local line = Instance.new("Frame")
+	line.Name = "Line"
+	line.Position = UDim2.fromScale(0, 1)
+	line.Size = UDim2.new(1, 0, 0, Theme.STROKE)
+	line.BackgroundColor3 = colors.ink
+	line.BorderSizePixel = 0
+	line.ZIndex = 0
+	line.Parent = header
+	Theme.studs(header, 24, 0.72)
+	Theme.shine(header, 16)
+	header.Parent = block
+	local root = Ui.root()
+	local shade = screenShade
+	if not shade then
+		shade = Instance.new("Frame")
+		shade.Name = "MenuShade"
+		shade.Size = UDim2.fromScale(1, 1)
+		shade.BackgroundColor3 = colors.ink
+		shade.BackgroundTransparency = 0.46
+		shade.BorderSizePixel = 0
+		shade.ZIndex = 9
+		shade.Active = true
+		shade.Visible = false
+		shade.Parent = root
+		screenShade = shade
 	end
-	local out = frame :: Frame
-	out.ZIndex = 10
-	out.Active = true
-	out.Parent = Ui.root()
-	return out
+	local backdrop = shade
+	block.ZIndex = 10
+	block.Active = true
+	block.Visible = false
+	block.Parent = root
+	block:GetPropertyChangedSignal("Visible"):Connect(function()
+		openScreens[block] = if block.Visible then true else nil
+		backdrop.Visible = next(openScreens) ~= nil
+	end)
+	return block
 end
 
 function Ui.text(
@@ -222,7 +234,7 @@ function Ui.title(panel: Instance, text: string, left: number?): TextLabel
 end
 
 --- An icon from Theme.icons by key: the friend's art for its manifest ID when
---- installed, else the placeholder emoji drawn as text.
+--- installed, else the built-in pixel art.
 function Ui.icon(parent: Instance, key: string, pos: UDim2, size: UDim2): GuiObject
 	local icon = Theme.icons[key]
 	assert(icon, `Ui.icon: no Theme.icons entry {key}`)
@@ -230,12 +242,30 @@ function Ui.icon(parent: Instance, key: string, pos: UDim2, size: UDim2): GuiObj
 	if Assets.isReal(icon.id) then
 		out = Assets.ui(icon.id)
 	else
-		local glyph = Instance.new("TextLabel")
-		glyph.BackgroundTransparency = 1
-		glyph.Font = Enum.Font.FredokaOne
-		glyph.TextScaled = true
-		glyph.Text = icon.glyph
-		out = glyph
+		local pixels = Instance.new("Frame")
+		pixels.BackgroundTransparency = 1
+		local art = Instance.new("Frame")
+		art.BackgroundTransparency = 1
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.Position = UDim2.fromScale(0.5, 0.5)
+		art.Size = UDim2.fromScale(0.85, 0.9)
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = 9 / #icon.pixels
+		aspect.Parent = art
+		art.Parent = pixels
+		for y, row in icon.pixels do
+			for x = 1, #row do
+				if string.sub(row, x, x) == "#" then
+					local cell = Instance.new("Frame")
+					cell.Position = UDim2.fromScale((x - 1) / 9, (y - 1) / #icon.pixels)
+					cell.Size = UDim2.fromScale(1 / 9, 1 / #icon.pixels)
+					cell.BorderSizePixel = 0
+					cell.BackgroundColor3 = if icon.gold then colors.yellow else colors.text
+					cell.Parent = art
+				end
+			end
+		end
+		out = pixels
 	end
 	out.Name = "Icon"
 	out.Position = pos
@@ -279,7 +309,7 @@ function Ui.close(panel: Instance, onClick: () -> ()): TextButton
 		panel,
 		"Close",
 		"X",
-		UDim2.new(1, -52, 0, (Theme.HEADER - 44) / 2 - 1),
+		UDim2.new(1, -48, 0, 5),
 		UDim2.fromOffset(44, 44),
 		onClick,
 		colors.red
@@ -363,6 +393,39 @@ local announceVersion = 0
 
 --- Moment-to-moment feedback: big outlined text, no box, so the world stays
 --- visible. Pops in, holds, then rises and fades. A new one replaces the old.
+function Ui.brickBurst(parent: GuiObject, position: UDim2, shades: { Color3 }, count: number)
+	local random = Random.new()
+	for i = 1, count do
+		local bit = Instance.new("Frame")
+		bit.Name = "SporeBit"
+		local size = random:NextInteger(7, 13)
+		bit.Size = UDim2.fromOffset(size, size)
+		bit.AnchorPoint = Vector2.new(0.5, 0.5)
+		bit.Position = position
+		bit.BorderSizePixel = 0
+		bit.BackgroundColor3 = shades[(i - 1) % #shades + 1]
+		Theme.corner(bit, 2)
+		local outline = Theme.stroke(bit, colors.ink, 1)
+		bit.ZIndex = parent.ZIndex + 1
+		bit.Parent = parent
+		local angle = 2 * math.pi * i / count
+		local travel = random:NextInteger(68, 130)
+		local duration = TweenInfo.new(random:NextNumber(0.55, 0.85), Enum.EasingStyle.Quart)
+		local tween = TweenService:Create(bit, duration, {
+			Position = position
+				+ UDim2.fromOffset(math.cos(angle) * travel, math.sin(angle) * travel - 48),
+			BackgroundTransparency = 1,
+			Rotation = random:NextInteger(-190, 190),
+			Size = UDim2.fromOffset(3, 3),
+		})
+		TweenService:Create(outline, duration, { Transparency = 1 }):Play()
+		tween.Completed:Once(function()
+			bit:Destroy()
+		end)
+		tween:Play()
+	end
+end
+
 function Ui.announce(title: string, detail: string?, color: Color3?, seconds: number?)
 	local t = announceTitle or floatingLabel("Announce", 44)
 	local d = announceDetail or floatingLabel("AnnounceDetail", 24)
@@ -388,7 +451,7 @@ function Ui.announce(title: string, detail: string?, color: Color3?, seconds: nu
 	local scale = t:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	scale.Scale = 0.55
 	scale.Parent = t
-	TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Quart), { Scale = 1 }):Play()
 	task.delay(seconds or 1.6, function()
 		if version ~= announceVersion then
 			return
@@ -417,7 +480,7 @@ function Ui.notice(text: string, color: Color3?, seconds: number?)
 	noticeVersion += 1
 	local version = noticeVersion
 	label.Size = UDim2.fromOffset(560, 28)
-	label.Position = UDim2.new(0.5, 0, 0, 66)
+	label.Position = UDim2.new(0.5, 0, 0, 148)
 	label.Text = text
 	label.TextColor3 = color or colors.text
 	label.TextTransparency = 0
@@ -456,7 +519,7 @@ function Ui.pop(object: GuiObject)
 	local pop = scale :: UIScale
 	pop.Scale = base * 0.85
 	local tween =
-		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = base })
+		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Quart), { Scale = base })
 	tween.Completed:Once(function(state)
 		if state == Enum.PlaybackState.Completed and pop.Name == "Pop" then
 			pop:Destroy()

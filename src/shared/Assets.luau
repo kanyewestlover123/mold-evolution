@@ -293,17 +293,34 @@ end
 --- ParticleEmitters are emitted once and it is cleaned up after `life` seconds.
 --- Cosmetic: never errors. Returns the spawned effect (nil for a placeholder)
 --- so a long-lived effect can be destroyed early by its owner.
-function Assets.playEffect(id: string, at: Instance, life: number?): Instance?
+function Assets.playEffect(id: string, at: Instance, life: number?, movingOnly: boolean?): Instance?
 	local spawned: Instance? = nil
 	local ok, err = pcall(function()
 		local inst = stored(id)
 		if inst and inst:GetAttribute(PLACEHOLDER_ATTR) ~= true then
 			local fx = inst:Clone()
+			local emitters = fx:GetDescendants()
+			table.insert(emitters, fx)
+			for _, d in emitters do
+				if d:IsA("ParticleEmitter") and movingOnly then
+					if d.Speed.Max <= 0.5 then
+						d.Enabled = false
+						d:SetAttribute("EmitCount", 0)
+					else
+						d.Rate = math.min(8, d.Rate * 0.3)
+						d:SetAttribute("EmitCount", math.min(5, d:GetAttribute("EmitCount") or 3))
+						d.LockedToPart = false
+					end
+				end
+			end
 			fx.Parent = at
 			spawned = fx
-			for _, d in fx:GetDescendants() do
+			for _, d in emitters do
 				if d:IsA("ParticleEmitter") then
-					d:Emit(d:GetAttribute("EmitCount") or 20)
+					local count = d:GetAttribute("EmitCount") or 20
+					if count > 0 then
+						d:Emit(count)
+					end
 				end
 			end
 			task.delay(life or 3, function()

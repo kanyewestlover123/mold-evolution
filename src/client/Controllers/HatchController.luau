@@ -48,9 +48,8 @@ local function renderEgg()
 			tile.Name = rarity.name
 			tile.Position = size(column * 79 + 3, 6)
 			tile.Size = size(72, 77)
-			Ui.card(tile, Ui.rarity(rarity.name))
-			Ui.text(tile, "Chance", `{math.round(chance * 100)}%`, size(1, 3), size(70, 40), 25).TextColor3 =
-				Ui.rarity(rarity.name)
+			Ui.block(tile, Ui.rarity(rarity.name), 10)
+			Ui.text(tile, "Chance", `{math.round(chance * 100)}%`, size(1, 3), size(70, 40), 25)
 			Ui.text(tile, "Rarity", rarity.name, size(3, 42), size(66, 23), 15)
 			tile.Parent = odds
 			column += 1
@@ -110,7 +109,7 @@ function HatchController.start()
 	HatchAnimation.start()
 	panel = Ui.screen("ui_egg_hatch", at(0.5, -310, 0.5, -160), size(620, 320))
 	panel.Visible = false
-	Ui.text(panel, "OddsTitle", "WHAT'S INSIDE", size(190, 70), size(400, 26), 20)
+	Ui.text(panel, "OddsTitle", "HATCH ODDS", size(190, 70), size(400, 26), 20)
 	odds = Instance.new("Frame")
 	odds.Name = "Odds"
 	odds.BackgroundTransparency = 1
@@ -120,10 +119,10 @@ function HatchController.start()
 	buttons = Instance.new("Frame")
 	buttons.Name = "Buttons"
 	buttons.BackgroundTransparency = 1
-	buttons.Position = size(186, 208)
-	buttons.Size = size(414, 43)
+	buttons.Position = size(186, 227)
+	buttons.Size = size(414, 47)
 	buttons.Parent = panel
-	results = Ui.text(panel, "Results", "", size(18, 258), size(584, 55), 17)
+	results = Ui.text(panel, "Results", "", size(18, 277), size(584, 35), 17)
 	Ui.close(panel, function()
 		panel.Visible = false
 	end)

@@ -196,7 +196,19 @@ end
 local function reveal(s: Slot)
 	s.cracked = true
 	s.egg.Visible = false
-	s.rays.Visible = true
+	s.rays.Visible = not s.result.reveal
+	if s.result.reveal then
+		local colors = Ui.colors
+		local shades = if s.result.rarity == "Secret"
+			then { colors.red, colors.orange, colors.yellow, colors.green, colors.blue, colors.pink }
+			else { s.color, colors.yellow }
+		Ui.brickBurst(
+			s.frame,
+			UDim2.fromScale(0.5, 0.5),
+			shades,
+			if s.result.rarity == "Secret" then 16 else 10
+		)
+	end
 	local view = Ui.preview(s.frame, s.result.id, UDim2.new(), UDim2.fromScale(1, 1))
 	view.ZIndex = 1
 	s.spore = view

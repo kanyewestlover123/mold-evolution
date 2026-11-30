@@ -26,27 +26,95 @@ Theme.colors = {
 	purple = Color3.fromHex("A368FF"),
 	grey = Color3.fromHex("B9C4CC"),
 	gold = Color3.fromHex("FFB21E"),
-	navy = Color3.fromHex("222A3A"), -- HUD panels without a designed shell
-	card = Color3.fromHex("2F384B"), -- cards inside a menu
-	body = Color3.fromHex("2A2E35"), -- menu body under the title bar
+	navy = Color3.fromHex("2E3338"), -- HUD panels without a designed shell
+	card = Color3.fromHex("2E3338"), -- cards inside a menu
+	body = Color3.fromHex("3C4249"), -- menu body under the title bar
 }
 
--- HUD and store icons. Each has a manifest ID; until the friend's art is
--- installed under that ID (an ImageLabel in ReplicatedStorage/Assets/ui),
--- Ui.icon draws the emoji `glyph` as a PLACEHOLDER (see HANDOFF.md). Store
--- keys are the product kinds the server knows (Monetization).
-export type Icon = { id: string, glyph: string }
+export type Icon = { id: string, pixels: { string }, gold: boolean }
 Theme.icons = {
-	store = { id = "ui_icon_store", glyph = "🛒" },
-	spores = { id = "ui_icon_spores", glyph = "🍄" },
-	rebirth = { id = "ui_icon_rebirth", glyph = "🔄" },
-	teleport = { id = "ui_icon_teleport", glyph = "🌀" },
-	trainingBoost = { id = "ui_icon_training_boost", glyph = "⚡" },
-	coinBoost = { id = "ui_icon_coin_boost", glyph = "💰" },
-	slotFill = { id = "ui_icon_slot_fill", glyph = "➕" },
-	vip = { id = "ui_icon_vip", glyph = "👑" },
-	hatch3x = { id = "ui_icon_hatch3x", glyph = "🥚" },
-	autoHatch = { id = "ui_icon_auto_hatch", glyph = "🔁" },
+	store = {
+		id = "ui_icon_store",
+		pixels = { "##.......", ".#.......", ".#######.", "..######.", "..#####..", "...#.#..." },
+		gold = false,
+	},
+	spores = {
+		id = "ui_icon_spores",
+		pixels = { "..####...", "########.", "##.##.##.", "########.", "...##....", "..####..." },
+		gold = false,
+	},
+	rebirth = {
+		id = "ui_icon_rebirth",
+		pixels = {
+			"..#####..",
+			".##....#.",
+			"##....###",
+			"##......#",
+			"###....##",
+			".#....##.",
+			"..#####..",
+		},
+		gold = false,
+	},
+	teleport = {
+		id = "ui_icon_teleport",
+		pixels = {
+			"..#####..",
+			".##...##.",
+			"##.##..##",
+			"##.#.#.##",
+			"##..##.##",
+			".##...##.",
+			"..#####..",
+		},
+		gold = false,
+	},
+	trainingBoost = {
+		id = "ui_icon_training_boost",
+		pixels = {
+			"....###..",
+			"...###...",
+			"..###....",
+			".#######.",
+			"....###..",
+			"...###...",
+			"..##.....",
+		},
+		gold = true,
+	},
+	coinBoost = {
+		id = "ui_icon_coin_boost",
+		pixels = {
+			"..#####..",
+			".##...##.",
+			"##..#..##",
+			"##..#..##",
+			"##..#..##",
+			".##...##.",
+			"..#####..",
+		},
+		gold = true,
+	},
+	slotFill = {
+		id = "ui_icon_slot_fill",
+		pixels = { "...###...", "...###...", "#########", "#########", "...###...", "...###..." },
+		gold = false,
+	},
+	vip = {
+		id = "ui_icon_vip",
+		pixels = { "#...#...#", "##.###.##", "#########", ".#######.", ".#######.", "..#####.." },
+		gold = true,
+	},
+	hatch3x = {
+		id = "ui_icon_hatch3x",
+		pixels = { "...###...", "..#####..", ".###.###.", ".##..###.", ".###.###.", "..#####.." },
+		gold = false,
+	},
+	autoHatch = {
+		id = "ui_icon_auto_hatch",
+		pixels = { "..######.", "..#....#.", "###....#.", ".#....###", ".#.....#.", ".######.." },
+		gold = false,
+	},
 } :: { [string]: Icon }
 
 -- One outline weight for every panel, card and button on the screen.
@@ -102,7 +170,7 @@ end
 --- Embossed studs tiled over a face, drawn from small frames (no image
 --- upload). They sit behind the content (ZIndex 0) and never take input.
 function Theme.studs(parent: GuiObject, pitch: number?, transparency: number?)
-	local p = pitch or 14
+	local p = pitch or 24
 	local holder = Instance.new("Frame")
 	holder.Name = "Studs"
 	holder.BackgroundTransparency = 1
@@ -111,7 +179,7 @@ function Theme.studs(parent: GuiObject, pitch: number?, transparency: number?)
 	holder.ClipsDescendants = true
 	holder.ZIndex = 0
 	local grid = Instance.new("UIGridLayout")
-	local dot = math.max(math.floor(p * 0.42), 3)
+	local dot = math.max(math.floor(p * 0.48), 3)
 	grid.CellSize = UDim2.fromOffset(dot, dot)
 	grid.CellPadding = UDim2.fromOffset(p - dot, p - dot)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
@@ -130,7 +198,8 @@ function Theme.studs(parent: GuiObject, pitch: number?, transparency: number?)
 			local stud = Instance.new("Frame")
 			stud.BorderSizePixel = 0
 			stud.BackgroundColor3 = Color3.new(1, 1, 1)
-			stud.BackgroundTransparency = transparency or 0.8
+			stud.BackgroundTransparency = transparency or 0.77
+			Theme.corner(stud, 2)
 			stud.ZIndex = 0
 			stud.LayoutOrder = i
 			stud.Parent = holder
@@ -150,7 +219,7 @@ function Theme.shine(parent: GuiObject, radius: number)
 	shine.BackgroundColor3 = Color3.new(1, 1, 1)
 	shine.BackgroundTransparency = 0.72
 	shine.Position = UDim2.fromOffset(5, 4)
-	shine.Size = UDim2.new(1, -10, 0.24, 0)
+	shine.Size = UDim2.new(1, -10, 0, 3)
 	shine.ZIndex = 0
 	Theme.corner(shine, math.max(radius - 4, 2))
 	shine.Parent = parent
@@ -180,7 +249,7 @@ function Theme.block(parent: GuiObject, color: Color3, radius: number?, options:
 
 	local o = options or {}
 	if o.studs ~= false then
-		Theme.studs(parent)
+		Theme.studs(parent, nil, if color == colors.body or color == colors.well then 0.94 else nil)
 	end
 	if o.shine ~= false then
 		Theme.shine(parent, r)
@@ -230,7 +299,7 @@ function Theme.type(text: TextLabel | TextButton, maxSize: number)
 	local outline = Instance.new("UIStroke")
 	outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	outline.Color = colors.ink
-	outline.Thickness = if maxSize >= 24 then 2.5 else 1.6
+	outline.Thickness = if maxSize >= 24 then 2.6 elseif maxSize >= 18 then 2 else 1.25
 	outline.Parent = text
 end
 

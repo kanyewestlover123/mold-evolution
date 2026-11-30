@@ -126,7 +126,7 @@ end
 local function makeAura(radius: number, parent: Instance): (BasePart, Instance?)
 	local r = root()
 	local fx = if r and Assets.isReal("fx_infect_aura")
-		then Assets.playEffect("fx_infect_aura", r, 1e9)
+		then Assets.playEffect("fx_infect_aura", r, 1e9, true)
 		else nil
 	local disc = Instance.new("Part")
 	disc.Name = "AuraRange"
@@ -177,7 +177,7 @@ local function showObjective(view: View)
 		then `  ·  {Ui.short(view.info.stake)} coins at risk`
 		else ""
 	local enemies = if view.remaining == 1 then "enemy" else "enemies"
-	objective.Text = `Your aura infects enemies near you  ·  {view.remaining} {enemies} left{risk}`
+	objective.Text = `{view.remaining} {enemies} left{risk}`
 end
 
 local function onStart(info: any)
@@ -210,9 +210,6 @@ local function onStart(info: any)
 			end
 		end
 		model.Parent = folder
-		if model.PrimaryPart then
-			Assets.playEffect(info.attackFxId, model.PrimaryPart, 1e9)
-		end
 		model:PivotTo(CFrame.new(0, -500, 0)) -- out of sight until the first snapshot
 		view.units[i] = {
 			model = model,
@@ -323,6 +320,12 @@ local function onEvent(kind: string, arg: any)
 		objective.Text = if v.info.finalZone
 			then `Step onto the gold pad to cash out {payout} coins.`
 			else `Cash out {payout} coins on the gold pad, or risk them in the next zone.`
+		Ui.brickBurst(
+			Ui.root(),
+			UDim2.fromScale(0.5, 0.46),
+			{ Ui.colors.green, Ui.colors.lime },
+			10
+		)
 		Ui.announce(
 			`ZONE {v.info.zone} CLEARED!`,
 			`+{payout} COINS READY TO CASH OUT`,
@@ -434,7 +437,8 @@ local function render()
 			continue
 		end
 		-- The mode as of the older snapshot; remember when it began.
-		if ua.mode ~= u.mode then
+		local changed = ua.mode ~= u.mode
+		if changed then
 			u.mode = ua.mode
 			u.modeAt = a.t
 			if ua.mode == "windup" then
@@ -473,6 +477,9 @@ local function render()
 		end
 		local look = if u.facing.Magnitude > 0.01 then u.facing.Unit else Vector3.new(0, 0, 1)
 		u.model:PivotTo(CFrame.lookAt(drawAt, drawAt + look))
+		if changed and u.mode == "lunge" and u.model.PrimaryPart then
+			Assets.playEffect(info.attackFxId, u.model.PrimaryPart, 0.85, true)
+		end
 
 		if r then
 			local dx, dz = r.Position.X - pos.X, r.Position.Z - pos.Z
@@ -497,13 +504,12 @@ function FightController.start()
 		Ui.root(),
 		"FightObjective",
 		"",
-		UDim2.new(0.5, -256, 0, 92),
+		UDim2.new(0.5, -256, 0, 121),
 		UDim2.fromOffset(512, 28),
 		19
 	)
-	-- Above the level bar (bottom-centre).
-	healthPanel =
-		Ui.panel("ui_health_bar", UDim2.new(0.5, -133, 1, -112), UDim2.fromOffset(266, 50))
+	-- HUD health track, bottom centre as in HTML screen 01.
+	healthPanel = Ui.panel("ui_health_bar", UDim2.new(0.5, -133, 1, -71), UDim2.fromOffset(266, 50))
 	healthFill =
 		Ui.bar(healthPanel, "Bar", UDim2.fromOffset(8, 26), UDim2.new(1, -16, 0, 18), Ui.colors.red)
 	healthPercent =

@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
-local GameConfig = require(Shared.Config.GameConfig)
 local Monetization = require(Shared.Config.Monetization)
 local Progression = require(Shared.Core.Progression)
 local Strength = require(Shared.Core.Strength)
@@ -45,6 +44,15 @@ function HudController.open(name: string)
 	screen.open()
 end
 
+function HudController.isScreenOpen(): boolean
+	for _, screen in screens do
+		if screen.panel.Visible then
+			return true
+		end
+	end
+	return false
+end
+
 function HudController.start()
 	local root = Ui.root()
 	local color = Ui.colors
@@ -52,9 +60,6 @@ function HudController.start()
 
 	local player = Players.LocalPlayer
 	local fighting = false
-	-- Set once the player has trained (this session or ever, from the saved
-	-- data), so the first-steps hint goes away for good.
-	local hasTrained = false
 
 	-- Menu tiles: a 2 x 2 block, like the reference's left-side buttons.
 	local menu = Instance.new("Frame")
@@ -84,24 +89,21 @@ function HudController.start()
 	local ready = Ui.badge(rebirthTile)
 	ready.Visible = false
 
-	local guide = Ui.text(root, "HubGuide", "", at(0.5, -245, 0, 92), size(490, 28), 19)
+	local guide = Ui.text(root, "HubGuide", "", at(0.5, -245, 0, 118), size(490, 28), 19)
 	local function renderGuide()
 		local status = player:GetAttribute("TrainingStatus")
 		local rate = player:GetAttribute("TrainingRate")
 		if typeof(rate) == "number" then
-			hasTrained = true
 			local input = if UserInputService.TouchEnabled then "Tap" else "Click"
 			guide.Text = `Training: +{Ui.short(rate)} strength/sec  ·  {input} for a bonus`
 			guide.TextColor3 = color.green
-			guide.Visible = not fighting
+			guide.Visible = not fighting and not HudController.isScreenOpen()
 		elseif typeof(status) == "string" then
 			guide.Text = status
 			guide.TextColor3 = color.yellow
-			guide.Visible = not fighting
+			guide.Visible = not fighting and not HudController.isScreenOpen()
 		else
-			guide.Text = "Train on a pad to the left  ·  Zone 1 straight ahead"
-			guide.TextColor3 = color.text
-			guide.Visible = not fighting and not hasTrained
+			guide.Visible = false
 		end
 	end
 	player:GetAttributeChangedSignal("TrainingRate"):Connect(renderGuide)
@@ -142,12 +144,22 @@ function HudController.start()
 	end)
 	renderGuide()
 
-	-- Level bar bottom-centre (like the reference): clear of the chat window
-	-- (top-left on PC), the thumbstick and the jump button.
-	local xpPanel = Ui.panel("ui_xp_level", at(0.5, -135, 1, -50), size(270, 38))
-	local xpFill = Ui.bar(xpPanel, "Bar", size(78, 6), at(1, -86, 0, 24), color.blue)
-	local level = Ui.text(xpPanel, "Level", "Level 1", size(4, 0), size(70, 34), 16)
-	local xp = Ui.text(xpPanel, "XP", "", size(78, 3), at(1, -86, 0, 28), 15)
+	-- HTML mockup screen 01: a blue level brick overlapping the XP track.
+	local xpPanel = Instance.new("Frame")
+	xpPanel.Name = "ui_xp_level"
+	xpPanel.Position = at(0.5, -150, 0, 7)
+	xpPanel.Size = size(300, 54)
+	xpPanel.BackgroundTransparency = 1
+	xpPanel.Parent = root
+	local xpFill = Ui.bar(xpPanel, "Bar", size(48, 12), size(244, 28), color.blue)
+	local xp = Ui.text(xpPanel, "XP", "", size(57, 12), size(225, 26), 15)
+	local levelTile = Instance.new("Frame")
+	levelTile.Size = size(53, 51)
+	Theme.block(levelTile, color.blue, 12)
+	levelTile.Parent = xpPanel
+	Ui.text(levelTile, "Heading", "LEVEL", size(2, 4), size(49, 16), 12)
+	local level = Ui.text(levelTile, "Level", "1", size(2, 18), size(49, 27), 24)
+
 	local vip = Ui.panel("ui_vip_badge", at(1, -92, 0, 10), size(76, 36))
 	Ui.text(vip, "Value", "VIP", size(0, 0), at(1, 0, 1, -5))
 	vip.Visible = false
@@ -167,9 +179,15 @@ function HudController.start()
 		return label
 	end
 	local isValue = statLine("InfectionStrength", 0, 40, 36)
+	isValue.Position = size(34, 0)
+	isValue.Size = size(228, 40)
+	Ui.icon(stats, "trainingBoost", size(0, 5), size(30, 30))
 	local isDetail = statLine("StrengthDetail", 40, 18, 14)
 	isDetail.TextColor3 = color.muted
 	local coins = statLine("Coins", 64, 36, 32)
+	coins.Position = size(34, 64)
+	coins.Size = size(228, 36)
+	Ui.icon(stats, "coinBoost", size(0, 67), size(30, 30))
 	coins.TextColor3 = color.yellow
 	local coinDetail = statLine("CoinDetail", 100, 18, 14)
 	coinDetail.TextColor3 = color.muted
@@ -252,43 +270,40 @@ function HudController.start()
 	player:GetAttributeChangedSignal("HudLayout"):Connect(layout)
 	layout()
 
-	-- Rebirth: what you have now and after, like the reference's rebirth card.
-	local confirm = Ui.screen("ui_rebirth", at(0.5, -230, 0.5, -132), size(460, 264))
+	-- HTML mockup screen 06: progress, reset and keep side by side.
+	local confirm = Ui.screen("ui_rebirth", at(0.5, -310, 0.5, -165), size(620, 330))
 	confirm.Visible = false
-	Ui.title(confirm, "REBIRTH")
-	local function bonusCard(name: string, x: number, heading: string): TextLabel
-		local card = Instance.new("Frame")
-		card.Name = name
-		card.Position = size(x, 68)
-		card.Size = size(176, 62)
-		Theme.block(card, color.green, 12)
-		Ui.text(card, "Heading", heading, size(6, 4), at(1, -12, 0, 18), 15).TextColor3 =
-			Color3.fromHex("EFFFE0")
-		local value = Ui.text(card, "Value", "", size(6, 20), at(1, -12, 0, 34), 26)
-		card.Parent = confirm
-		return value
+	local rebirthTitle = Ui.title(confirm, "REBIRTH")
+	local benefit = Ui.text(confirm, "Benefit", "", size(330, 10), size(224, 35), 20)
+	benefit.TextColor3 = color.yellow
+	local progress = Ui.bar(confirm, "Progress", size(22, 72), size(576, 34), color.green)
+	local status = Ui.text(confirm, "Status", "", size(22, 72), size(576, 32), 19)
+	local function description(
+		name: string,
+		x: number,
+		heading: string,
+		detail: string,
+		tint: Color3
+	): TextLabel
+		local well = Instance.new("Frame")
+		well.Name = name
+		well.Position = size(x, 123)
+		well.Size = size(278, 114)
+		Theme.card(well, color.ink, 12)
+		well.Parent = confirm
+		Ui.text(well, "Heading", heading, size(12, 8), size(254, 30), 23).TextColor3 = tint
+		Ui.text(well, "Detail", detail, size(12, 39), size(254, 40), 18)
+		return Ui.text(well, "Bonus", "", size(12, 79), size(254, 26), 15)
 	end
-	local nowBonus = bonusCard("Now", 24, "NOW")
-	Ui.text(confirm, "Arrow", "▶", size(204, 76), size(52, 46), 40)
-	local nextBonus = bonusCard("After", 260, "AFTER REBIRTH")
-	local progress = Ui.bar(confirm, "Progress", size(24, 142), size(412, 30), color.blue)
-	Theme.stroke(progress.Parent :: Frame, color.ink, 2.5)
-	local status = Ui.text(confirm, "Status", "", size(24, 141), size(412, 32), 21)
-	local reset = Ui.text(
-		confirm,
-		"Reset",
-		"Resets your level and trained strength. Keeps coins, molds, spores and zones.",
-		size(20, 178),
-		size(420, 20),
-		15
-	)
-	reset.TextColor3 = color.muted
+	description("Reset", 22, "RESETS", "Level and trained strength", color.red)
+	local nextBonus =
+		description("Keep", 320, "YOU KEEP", "Coins, molds, spores and zones", color.green)
 	local accept = Ui.button(
 		confirm,
 		"Confirm",
-		"REBIRTH",
-		size(105, 206),
-		size(250, 48),
+		"REBIRTH!",
+		size(161, 255),
+		size(298, 55),
 		function()
 			local state = ClientState.data
 			if state and state.canRebirth then
@@ -296,8 +311,9 @@ function HudController.start()
 				confirm.Visible = false
 			end
 		end,
-		color.blue
+		color.green
 	)
+
 	Ui.close(confirm, function()
 		confirm.Visible = false
 	end)
@@ -330,7 +346,7 @@ function HudController.start()
 	end
 	local vipCoins = `  ·  VIP ×{Monetization.vip.coinMultiplier}`
 	ClientState.onChange(function(s)
-		level.Text = `Level {s.level}`
+		level.Text = tostring(s.level)
 		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)} XP`
 		xpFill.Size =
 			UDim2.fromScale(if s.xpToMax > 0 then math.clamp(s.xp / s.xpToMax, 0, 1) else 0, 1)
@@ -343,10 +359,9 @@ function HudController.start()
 		coins.Text = `{Ui.short(s.coins)} COINS`
 		coinDetail.Text = if s.coinBoost > 1 or s.vip
 			then `Coin boost ×{s.coinBoost}{if s.vip then vipCoins else ""}`
-			else "Cash out on the gold pad after clearing a zone"
+			else ""
 		vip.Visible = s.vip
 		ready.Visible = s.canRebirth
-		hasTrained = hasTrained or s.trainedIS > GameConfig.player.startingTrained or s.rebirths > 0
 		renderGuide()
 		showOffer(
 			trainingBuy,
@@ -356,14 +371,13 @@ function HudController.start()
 		)
 		showOffer(coinsBuy, "COINS", s.coinBoost, Monetization.coinBoost[s.coinBoostSteps + 1])
 		local percent = math.round(Strength.REBIRTH_BONUS * 100)
-		nowBonus.Text = `+{s.rebirths * percent}% STRENGTH`
-		nextBonus.Text = `+{(s.rebirths + 1) * percent}% STRENGTH`
+		rebirthTitle.Text = `REBIRTH #{s.rebirths + 1}`
+		benefit.Text = `+{percent}% STRENGTH FOREVER`
+		nextBonus.Text = `REBIRTH BONUS AFTERWARD  +{(s.rebirths + 1) * percent}%`
 		status.Text = if s.canRebirth then "READY!" else `Level {s.level} / {MAX_LEVEL}`
 		progress.Size = UDim2.fromScale(math.clamp(s.level / MAX_LEVEL, 0, 1), 1)
 		progress.BackgroundColor3 = if s.canRebirth then color.green else color.blue
-		accept.Text = if s.canRebirth then "REBIRTH!" else `REACH LEVEL {MAX_LEVEL}`
-		accept.BackgroundColor3 = if s.canRebirth then color.blue else color.well
-		accept.Interactable = s.canRebirth
+		accept.Visible = s.canRebirth
 		offline.Visible = s.offline == true
 	end)
 

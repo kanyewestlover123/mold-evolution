@@ -42,9 +42,7 @@ end
 
 function RebirthService.start()
 	-- Holding the prompt for 2 seconds is the confirmation.
-	local prompt = WorldService.prompt(WorldService.stations.rebirth, "Rebirth", "Rebirth Station")
-	prompt.HoldDuration = 2
-	prompt.Triggered:Connect(rebirth)
+	WorldService.prompt(WorldService.stations.rebirth, "Open", "Rebirth", "rebirth")
 	Net.onServer("Rebirth", 1, function(player)
 		rebirth(player)
 	end)

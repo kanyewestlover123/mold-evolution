@@ -112,11 +112,10 @@ GameConfig.hub = {
 	-- Mold ladder: 4 steps of 5 molds, rising away from spawn, cheapest in front.
 	ladder = {
 		frontZ = 28,
-		stepDepth = 8,
+		stepDepth = 8.7,
 		stepRise = 1.6, -- keep under ~2: Roblox auto-steps about 2 studs
 		perStep = 5,
 		spacing = 9.5,
-		facadeScale = 0.5, -- hub_mold_shop backdrop behind the top step
 	},
 	-- Training: two rows facing the west path, tier 1 nearest spawn, VIP at the end.
 	training = {

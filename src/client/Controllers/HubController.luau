@@ -120,7 +120,8 @@ local function setActivePad(key: string?)
 	ring.CanTouch = false
 	ring.CanQuery = false
 	ring.CastShadow = false
-	ring.Material = Enum.Material.Neon
+	ring.Material = Enum.Material.Plastic
+	ring.TopSurface = Enum.SurfaceType.Studs
 	ring.Color = colors.green
 	ring.Transparency = 0.5
 	ring.Parent = workspace
