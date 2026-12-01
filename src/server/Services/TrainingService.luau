@@ -1,72 +1,105 @@
 --!strict
--- TrainingService: one rep per prompt use on a training object.
--- Gain per rep = tier multiplier x base gain x training boost (Core/Progression).
--- The server checks the tier gate, the distance and a reps-per-second ceiling.
+-- Server resolves the pad, eligibility and gain for both passive training and taps.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
+local Net = require(Shared.Net)
 local Progression = require(Shared.Core.Progression)
 local Economy = require(Shared.Core.Economy)
 
 local DataService = require(script.Parent.DataService)
-local PlayerService = require(script.Parent.PlayerService)
 local WorldService = require(script.Parent.WorldService)
 
 local TrainingService = {}
+local config = GameConfig.training
 
-local lastRep: { [Player]: number } = {}
-local MIN_GAP = 1 / GameConfig.training.maxRepsPerSecond
+type Session = { pad: string, character: Model, nextGain: number }
+local sessions: { [Player]: Session } = {}
 
-local function rep(player: Player, obj: any, stand: Model)
-	local d = DataService.get(player)
-	if not d then
-		return
+local function currentPad(player: Player): (string?, Model?)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character.PrimaryPart
+	if not character or not root or not humanoid or humanoid.Health <= 0 then
+		return nil, nil
 	end
-	local now = os.clock()
-	if lastRep[player] and now - lastRep[player] < MIN_GAP then
-		return
+	if math.abs(root.Position.Y - GameConfig.world.groundY) > 5 then
+		return nil, nil
 	end
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
-		return
-	end
-	if (root.Position - stand:GetPivot().Position).Magnitude > GameConfig.training.maxDistance then
-		return
-	end
-	if not Progression.canUseTraining(obj, d.rebirths, d.purchases.vip) then
-		if obj.vipOnly then
-			PlayerService.notify(player, "The VIP Spore Altar is for VIP owners.")
-		else
-			PlayerService.notify(player, `{obj.name} needs {obj.rebirthsNeeded} rebirths.`)
+	for key, pad in WorldService.trainingPads do
+		local offset = root.Position - pad.Position
+		if math.abs(offset.X) <= pad.Size.X / 2 and math.abs(offset.Z) <= pad.Size.Z / 2 then
+			return key, character
 		end
+	end
+	return nil, nil
+end
+
+local function update(player: Player, now: number, tapped: boolean)
+	local data = DataService.get(player)
+	local key, character = currentPad(player)
+	local tier = if key == "vip" then Balance.vipTraining else Balance.training[tonumber(key) or 0]
+	if not data or not key or not character or not tier then
+		sessions[player] = nil
+		player:SetAttribute("TrainingStatus", nil)
+		player:SetAttribute("TrainingRate", nil)
 		return
 	end
-	lastRep[player] = now
-	local boost = Economy.boostMultiplier(d.purchases.trainingBoostSteps)
-	d.trainedIS += Progression.gainPerRep(obj.perRep, Balance.params.baseGainPerRep, boost)
-	DataService.changed(player)
+	if not Progression.canUseTraining(tier, data.rebirths, data.purchases.vip) then
+		sessions[player] = nil
+		player:SetAttribute("TrainingRate", nil)
+		player:SetAttribute(
+			"TrainingStatus",
+			if tier.vipOnly then "VIP training" else `Requires {tier.rebirthsNeeded} rebirths`
+		)
+		return
+	end
+
+	local boost = Economy.boostMultiplier(data.purchases.trainingBoostSteps)
+	local rep = Progression.gainPerRep(tier.perRep, Balance.params.baseGainPerRep, boost)
+	local passive = rep * config.passiveRepsPerSecond
+	player:SetAttribute("TrainingRate", passive)
+	player:SetAttribute("TrainingStatus", tier.name)
+
+	local session = sessions[player]
+	if not session or session.pad ~= key or session.character ~= character then
+		session = { pad = key, character = character, nextGain = now + 1 }
+		sessions[player] = session
+	end
+	local gain = if tapped then rep else 0
+	if now >= session.nextGain then
+		session.nextGain = math.max(session.nextGain + 1, now + 0.1)
+		gain += passive
+	end
+	if gain > 0 then
+		data.trainedIS += gain
+		player:SetAttribute("TrainingPulse", workspace:GetServerTimeNow())
+		DataService.changed(player)
+	end
 end
 
 function TrainingService.start()
-	for i, obj in Balance.training do
-		local stand = WorldService.trainingStands[tostring(i)]
-		local prompt = WorldService.prompt(stand, "Train", obj.name)
-		prompt.Triggered:Connect(function(player)
-			rep(player, obj, stand)
-		end)
-	end
-	local vipStand = WorldService.trainingStands.vip
-	local prompt = WorldService.prompt(vipStand, "Train", Balance.vipTraining.name)
-	prompt.Triggered:Connect(function(player)
-		rep(player, Balance.vipTraining, vipStand)
+	Net.onServer("TrainingTap", 1 / config.maxBonusTapsPerSecond, function(player)
+		update(player, os.clock(), true)
 	end)
-
-	Players.PlayerRemoving:Connect(function(p)
-		lastRep[p] = nil
+	local nextScan = 0
+	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		if now < nextScan then
+			return
+		end
+		nextScan = now + 0.1
+		for _, player in Players:GetPlayers() do
+			update(player, now, false)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		sessions[player] = nil
 	end)
 end
 

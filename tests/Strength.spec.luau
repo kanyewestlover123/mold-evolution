@@ -35,9 +35,16 @@ return {
 		assert(p == 41)
 	end,
 
-	["level 100 needs 850 XP at rebirth 0 and grows 5% per rebirth"] = function()
+	["rebirth targets and XP stay in sync across the first four cycles"] = function()
 		assert(Progression.xpToMax(params, 0) == 850)
-		assert(math.abs(Progression.xpToMax(params, 2) - 935) < 1e-9)
+		for rebirths, target in { 100, 125, 175, 225 } do
+			local count = rebirths - 1
+			local maximum = Progression.xpToMax(params, count)
+			assert(Progression.rebirthLevel(count) == target)
+			assert(Progression.levelFromXp(maximum, maximum, count) == target)
+			assert(not Progression.canRebirth(target - 1, count))
+			assert(Progression.canRebirth(target, count))
+		end
 	end,
 
 	["level is 0 at 0 XP, 100 at full XP, never above"] = function()

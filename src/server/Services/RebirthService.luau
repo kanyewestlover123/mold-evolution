@@ -1,5 +1,5 @@
 --!strict
--- RebirthService: needs Level 100 only. Resets Trained and XP/level; keeps
+-- RebirthService: checks the current rebirth level. Resets Trained and XP/level; keeps
 -- coins, molds, spores, zone unlocks and the rebirth count (+1).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,8 +21,8 @@ local function rebirth(player: Player)
 	if not d then
 		return
 	end
-	if not Progression.canRebirth(d.level) then
-		PlayerService.notify(player, "Rebirth needs Level 100.")
+	if not Progression.canRebirth(d.level, d.rebirths) then
+		PlayerService.notify(player, `Rebirth needs Level {Progression.rebirthLevel(d.rebirths)}.`)
 		return
 	end
 	d.rebirths += 1

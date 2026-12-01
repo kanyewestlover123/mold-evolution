@@ -91,7 +91,7 @@ local function hatch(player: Player, eggIndex: number, count: number, quiet: boo
 		})
 	end
 	Assets.playSound("sfx_hatch")
-	Net.server("Hatched"):FireClient(player, results)
+	Net.server("Hatched"):FireClient(player, results, eggIndex)
 	DataService.changed(player)
 	return true
 end

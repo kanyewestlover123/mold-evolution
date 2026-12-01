@@ -2,18 +2,16 @@
 -- Patterns: where each unit is at time t, per zone attack pattern.
 --
 -- Positions depend ONLY on (pattern, unit slot, time, speed), never on the
--- player. That is deliberate: the server and the owning client compute the same
--- positions from the shared server clock, so units move smoothly on the client
--- with no position traffic, and the server checks collisions against the exact
--- same path the player sees.
+-- player. This is the patrol path a unit follows while it is not chasing; the
+-- server runs it inside Core/Chase and streams the resulting positions.
 --
 -- Output is in arena units: x and z in [-LIMIT, LIMIT], where 1 is the arena
 -- edge. The caller scales by half the arena size and offsets by its centre.
 --
 -- `speed` is in arena widths per second (GameConfig.units.speed x zone speed).
 --
--- TODO(Lord): "Powder clouds drift toward you" (zone 5) is approximated by a
--- wandering drift, because homing would make positions depend on the player.
+-- "Powder clouds drift toward you" (zone 5) is a wandering drift here; the
+-- homing part comes from Core/Chase, which sends the nearest units at you.
 
 local Patterns = {}
 

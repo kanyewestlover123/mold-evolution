@@ -18,6 +18,7 @@ desktop.ini
 
 # Rojo / tooling output
 *.rbxl
+!/playtest/MoldEvolution-Combined-Handoff.rbxl
 *.rbxlx
 *.rbxl.lock
 *.rbxlx.lock

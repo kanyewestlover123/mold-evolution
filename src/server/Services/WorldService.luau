@@ -1,19 +1,14 @@
 --!strict
 -- WorldService: builds the hub and the 20 arenas at server start.
---
--- Every visible thing comes from Assets.get(<manifest id>), so the friend's
--- art drops in with no code change. What this file adds on its own is
--- mechanics only: invisible walls, invisible touch triggers, spawn points and
--- ProximityPrompts. The layout numbers are in GameConfig.world.
---
--- Built under Workspace/World at runtime. Rojo does not manage Workspace, so
--- nothing here is removed by a Rojo sync.
+-- The walkable layout is built here; set pieces are resolved by manifest ID.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
+local Aura = require(Shared.Core.Aura)
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
 
@@ -24,16 +19,23 @@ local W = GameConfig.world
 local world: Folder
 WorldService.moldStands = {} :: { [string]: Model }
 WorldService.eggStands = {} :: { [number]: Model }
-WorldService.trainingStands = {} :: { [string]: Model } -- key "1".."10", "vip"
+WorldService.trainingPads = {} :: { [string]: BasePart }
+WorldService.cashPads = {} :: { [number]: BasePart }
 WorldService.stations = {} :: { [string]: Model } -- fuse, rebirth, vip
 
-local portalCallbacks: { (Player, number, BasePart, boolean) -> () } = {}
+WorldService.gates = {} :: { [number]: BasePart }
 local exitCallbacks: { (Player) -> () } = {}
 
-local function place(id: string, pos: Vector3, parent: Instance): Model
+local function place(id: string, pos: Vector3, parent: Instance, yaw: number?): Model
 	local m = Assets.get(id)
 	local size = m:GetExtentsSize()
-	m:PivotTo(CFrame.new(pos + Vector3.new(0, size.Y / 2, 0)))
+	m:PivotTo(CFrame.new(pos + Vector3.new(0, size.Y / 2, 0)) * CFrame.Angles(0, yaw or 0, 0))
+	-- Live station copy already identifies these placeholder models.
+	for _, child in m:GetDescendants() do
+		if child:IsA("BillboardGui") and child.Name == "PlaceholderLabel" then
+			child.Enabled = false
+		end
+	end
 	m.Parent = parent
 	return m
 end
@@ -83,9 +85,17 @@ end
 -- with distance like the stands do and never overlap their neighbours.
 -- `width` should stay below the spacing between stands in that row.
 local SIGN_LINE_STUDS = 2
-local SIGN_NEAR_LIMIT_STUDS = 30
+local SIGN_NEAR_LIMIT_STUDS = 24
 
-local function sign(model: Model, lines: string, height: number?, width: number?, accent: Color3?)
+local function sign(
+	model: Model,
+	lines: string,
+	height: number?,
+	width: number?,
+	accent: Color3?,
+	maxDistance: number?,
+	lineHeight: number?
+)
 	local part = model.PrimaryPart
 	if not part then
 		return
@@ -93,12 +103,20 @@ local function sign(model: Model, lines: string, height: number?, width: number?
 	local _, newlines = lines:gsub("\n", "")
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "InfoSign"
-	local signHeight = (newlines + 1) * SIGN_LINE_STUDS
-	gui.Size = UDim2.fromScale(width or 9, signHeight)
+	local signHeight = (newlines + 1) * (lineHeight or SIGN_LINE_STUDS)
+	gui.Size = if lineHeight
+		then UDim2.fromOffset((width or 9) * 11, (newlines + 1) * 28)
+		else UDim2.fromScale(width or 9, signHeight)
 	-- Bottom edge 2.2 studs above the top, clear of the placeholder ID label.
-	gui.StudsOffset = Vector3.new(0, (height or part.Size.Y / 2) + 2.2 + signHeight / 2, 0)
+	local bounds, extent = model:GetBoundingBox()
+	gui.StudsOffsetWorldSpace = Vector3.new(
+		bounds.Position.X - part.Position.X,
+		(height or bounds.Position.Y + extent.Y / 2 - part.Position.Y) + 1.2 + signHeight / 2,
+		bounds.Position.Z - part.Position.Z
+	)
+	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
-	gui.MaxDistance = 150
+	gui.MaxDistance = maxDistance or 115
 	-- Up close, stop growing: standing at a stand must not fill the screen.
 	gui.DistanceLowerLimit = SIGN_NEAR_LIMIT_STUDS
 	local t = Instance.new("TextLabel")
@@ -160,39 +178,305 @@ local function short(n: number): string
 end
 WorldService.short = short
 
--- Layout -----------------------------------------------------------------
+-- The hub has one main route. Side decks house the activities; the corridor
+-- ends at a single expedition entrance.
+local GROUND = Color3.fromHex("8D6859")
+local GRASS = Color3.fromHex("84C538")
+local GRASS_LIGHT = Color3.fromHex("91CC47")
+local WALL = Color3.fromHex("593F40")
+local PATH = Color3.fromHex("D7B690")
+local TRAIN = Color3.fromHex("557453")
+local GOLD = Color3.fromHex("E0A83C")
+local TRAINING_COLORS = {
+	"97C366",
+	"90CF87",
+	"57C4A1",
+	"70CBD6",
+	"5AAEF7",
+	"C1A2FF",
+	"EA8AFF",
+	"FF8DC0",
+	"FFAB58",
+	"BFA8FF",
+}
+
+local function surface(
+	name: string,
+	pos: Vector3,
+	size: Vector3,
+	color: Color3,
+	parent: Instance
+): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Position = pos
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.Material = Enum.Material.SmoothPlastic
+	part.Color = color
+	part.Parent = parent
+	return part
+end
+
+local function trainingDisplay(id: string, pad: BasePart, rank: number, accent: Color3): Model
+	local parent = assert(pad.Parent, "Training pad must be parented before dressing")
+	local pos = pad.Position + Vector3.yAxis * (pad.Size.Y / 2)
+	local fraction = (rank - 1) / #TRAINING_COLORS
+	local width = pad.Size.X * (0.52 + 0.39 * fraction)
+	local height = 0.16 + 0.81 * fraction
+	local base = accent:Lerp(WALL, 0.7)
+	surface(
+		"TrainingPlinth",
+		pos + Vector3.yAxis * height / 2,
+		Vector3.new(width, height, width),
+		base,
+		parent
+	)
+	surface(
+		"TrainingTrim",
+		pos + Vector3.yAxis * height,
+		Vector3.new(width + 0.2, 0.12, width + 0.2),
+		accent,
+		parent
+	)
+
+	-- Rank is readable from the walkway in either direction, independent of color.
+	for _, side in { -1, 1 } do
+		for i = 1, rank do
+			local x = (i - (rank + 1) / 2) * 0.64
+			local mark = surface(
+				"TrainingRankStud",
+				pos + Vector3.new(x, 0.04, side * (width / 2 + 0.32)),
+				Vector3.new(0.42, 0.16, 0.32),
+				accent:Lerp(Color3.fromHex("FFF3CB"), 0.36),
+				parent
+			)
+			if rank >= 7 then
+				mark.Material = Enum.Material.Neon
+			end
+		end
+		if rank >= 5 then
+			for _, x in { -1, 1 } do
+				local corner = pos + Vector3.new(x * width * 0.46, height, side * width * 0.46)
+				surface("TrainingPylon", corner, Vector3.new(0.55, height * 2, 0.55), base, parent)
+				local lamp = surface(
+					"TrainingPylonCap",
+					corner + Vector3.yAxis * height,
+					Vector3.new(0.72, 0.19, 0.72),
+					accent,
+					parent
+				)
+				if rank >= 7 then
+					lamp.Material = Enum.Material.Neon
+				end
+			end
+		end
+	end
+
+	local model = place(id, pos, parent)
+	local extent = model:GetExtentsSize()
+	local span = math.max(extent.X, extent.Z)
+	if span > 0 and extent.Y > 0 then
+		local scale = math.min(width * 0.83 / span, (3.1 + 4.6 * fraction) / extent.Y)
+		model:ScaleTo(model:GetScale() * scale)
+	end
+	local bounds, size = model:GetBoundingBox()
+	local bottomCenter = bounds.Position - Vector3.yAxis * size.Y / 2
+	model:PivotTo(model:GetPivot() + pos + Vector3.yAxis * (height + 0.06) - bottomCenter)
+	return model
+end
+
+local function marker(
+	name: string,
+	pos: Vector3,
+	lines: string,
+	width: number,
+	color: Color3,
+	parent: Instance
+): Model
+	local model = Instance.new("Model")
+	model.Name = name
+	local anchor = invisiblePart("SignAnchor", Vector3.one, CFrame.new(pos), false, model)
+	anchor.CanTouch = false
+	model.PrimaryPart = anchor
+	sign(model, lines, 0, width, color)
+	model.Parent = parent
+	return model
+end
 
 function WorldService.hubSpawn(): CFrame
-	return CFrame.new(0, 4, 20)
+	return CFrame.new(0, W.groundY + 4, 22) * CFrame.Angles(0, math.pi, 0)
 end
 
 function WorldService.arenaCenter(zoneIndex: number): Vector3
-	return Vector3.new(W.zoneOriginX + (zoneIndex - 1) * W.zoneSpacing, W.groundY, 0)
+	return Vector3.new(0, W.groundY, W.zoneOriginZ - (zoneIndex - 1) * W.zoneSpacing)
 end
 
 function WorldService.arenaEntrance(zoneIndex: number): CFrame
 	local c = WorldService.arenaCenter(zoneIndex)
 	local half = W.arenaSize / 2
-	return CFrame.lookAt(c + Vector3.new(0, 4, half - W.entranceInset), c + Vector3.new(0, 4, 0))
-end
-
-function WorldService.onPortal(cb: (Player, number, BasePart, boolean) -> ())
-	table.insert(portalCallbacks, cb)
+	return CFrame.new(c + Vector3.new(0, 4, half - W.entranceInset))
 end
 
 function WorldService.onExit(cb: (Player) -> ())
 	table.insert(exitCallbacks, cb)
 end
 
-local function firePortal(player: Player, zone: number, trigger: BasePart, inArena: boolean)
-	for _, cb in portalCallbacks do
-		task.spawn(cb, player, zone, trigger, inArena)
+local function cliff(
+	name: string,
+	pos: Vector3,
+	width: number,
+	depth: number,
+	parent: Instance,
+	soil: Color3?,
+	cap: Color3?
+)
+	local wall = surface(
+		name,
+		pos + Vector3.new(0, W.wallHeight / 2, 0),
+		Vector3.new(width, W.wallHeight, depth),
+		soil or GROUND,
+		parent
+	)
+	wall.CanCollide = true
+	surface(
+		"GrassCap",
+		pos + Vector3.new(0, W.wallHeight, 0),
+		Vector3.new(width + 0.2, 2, depth + 0.2),
+		cap or GRASS,
+		parent
+	)
+end
+
+local function gate(parent: Instance, z: number, zone: number)
+	local definition = Balance.zones[zone]
+	local pos = Vector3.new(0, W.groundY, z)
+	local portal = Instance.new("Folder")
+	portal.Name = "Gate" .. zone
+	portal.Parent = parent
+	local edge = W.gateWidth / 2
+	local gateHeight = W.wallHeight
+	local accent = Color3.fromHex("537B90")
+	for _, side in { -1, 1 } do
+		local foot = pos + Vector3.new(side * (edge + 1.5), 0, 0)
+		cliff(
+			"GateShoulder",
+			foot + Vector3.new(side * 2, 0, 0),
+			W.arenaSize / 2 - edge + 1,
+			5,
+			portal
+		)
+		surface(
+			"GateStuds",
+			foot + Vector3.new(0, gateHeight / 2, 2.55),
+			Vector3.new(1, gateHeight - 3, 0.15),
+			accent,
+			portal
+		)
+	end
+	surface(
+		"Threshold",
+		pos + Vector3.new(0, 0.035, 0),
+		Vector3.new(W.gateWidth, 0.07, 0.65),
+		Color3.fromHex("F9E9B9"),
+		portal
+	)
+	local barrier = invisiblePart(
+		"StageBoundary",
+		Vector3.new(W.gateWidth, gateHeight, 0.5),
+		CFrame.new(pos + Vector3.new(0, gateHeight / 2, 0)),
+		false,
+		portal
+	)
+	barrier.CanTouch = false
+	barrier.CastShadow = false
+	barrier.Color = Color3.fromHex("A9D4F1")
+	barrier:SetAttribute("GateZone", zone)
+	barrier:SetAttribute("RecommendedStrength", short(Aura.recommendedStrength(zone)))
+	barrier:SetAttribute("RecommendedMoldTier", Aura.recommendedTier(zone))
+	barrier:SetAttribute("ZoneName", definition.name)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "StageSign"
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 18
+	gui.LightInfluence = 0
+	gui.MaxDistance = 105
+	gui.Parent = barrier
+
+	local title = Instance.new("TextLabel")
+	title.Name = "Title"
+	title.BackgroundTransparency = 1
+	title.Size = UDim2.fromScale(0.78, 0.135)
+	title.Position = UDim2.fromScale(0.11, 0.59)
+	title.Text = `ZONE {zone} · {string.upper(definition.name)}`
+	title.TextScaled = true
+	title.Font = Enum.Font.FredokaOne
+	title.TextColor3 = Color3.fromHex("FFF4DD")
+	title.TextStrokeColor3 = Color3.fromHex("181B20")
+	title.TextStrokeTransparency = 0
+	title.Parent = gui
+
+	local status = title:Clone()
+	status.Name = "Status"
+	status.Position = UDim2.fromScale(0.13, 0.735)
+	status.Size = UDim2.fromScale(0.74, 0.09)
+	status.Parent = gui
+	CollectionService:AddTag(barrier, "ExpeditionGate")
+	WorldService.gates[zone] = barrier
+end
+
+local function grassFloor(hub: Instance)
+	local tile = 10
+	local cols = math.ceil(W.hubSize / tile)
+	local rows = math.ceil(W.hubDepth / tile)
+	local width, depth = W.hubSize / cols, W.hubDepth / rows
+	for x = 1, cols do
+		for z = 1, rows do
+			local pos = Vector3.new(
+				(x - 0.5) * width - W.hubSize / 2,
+				W.groundY - 0.5,
+				(z - 0.5) * depth - W.hubDepth / 2
+			)
+			local part = surface(
+				"Grass",
+				pos,
+				Vector3.new(width, 1, depth),
+				if (x + z) % 2 == 0 then GRASS else GRASS_LIGHT,
+				hub
+			)
+			part.CanCollide = true
+			local tint = part.Color:Lerp(Color3.new(1, 1, 1), 0.12)
+			for _, dx in { -0.25, 0.25 } do
+				for _, dz in { -0.25, 0.25 } do
+					surface(
+						"GrassStud",
+						pos + Vector3.new(width * dx, 0.54, depth * dz),
+						Vector3.new(1.65, 0.08, 1.65),
+						tint,
+						hub
+					)
+				end
+			end
+		end
 	end
 end
 
-local function fireExit(player: Player)
-	for _, cb in exitCallbacks do
-		task.spawn(cb, player)
+local function crossing(pos: Vector3, depth: number, parent: Instance)
+	local ground = surface(
+		"ZoneWalk",
+		pos - Vector3.new(0, 0.5, 0),
+		Vector3.new(W.arenaSize, 1, depth + 1),
+		PATH,
+		parent
+	)
+	ground.CanCollide = true
+	ground.CanQuery = true
+	for _, side in { -1, 1 } do
+		cliff("TrailEdge", pos + Vector3.new(side * W.arenaSize / 2, 0, 0), 3, depth + 1, parent)
 	end
 end
 
@@ -201,109 +485,176 @@ local function buildHub()
 	hub.Name = "Hub"
 	hub.Parent = world
 
-	local ground = Assets.get("hub_ground")
-	ground:PivotTo(CFrame.new(0, W.groundY - 0.5, 0))
-	ground.Parent = hub
+	grassFloor(hub)
 
+	local y = W.groundY
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "HubSpawn"
 	spawn.Size = Vector3.new(12, 1, 12)
-	spawn.CFrame = CFrame.new(0, W.groundY + 0.05, 20)
+	spawn.CFrame = WorldService.hubSpawn() - Vector3.new(0, 4, 0)
 	spawn.Anchored = true
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.Duration = 0
 	spawn.Parent = hub
 
-	local half = W.hubSize / 2
-	for i, cf in
-		{
-			CFrame.new(0, 10, -half),
-			CFrame.new(0, 10, half),
-			CFrame.new(-half, 10, 0) * CFrame.Angles(0, math.pi / 2, 0),
-			CFrame.new(half, 10, 0) * CFrame.Angles(0, math.pi / 2, 0),
-		}
-	do
-		invisiblePart(`HubWall{i}`, Vector3.new(W.hubSize, 20, 2), cf, true, hub)
+	local hx, hz = W.hubSize / 2, W.hubDepth / 2
+	for _, side in { -1, 1 } do
+		cliff("HubCliff", Vector3.new(side * hx, y, 0), 4, W.hubDepth, hub)
+		cliff(
+			"TrailShoulder",
+			Vector3.new(side * (hx + W.arenaSize / 2) / 2, y, -hz),
+			hx - W.arenaSize / 2,
+			4,
+			hub
+		)
 	end
+	cliff("HubCliff", Vector3.new(0, y, hz), W.hubSize, 4, hub)
+	surface("MainWalk", Vector3.new(0, y + 0.07, -16), Vector3.new(17, 0.14, 90), PATH, hub)
+	for z = -48, 18, 11 do
+		for _, side in { -1, 1 } do
+			local chevron = surface(
+				"RouteChevron",
+				Vector3.new(side * 1.25, y + 0.16, z),
+				Vector3.new(0.55, 0.05, 3.6),
+				GOLD,
+				hub
+			)
+			chevron.CFrame *= CFrame.Angles(0, side * math.rad(-48), 0)
+		end
+	end
+	local depth = -hz - (WorldService.arenaCenter(1).Z + W.arenaSize / 2)
+	crossing(Vector3.new(0, y, -hz - depth / 2), depth, hub)
+	gate(hub, -hz - depth / 2, 1)
 
-	-- Mold shop: 20 stands in order, price and multiplier visible
-	place("hub_mold_shop", Vector3.new(0, 0, -half + 6), hub)
 	local shop = Instance.new("Folder")
 	shop.Name = "MoldShop"
 	shop.Parent = hub
-	local n = #Balance.molds
+	surface("MoldDeck", Vector3.new(0, y + 0.11, 43), Vector3.new(53, 0.1, 33), PATH, shop)
+	marker("Molds", Vector3.new(0, y + 9, 43), "MOLD SHOP", 23, WALL, shop)
 	for i, m in Balance.molds do
-		local x = -(n - 1) * 5 + (i - 1) * 10
-		local stand = place(m.id, Vector3.new(x, W.groundY + 1, -half + 22), shop)
+		local row = math.floor((i - 1) / 5)
+		local column = (i - 1) % 5 - 2
+		local x = column * 9.6 * (if row % 2 == 0 then 1 else -1)
+		local z = 31 + row * 8
+		local stand = place(m.id, Vector3.new(x, y, z), shop)
+		surface("MoldPlinth", Vector3.new(x, y + 0.22, z), Vector3.new(8, 0.35, 7), WALL, shop)
 		sign(
 			stand,
 			`{m.name}\n×{short(m.multiplier)}  ·  {if m.price == 0 then "FREE" else short(m.price)}`,
 			nil,
-			nil,
-			Color3.fromHex("3E9A12")
+			8.6,
+			TRAIN,
+			32,
+			2.2
 		)
 		stand:SetAttribute("MoldId", m.id)
 		WorldService.moldStands[m.id] = stand
 	end
 
-	-- Training objects
 	local training = Instance.new("Folder")
 	training.Name = "Training"
 	training.Parent = hub
-	for i, t in Balance.training do
-		local x = -90 + (i - 1) * 20
-		local stand = place(t.id, Vector3.new(x, W.groundY, -30), training)
-		sign(stand, `{t.name}\nx{t.perRep} per rep\n{t.rebirthsNeeded} rebirths`, nil, 16)
-		WorldService.trainingStands[tostring(i)] = stand
+	surface(
+		"TrainingDeck",
+		Vector3.new(-49, y + 0.1, -19),
+		Vector3.new(44, 0.12, 78),
+		TRAIN,
+		training
+	)
+	marker("TrainingSign", Vector3.new(-48, y + 9, 21), "TRAIN HERE", 15, TRAIN, training)
+	local padSize = GameConfig.training.padSize
+	local function trainingPad(
+		key: string,
+		id: string,
+		pos: Vector3,
+		lines: string,
+		tint: Color3,
+		rank: number
+	)
+		local pad = surface(
+			"TrainingPad" .. key,
+			pos + Vector3.new(0, 0.22, 0),
+			Vector3.new(padSize, 0.16, padSize),
+			tint:Lerp(TRAIN, 0.53),
+			training
+		)
+		WorldService.trainingPads[key] = pad
+		local display = trainingDisplay(id, pad, rank, tint)
+		sign(display, lines, nil, 15, tint:Lerp(WALL, 0.67), 36, 2.2)
+	end
+	for i, tier in Balance.training do
+		local x = if i <= 5 then -37 else -60
+		local z = 13 - ((i - 1) % 5) * 16
+		local gain = tier.perRep
+			* Balance.params.baseGainPerRep
+			* GameConfig.training.passiveRepsPerSecond
+		local requirement = if tier.rebirthsNeeded == 0
+			then ""
+			else `\n{tier.rebirthsNeeded} rebirths`
+		trainingPad(
+			tostring(i),
+			tier.id,
+			Vector3.new(x, y, z),
+			`{i}  ·  {tier.name}\n+{short(gain)}/sec{requirement}`,
+			Color3.fromHex(TRAINING_COLORS[i]),
+			i
+		)
 	end
 	local vip = Balance.vipTraining
-	local altar = place(vip.id, Vector3.new(90, W.groundY, 70), training)
-	sign(altar, `{vip.name}\nx{vip.perRep} per rep\nVIP only`, nil, 16)
-	WorldService.trainingStands.vip = altar
+	trainingPad(
+		"vip",
+		vip.id,
+		Vector3.new(57, y, -48),
+		`{vip.name}\nVIP only`,
+		GOLD,
+		#TRAINING_COLORS + 1
+	)
 
-	-- Eggs
-	place("hub_egg_area", Vector3.new(-70, W.groundY, 52), hub)
+	local gardenCenter = Vector3.new(44, y + 0.18, 9)
+	surface("HatchDeck", gardenCenter, Vector3.new(54, 0.3, 29), GROUND, hub)
+	for _, side in { -1, 1 } do
+		surface(
+			"GardenEdging",
+			gardenCenter + Vector3.new(0, 0.22, side * 14.25),
+			Vector3.new(54, 0.35, 0.8),
+			WALL,
+			hub
+		)
+	end
+	for i = 1, 12 do
+		local x = 20 + (i - 1) * 4.35
+		local z = if i % 2 == 0 then -2.1 else 21.5
+		local flower = Vector3.new(x, y + 0.35, z)
+		surface(
+			"GardenStem",
+			flower + Vector3.new(0, 0.55, 0),
+			Vector3.new(0.26, 1.1, 0.26),
+			TRAIN,
+			hub
+		)
+		local cap = if i % 3 == 0 then Color3.fromHex("F2B66D") else Color3.fromHex("D66F87")
+		surface(
+			"GardenCap",
+			flower + Vector3.new(0, 1.16, 0),
+			Vector3.new(1.2, 0.38, 1.2),
+			cap,
+			hub
+		)
+	end
+	marker("HatchSign", Vector3.new(44, y + 7, -4), "HATCH SPORES", 22, WALL, hub)
 	for i, e in Balance.eggs do
-		local stand = place(e.id, Vector3.new(-90 + (i - 1) * 20, W.groundY, 70), hub)
+		local stand = place(e.id, Vector3.new(26 + (i - 1) * 18, y + 0.3, 12), hub)
 		sign(stand, `Egg {i}\n{short(e.price)} coins`, nil, 12)
 		WorldService.eggStands[i] = stand
 	end
 
-	-- Stations
-	WorldService.stations.fuse = place("hub_fuse_station", Vector3.new(-20, W.groundY, 70), hub)
-	WorldService.stations.rebirth =
-		place("hub_rebirth_station", Vector3.new(20, W.groundY, 70), hub)
-	WorldService.stations.vip = place("hub_vip_area", Vector3.new(65, W.groundY, 70), hub)
-	sign(WorldService.stations.fuse, "Fuse spores\n5 = 1 Gold, 5 Gold = 1 Rainbow", nil, 18)
-	sign(WorldService.stations.rebirth, "Rebirth\nNeeds Level 100", nil, 14)
-	sign(WorldService.stations.vip, "VIP", nil, 6)
-
-	-- Zone portals: one per zone, Recommended IS shown, unlock checked on touch
-	local portals = Instance.new("Folder")
-	portals.Name = "Portals"
-	portals.Parent = hub
-	for i, z in Balance.zones do
-		local x = -(n - 1) * 5 + (i - 1) * 10
-		local portal = place(z.portalId, Vector3.new(x, W.groundY, half - 14), portals)
-		sign(
-			portal,
-			`{i} · {z.name}\nRECOMMENDED IS {short(z.recommendedIS)}`,
-			8,
-			nil,
-			Color3.fromHex("AF770A")
-		)
-		local trigger = invisiblePart(
-			"Trigger",
-			portal:GetExtentsSize() + Vector3.new(0, 0, 2),
-			portal:GetPivot(),
-			false,
-			portal
-		)
-		onTouch(trigger, function(player)
-			firePortal(player, i, trigger, false)
-		end)
-	end
+	WorldService.stations.fuse = place("hub_fuse_station", Vector3.new(28, y, -24), hub)
+	WorldService.stations.rebirth = place("hub_rebirth_station", Vector3.new(56, y, -24), hub)
+	WorldService.stations.vip = place("hub_vip_area", Vector3.new(32, y, -48), hub)
+	sign(WorldService.stations.fuse, "Fuse spores", nil, 13, WALL)
+	sign(WorldService.stations.rebirth, "REBIRTH", nil, 14, WALL)
+	sign(WorldService.stations.vip, "VIP", nil, 8, WALL)
 end
 
 local function buildArena(i: number)
@@ -314,55 +665,88 @@ local function buildArena(i: number)
 
 	local c = WorldService.arenaCenter(i)
 	local floor = Assets.get(z.id)
-	floor:PivotTo(CFrame.new(c - Vector3.new(0, 0.5, 0)))
-	floor.Parent = folder
+	-- Keep the themed floor art. The old isolated arena rims crossed into the next stage.
+	for _, child in floor:GetChildren() do
+		if child:IsA("BasePart") then
+			if child.Name == "Body" and Assets.isReal(z.id) then
+				child.CanCollide = false
+				child.CanQuery = false
+			elseif child ~= floor.PrimaryPart then
+				child:Destroy()
+			end
+		end
+	end
+	if Assets.isReal(z.id) then
+		if floor.PrimaryPart then
+			floor.PrimaryPart.CanCollide = false
+			floor.PrimaryPart.CanQuery = false
+		end
+		floor:PivotTo(CFrame.new(c - Vector3.new(0, 0.63, 0)))
+		floor.Parent = folder
+	end
+	local walkable = surface(
+		"ArenaFloor",
+		c - Vector3.new(0, 0.5, 0),
+		Vector3.new(W.arenaSize, 1, W.arenaSize),
+		GROUND,
+		folder
+	)
+	walkable.CanQuery = true
+	walkable.CanCollide = true
+	walkable.Transparency = if Assets.isReal(z.id) then 1 else 0
+	walkable.TopSurface = Enum.SurfaceType.Studs
 
 	local half = W.arenaSize / 2
-	for k, cf in
-		{
-			CFrame.new(c + Vector3.new(0, 10, -half)),
-			CFrame.new(c + Vector3.new(0, 10, half)),
-			CFrame.new(c + Vector3.new(-half, 10, 0)) * CFrame.Angles(0, math.pi / 2, 0),
-			CFrame.new(c + Vector3.new(half, 10, 0)) * CFrame.Angles(0, math.pi / 2, 0),
-		}
-	do
-		invisiblePart(`Wall{k}`, Vector3.new(W.arenaSize, 20, 2), cf, true, folder)
+	local hue = (0.12 + i * 0.071) % 1
+	local soil = GROUND:Lerp(Color3.fromHSV(hue, 0.46, 0.45), 0.5)
+	local cap = Color3.fromHSV(hue, 0.43, 0.73)
+	for _, side in { -1, 1 } do
+		cliff("ArenaCliff", c + Vector3.new(side * half, 0, 0), 3, W.arenaSize, folder, soil, cap)
+	end
+	if i == #Balance.zones then
+		cliff("EndCliff", c - Vector3.new(0, 0, half), W.arenaSize, 3, folder, soil, cap)
 	end
 
-	-- Back to hub pad (a mechanic, not art: plain grey pad)
-	local pad = Instance.new("Part")
-	pad.Name = "BackToHub"
-	pad.Size = Vector3.new(8, 0.4, 8)
-	pad.CFrame = CFrame.new(c + Vector3.new(half - 8, 0.2, half - 8))
-	pad.Anchored = true
-	pad.CanCollide = false
-	pad.Color = Color3.fromRGB(90, 90, 90)
-	local padModel = Instance.new("Model")
-	padModel.Name = "BackToHubSign"
-	pad.Parent = padModel
-	padModel.PrimaryPart = pad
-	padModel.Parent = folder
-	sign(padModel, "Back to hub", 1, 8)
-	onTouch(pad, function(player)
-		fireExit(player)
+	surface("EntryApron", c + Vector3.new(0, 0.1, 39), Vector3.new(43, 0.13, 9), PATH, folder)
+	surface("FinishApron", c + Vector3.new(0, 0.1, -38), Vector3.new(68, 0.13, 12), PATH, folder)
+
+	local exitPos = c + Vector3.new(34, 0, -40)
+	local exit = surface(
+		"BackToHub",
+		exitPos + Vector3.new(0, 0.2, 0),
+		Vector3.new(12, 0.35, 8),
+		Color3.fromHex("F2D545"),
+		folder
+	)
+	exit.CanTouch = true
+	marker("ExitSign", exitPos, "EXIT RUN", 10, WALL, folder)
+	onTouch(exit, function(player)
+		for _, cb in exitCallbacks do
+			cb(player)
+		end
 	end)
 
-	-- Portal into the next zone at the far wall
+	local cashPos = c + Vector3.new(-34, 0, -40)
+	local cash = surface(
+		"CashOut",
+		cashPos + Vector3.new(0, 0.22, 0),
+		Vector3.new(14, 0.38, 9),
+		Color3.fromHex("D98AF5"),
+		folder
+	)
+	WorldService.cashPads[i] = cash
+	marker(
+		"CashOutSign",
+		cashPos + Vector3.new(0, 1.5, 0),
+		"CASH OUT\nCLEAR THE ZONE",
+		17,
+		Color3.fromHex("703E7E"),
+		folder
+	)
 	if i < #Balance.zones then
-		local nextZone = Balance.zones[i + 1]
-		local portal = place(nextZone.portalId, c + Vector3.new(0, 0, -half + 3), folder)
-		sign(
-			portal,
-			`NEXT · {nextZone.name}\nRECOMMENDED IS {short(nextZone.recommendedIS)}`,
-			8,
-			16,
-			Color3.fromHex("AF770A")
-		)
-		local trigger =
-			invisiblePart("Trigger", portal:GetExtentsSize(), portal:GetPivot(), false, portal)
-		onTouch(trigger, function(player)
-			firePortal(player, i + 1, trigger, true)
-		end)
+		local midpoint = c.Z - W.zoneSpacing / 2
+		crossing(Vector3.new(0, c.Y, midpoint), W.zoneSpacing - W.arenaSize, folder)
+		gate(folder, midpoint, i + 1)
 	end
 end
 

@@ -6,6 +6,12 @@ local GameConfig = require("../src/shared/Config/GameConfig")
 local slots = GameConfig.slots
 
 return {
+	["zone payouts apply coin boost and VIP once, then round down"] = function()
+		assert(Economy.zonePayout(170, 1, 1) == 170)
+		assert(Economy.zonePayout(170, 1, 1.25) == 212)
+		assert(Economy.zonePayout(170, 2, 1.25) == 425)
+	end,
+
 	["VIP gets 10% off molds, rounded down"] = function()
 		assert(Economy.moldPrice(350, true, 0.1) == 315)
 		assert(Economy.moldPrice(350, false, 0.1) == 350)

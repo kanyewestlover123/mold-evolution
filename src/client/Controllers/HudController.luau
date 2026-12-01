@@ -1,29 +1,35 @@
 --!strict
--- HudController: IS, coins, XP/level, boosts, VIP badge, notifications and
--- the buttons that open the other screens. Display only.
-
+local Players = game:GetService("Players")
+local Input = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
-
+local Progression = require(Shared.Core.Progression)
+local Monetization = require(Shared.Config.Monetization)
 local Ui = require(script.Parent.Parent.Ui)
+local View = require(script.Parent.Parent.HudView)
 local ClientState = require(script.Parent.Parent.ClientState)
 
 local HudController = {}
+local screens: { [string]: { open: () -> (), panel: GuiObject } } = {}
+local at, size = UDim2.new, UDim2.fromOffset
+local color = Ui.colors
 
-type Screen = { open: () -> (), panel: GuiObject }
-
-local screens: { [string]: Screen } = {}
-
---- Other controllers register how to open their screen and its panel.
---- Several names may share one panel (inventory and fuse mode).
 function HudController.registerScreen(name: string, open: () -> (), panel: GuiObject)
 	screens[name] = { open = open, panel = panel }
 end
 
---- Open one screen. Only one screen is open at a time, so every other
---- screen's panel is closed first.
+function HudController.isScreenOpen(): boolean
+	for _, screen in screens do
+		if screen.panel.Visible then
+			return true
+		end
+	end
+	return false
+end
+
 function HudController.open(name: string)
 	local screen = screens[name]
 	if not screen then
@@ -37,159 +43,279 @@ function HudController.open(name: string)
 	screen.open()
 end
 
+local function rebirthScreen(): (TextLabel, Frame, TextLabel, TextButton)
+	local panel = Ui.screen("ui_rebirth", at(0.5, -310, 0.5, -162), size(620, 324))
+	local title = Ui.heading(panel, "REBIRTH", function()
+		panel.Visible = false
+	end)
+	Ui.text(panel, "Benefit", "+2% STRENGTH PER REBIRTH", size(301, 9), size(255, 34), 18).TextColor3 =
+		color.yellow
+	local progress = Ui.bar(panel, "Progress", size(22, 74), size(576, 34), color.green)
+	local status = Ui.text(panel, "Status", "", size(22, 74), size(576, 31), 18)
+	local function summary(name: string, text: string, x: number, tint: Color3)
+		local well = Ui.layer(panel, name, size(x, 126), size(280, 104))
+		well.BackgroundTransparency = 0
+		Ui.block(well, color.well, false)
+		local chip = Ui.layer(well, "Chip", size(12, 10), size(90, 28))
+		chip.BackgroundTransparency = 0
+		Ui.block(chip, tint, true, 8)
+		Ui.text(chip, "Title", name, size(2, 0), size(86, 23), 15)
+		local body = Ui.text(well, "Details", text, size(14, 43), size(252, 46), 18, true)
+		body.TextXAlignment = Enum.TextXAlignment.Left
+	end
+	summary("RESETS", "Trained strength\nLevel and XP", 22, color.red)
+	summary("KEEPS", "Coins, molds, spores\nZone progress and rebirths", 318, color.green)
+	local accept = Ui.button(panel, "Confirm", "REBIRTH!", size(162, 248), size(296, 56), function()
+		local state = ClientState.data
+		if state and state.canRebirth then
+			Net.send("Rebirth")
+			panel.Visible = false
+		end
+	end, color.green, 27)
+	HudController.registerScreen("rebirth", function()
+		panel.Visible = true
+		Ui.pop(panel)
+	end, panel)
+	return title, progress, status, accept
+end
+
+local function trainingGuide(root: Frame, player: Player)
+	local panel = View.panel(root, "HubGuide", at(0.5, -168, 0, 74), size(336, 36))
+	local guide = View.label(panel, "Direction", "", size(10, 0), size(316, 36), 16)
+	local function renderGuide()
+		local status = player:GetAttribute("TrainingStatus")
+		local rate = player:GetAttribute("TrainingRate")
+		panel.Visible = player:GetAttribute("ActiveZone") == nil
+		if typeof(rate) == "number" then
+			local input = if Input.TouchEnabled then "Tap" else "Click"
+			local station = if typeof(status) == "string" then status else "Training"
+			guide.Text = `{station}   ·   +{Ui.short(rate)}/sec\n{input} for a bonus`
+			guide.TextColor3 = color.green
+		else
+			guide.Text = if typeof(status) == "string"
+				then status
+				else "Training ←    ·    Zone 1 straight ahead"
+			guide.TextColor3 = if status then color.yellow else color.text
+		end
+	end
+	player:GetAttributeChangedSignal("TrainingRate"):Connect(renderGuide)
+	player:GetAttributeChangedSignal("TrainingStatus"):Connect(renderGuide)
+	player:GetAttributeChangedSignal("ActiveZone"):Connect(renderGuide)
+	Input:GetPropertyChangedSignal("TouchEnabled"):Connect(renderGuide)
+	local function bonus(processed: boolean)
+		if
+			not processed
+			and player:GetAttribute("ActiveZone") == nil
+			and player:GetAttribute("TrainingRate")
+		then
+			if not HudController.isScreenOpen() then
+				Net.send("TrainingTap")
+			end
+		end
+	end
+	Input.InputBegan:Connect(function(input, processed)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			bonus(processed)
+		end
+	end)
+	Input.TouchTap:Connect(function(_, processed)
+		bonus(processed)
+	end)
+	renderGuide()
+end
+
 function HudController.start()
 	local root = Ui.root()
-	local color = Ui.colors
-	local at, size = UDim2.new, UDim2.fromOffset
+	local player = Players.LocalPlayer
+	trainingGuide(root, player)
+	local left = Enum.TextXAlignment.Left
+	local right = Enum.TextXAlignment.Right
+	local stats = View.panel(root, "Stats", size(12, 10), size(224, 106))
+	Ui.icon(stats, "infection", "✦", size(8, 14), size(40, 40), color.green, 30)
+	View.label(
+		stats,
+		"StrengthLabel",
+		"INFECTION STRENGTH",
+		size(48, 9),
+		size(164, 15),
+		12,
+		color.muted,
+		left
+	)
+	local strength = View.label(
+		stats,
+		"InfectionStrength",
+		"—",
+		size(48, 25),
+		size(162, 26),
+		25,
+		color.green,
+		left
+	)
+	local detail =
+		View.label(stats, "StrengthDetail", "", size(13, 52), size(198, 17), 13, color.muted, left)
+	local rule = Ui.layer(stats, "Divider", size(12, 74), size(200, 1))
+	rule.BackgroundColor3 = color.muted
+	rule.BackgroundTransparency = 0.75
+	Ui.icon(stats, "coin", "●", size(10, 77), size(25, 24), color.yellow, 20)
+	View.label(stats, "CoinsLabel", "COINS", size(40, 79), size(59, 20), 12, color.muted, left)
+	local coins =
+		View.label(stats, "Coins", "—", size(97, 77), size(113, 23), 20, color.yellow, right)
 
-	local xpPanel = Ui.panel("ui_xp_level", at(0.5, -135, 0, 8), size(270, 38))
-	local xpFill = Ui.bar(xpPanel, "Bar", size(52, 6), at(1, -60, 0, 24), color.blue)
-	local level = Ui.text(xpPanel, "Level", "LV 1", size(3, 0), size(46, 34), 16)
-	local xp = Ui.text(xpPanel, "XP", "", size(52, 3), at(1, -60, 0, 28), 15)
-	local vip = Ui.panel("ui_vip_badge", at(1, -92, 0, 10), size(76, 36))
-	Ui.text(vip, "Value", "VIP", size(0, 0), at(1, 0, 1, -5))
+	local xpPanel = View.panel(root, "ui_xp_level", at(0.5, -168, 0, 10), size(336, 56))
+	local level =
+		View.label(xpPanel, "Level", "Level —", size(13, 7), size(120, 24), 20, nil, left)
+	local xp = View.label(xpPanel, "XP", "", size(142, 8), size(180, 22), 15, color.muted, right)
+	local xpFill = View.bar(xpPanel, "Bar", size(13, 37), size(310, 8), color.blue)
+	local vip = View.label(xpPanel, "VIP", "VIP", size(121, 8), size(35, 22), 13, color.yellow)
 	vip.Visible = false
 
-	local isValue = Ui.text(root, "InfectionStrength", "", at(0, 18, 1, -113), size(150, 38), 34)
-	isValue.TextXAlignment = Enum.TextXAlignment.Left
-	local mold = Ui.panel("ui_is_display", at(0, 158, 1, -108), size(112, 27))
-	local moldValue = Ui.text(mold, "Value", "", size(4, 0), at(1, -8, 1, -4), 15)
-	local detail = Ui.text(root, "StrengthDetail", "", at(0, 18, 1, -77), size(250, 20), 14)
-	detail.TextXAlignment = Enum.TextXAlignment.Left
-	local coins = Ui.text(root, "Coins", "", at(0, 18, 1, -52), size(240, 37), 31)
-	coins.TextColor3 = color.yellow
-	coins.TextXAlignment = Enum.TextXAlignment.Left
-	local gain = Ui.text(root, "StrengthGain", "", at(0.5, -38, 0.54, -10), size(76, 35), 26)
-	gain.TextColor3 = color.green
-
-	Ui.button(root, "Store", "STORE", at(0, 16, 0.24, -10), size(82, 62), function()
-		HudController.open("store")
-	end, color.red)
-	Ui.button(root, "Inventory", "SPORES", at(0, 16, 0.24, 64), size(82, 62), function()
-		HudController.open("inventory")
-	end, color.yellow)
-	local rebirth = Ui.button(
-		root,
-		"RebirthButton",
-		"REBIRTH",
-		at(1, -104, 0.24, -10),
-		size(88, 62),
-		function()
-			HudController.open("rebirth")
-		end,
-		color.blue
-	)
-	local ready = Ui.panel("ui_disinfected", at(1, -21, 0, -8), size(24, 24), rebirth)
-	Ui.text(ready, "Alert", "!", size(0, 0), at(1, 0, 1, -3))
+	local dock = Ui.layer(root, "Actions", at(1, -12, 0, 12), size(76, 286))
+	dock.AnchorPoint = Vector2.new(1, 0)
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Vertical
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 7)
+	layout.Parent = dock
+	local function action(name: string, tint: Color3, screen: string, order: number)
+		local button = Ui.button(dock, name, name, UDim2.new(), size(76, 65), function()
+			HudController.open(screen)
+		end, tint, 15, false)
+		button.LayoutOrder = order
+		local caption = button:FindFirstChild("Caption")
+		if caption and caption:IsA("TextLabel") then
+			caption.Position = size(2, 43)
+			caption.Size = size(72, 17)
+		end
+		Ui.icon(button, string.lower(name), "", size(16, 0), size(44, 44))
+		return button
+	end
+	action("Store", Color3.fromHex("F5AA56"), "store", 1)
+	action("Spores", Color3.fromHex("70C355"), "inventory", 2)
+	local rebirth = action("Rebirth", Color3.fromHex("52AFEC"), "rebirth", 3)
+	local teleport = action("Teleport", Color3.fromHex("C98BFF"), "teleport", 4)
+	local ready = Ui.layer(rebirth, "ReadyBadge", size(56, -3), size(22, 22))
+	ready.BackgroundTransparency = 0
+	Ui.block(ready, color.red, false, 11)
+	Ui.text(ready, "Ready", "!", UDim2.new(), size(22, 20), 14)
 	ready.Visible = false
 
-	local trainingBuy = Ui.button(
-		root,
-		"BuyTraining",
-		"",
-		at(1, -126, 1, -105),
-		size(108, 38),
-		function()
-			Net.send("BuyProduct", "trainingBoost")
-		end,
-		color.blue
-	)
-	local coinsBuy = Ui.button(root, "BuyCoin", "", at(1, -126, 1, -57), size(108, 38), function()
-		Net.send("BuyProduct", "coinBoost")
-	end, color.yellow)
-
-	local confirm = Ui.screen("ui_rebirth", at(0.5, -230, 0.5, -124), size(460, 248))
-	confirm.Visible = false
-	Ui.text(confirm, "Title", "REBIRTH", size(20, 13), size(380, 34), 28)
-	local progress = Ui.bar(confirm, "Progress", size(30, 71), size(400, 29), color.green)
-	local status = Ui.text(confirm, "Status", "", size(30, 68), size(400, 32), 20)
-	Ui.text(
-		confirm,
-		"Benefit",
-		"Gain +2% infection strength per rebirth.",
-		size(20, 110),
-		size(420, 25),
-		20
-	)
-	Ui.text(
-		confirm,
-		"Reset",
-		"Level and training reset. Keep coins, molds, spores and zones.",
-		size(20, 141),
-		size(420, 28),
-		17
-	)
-	local accept = Ui.button(
-		confirm,
-		"Confirm",
-		"REBIRTH",
-		size(101, 184),
-		size(258, 46),
-		function()
-			local state = ClientState.data
-			if state and state.canRebirth then
-				Net.send("Rebirth")
-				confirm.Visible = false
-			end
-		end,
-		color.blue
-	)
-	Ui.button(confirm, "Close", "X", size(413, 11), size(35, 40), function()
-		confirm.Visible = false
-	end)
-	HudController.registerScreen("rebirth", function()
-		confirm.Visible = true
-		Ui.pop(confirm)
-	end, confirm)
-
+	local boosts = Ui.layer(root, "Boosts", size(12, 124), size(224, 46))
+	local function boost(kind: string, name: string, x: number, tint: Color3)
+		local button, label = View.button(boosts, kind, name, size(x, 0), size(109, 44), function()
+			Net.send("BuyProduct", kind)
+		end, tint)
+		Ui.icon(button, kind, "", size(3, 7), size(29, 29), tint)
+		label.Position = size(35, 1)
+		label.Size = size(70, 41)
+		label.TextXAlignment = left
+		button.Interactable = false
+		return button
+	end
+	local trainingBuy = boost("trainingBoost", "Training", 0, color.blue)
+	local coinsBuy = boost("coinBoost", "Coins", 115, color.yellow)
+	local function updateActions()
+		local inZone = player:GetAttribute("ActiveZone") ~= nil
+		boosts.Visible = not inZone
+		teleport.Visible = not inZone and screens.teleport ~= nil
+	end
+	player:GetAttributeChangedSignal("ActiveZone"):Connect(updateActions)
+	updateActions()
+	task.defer(updateActions)
+	local title, progress, status, accept = rebirthScreen()
 	local offline = Ui.text(
 		root,
 		"OfflineWarning",
 		"Studio data is not saved",
-		at(1, -187, 1, -18),
-		size(176, 16),
-		12
+		at(1, -186, 1, -13),
+		size(176, 12),
+		11
 	)
 	offline.Visible = false
-	local previousTrained: number? = nil
-	local gainVersion = 0
+	local previousTrained: number?
+	local previousStrength = 0
+	local gainBillboard: BillboardGui?
+	local hubHandlesTrainingGain = script.Parent:FindFirstChild("HubController") ~= nil
+	local function gain(amount: number)
+		local character = player.Character
+		local part = character and character:FindFirstChild("HumanoidRootPart")
+		if not (part and part:IsA("BasePart")) then
+			return
+		end
+		if not gainBillboard or gainBillboard.Parent ~= part then
+			local board = Instance.new("BillboardGui")
+			board.Name = "TrainingGain"
+			board.Size = size(132, 84)
+			board.AlwaysOnTop = true
+			board.Parent = part
+			gainBillboard = board
+		end
+		local mold = character and character:FindFirstChild("MoldBody")
+		local height = 3.2
+		if mold and mold:IsA("Model") then
+			local bounds, extent = mold:GetBoundingBox()
+			height = math.max(height, bounds.Y + extent.Y / 2 - part.Position.Y + 1.1)
+		end
+		gainBillboard.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
+		local label =
+			Ui.text(gainBillboard, "Gain", `+{Ui.short(amount)}`, size(0, 40), size(132, 35), 29)
+		label.Name = "FloatingGain"
+		label.TextColor3 = color.green
+		TweenService:Create(label, TweenInfo.new(0.46, Enum.EasingStyle.Quart), {
+			Position = size(0, 0),
+		}):Play()
+		task.delay(0.46, function()
+			label:Destroy()
+		end)
+		Ui.pop(strength)
+	end
 	ClientState.onChange(function(s)
-		level.Text = `LV {s.level}`
+		level.Text = `Level {s.level}`
 		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)} XP`
 		xpFill.Size =
 			UDim2.fromScale(if s.xpToMax > 0 then math.clamp(s.xp / s.xpToMax, 0, 1) else 0, 1)
-		isValue.Text = `{Ui.short(s.infectionStrength)} IS`
-		moldValue.Text = `MOLD x{Ui.short(s.moldMultiplier)}`
-		detail.Text = `Trained {Ui.short(s.trainedIS)}  ·  Spores +{Ui.short(s.sporePower)}`
-		coins.Text = `{Ui.short(s.coins)} COINS`
+		strength.Text = Ui.short(s.infectionStrength)
+		detail.Text = `Mold ×{Ui.short(s.moldMultiplier)}  ·  Spores +{Ui.short(s.sporePower)}`
+		coins.Text = Ui.short(s.coins)
 		vip.Visible = s.vip
+		if s.canRebirth and not ready.Visible then
+			Ui.pop(ready)
+		end
 		ready.Visible = s.canRebirth
-		trainingBuy.Text = `x{s.trainingBoost} TRAIN +`
-		coinsBuy.Text = `x{s.coinBoost} COINS +`
-		status.Text = `LEVEL {s.level} / 100     ·     {if s.canRebirth
-			then "READY!"
-			else `{s.rebirths} REBIRTHS`}`
-		progress.Size = UDim2.fromScale(math.clamp(s.level / 100, 0, 1), 1)
-		accept.Text = if s.canRebirth then "REBIRTH" else "REQUIRES LEVEL 100"
+		local trainingOffer = Monetization.trainingBoost[s.trainingBoostSteps + 1]
+		local coinOffer = Monetization.coinBoost[s.coinBoostSteps + 1]
+		trainingBuy.Text = `Training ×{s.trainingBoost}\n{if trainingOffer
+			then `+1× · R$ {trainingOffer.price}`
+			else "MAXED"}`
+		coinsBuy.Text =
+			`Coins ×{s.coinBoost}\n{if coinOffer then `+1× · R$ {coinOffer.price}` else "MAXED"}`
+		trainingBuy.Interactable = trainingOffer ~= nil
+		coinsBuy.Interactable = coinOffer ~= nil
+		local requiredLevel = Progression.rebirthLevel(s.rebirths)
+		title.Text = `REBIRTH #{s.rebirths + 1}`
+		status.Text =
+			`LEVEL {s.level} / {requiredLevel}{if s.canRebirth then "  ·  READY!" else ""}`
+		progress.Size = UDim2.fromScale(math.clamp(s.level / requiredLevel, 0, 1), 1)
+		accept.Text = if s.canRebirth then "REBIRTH!" else `REQUIRES LEVEL {requiredLevel}`
 		accept.Interactable = s.canRebirth
 		offline.Visible = s.offline == true
-
-		local trained = s.trainedIS
-		if previousTrained and trained > previousTrained then
-			gainVersion += 1
-			local version = gainVersion
-			gain.Text = `+{Ui.short(trained - previousTrained)}`
-			task.delay(0.55, function()
-				if version == gainVersion then
-					gain.Text = ""
-				end
-			end)
+		if
+			previousTrained
+			and s.trainedIS > previousTrained
+			and s.infectionStrength > previousStrength
+		then
+			if hubHandlesTrainingGain then
+				Ui.pop(strength)
+			else
+				gain(s.infectionStrength - previousStrength)
+			end
 		end
-		previousTrained = trained
+		previousTrained, previousStrength = s.trainedIS, s.infectionStrength
 	end)
-
-	local toast = Ui.text(root, "Toast", "", at(0.5, -250, 0, 51), size(500, 30))
-	toast.ZIndex = 25
+	local toastPanel = View.panel(root, "Notification", at(0.5, -213, 1, -94), size(426, 38))
+	toastPanel.ZIndex = 25
+	toastPanel.Visible = false
+	local toast = View.label(toastPanel, "Toast", "", size(12, 0), size(402, 38), 17)
 	local sequence = 0
 	local notify = Net.client("Notify")
 	if notify then
@@ -197,9 +323,10 @@ function HudController.start()
 			sequence += 1
 			local version = sequence
 			toast.Text = message
+			toastPanel.Visible = true
 			task.delay(3, function()
 				if sequence == version then
-					toast.Text = ""
+					toastPanel.Visible = false
 				end
 			end)
 		end)

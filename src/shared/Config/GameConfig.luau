@@ -12,7 +12,9 @@ local GameConfig = {}
 GameConfig.player = {
 	maxHealth = 100, -- the bar; unit hits are a share of this
 	walkSpeed = 20,
-	auraRadius = 10, -- studs, measured flat (XZ) from the character root
+	cameraMaxZoom = 48, -- keep perimeter scenery behind the camera
+	minAuraRadius = 7.5,
+	auraRadius = 23, -- maximum radius, in studs
 	bodyRadius = 1.5, -- studs, for collision with units
 	invulnerableSeconds = 1.0, -- after each collision hit
 	spawnProtectSeconds = 2.0, -- after entering a zone and after being disinfected
@@ -25,34 +27,86 @@ GameConfig.player = {
 GameConfig.units = {
 	radius = { small = 2, medium = 3, boss = 5 },
 	speed = { small = 0.18, medium = 0.13, boss = 0.09 },
+	-- How units chase and attack (Core/Chase). Chase speeds stay under
+	-- player.walkSpeed even in the fastest zone (x1.5), so backing off always
+	-- works. Wind-up and recover shrink by sqrt(zone speed).
+	ai = {
+		small = {
+			chaseSpeed = 11,
+			lungeRange = 9,
+			windup = 0.65,
+			lungeSpeed = 42,
+			lungeDistance = 13,
+			recover = 0.8,
+		},
+		medium = {
+			chaseSpeed = 9.5,
+			lungeRange = 11,
+			windup = 0.8,
+			lungeSpeed = 40,
+			lungeDistance = 15,
+			recover = 1.0,
+		},
+		boss = {
+			chaseSpeed = 8,
+			lungeRange = 14,
+			windup = 1.0,
+			lungeSpeed = 38,
+			lungeDistance = 18,
+			recover = 1.3,
+		},
+		returnSpeed = 18, -- walking back to the pattern
+		aggroRadius = 32,
+		maxEngaged = 3, -- attackers at once; the rest keep the zone pattern
+		aimLock = 0.25, -- the aim stops following you for the end of the wind-up
+		engagePad = 4, -- you can be chased this far outside the unit area
+		giveUpSeconds = 1.0,
+		retreatSeconds = 3,
+		separation = 1,
+		calmAfterDisinfect = 3, -- seconds nobody chases after you respawn
+	},
+	-- Chasing units may use the arena up to this close to the side and far walls.
+	-- The entrance side keeps unitMargin (see world.unitMargin).
+	wallMargin = 7,
 }
 
--- World layout. The hub is at the origin; zones are laid out along +X.
+-- World layout. The hub is at the origin; zones are laid out along -Z.
 GameConfig.world = {
-	hubSize = 220, -- studs, square
+	hubSize = 148, -- studs across
+	hubDepth = 122,
+	wallHeight = 32,
+	gateWidth = 76,
 	arenaSize = 90, -- studs, square, every zone
-	zoneSpacing = 160, -- studs between zone centres
-	-- Units stay this far inside the arena edge, so the entrance strip is safe:
-	-- no unit can come within aura range of a player standing at the entrance
-	-- (checked by tests/Balance.spec). Raise it if auraRadius grows.
-	unitMargin = 13,
+	zoneSpacing = 102, -- studs between zone centres
+	-- Patrol patterns use this inset on all sides of the arena.
+	-- Chase bounds also leave room for the maximum aura at the entrance.
+	unitMargin = 25,
 	entranceInset = 3, -- studs from the edge where players arrive
-	zoneOriginX = 300, -- X of zone 1 centre
+	zoneOriginZ = -118, -- Z of zone 1 centre
 	groundY = 0,
 }
 
 -- Fight loop
 GameConfig.fight = {
 	tickRate = 20, -- server simulation steps per second
+	auraDamageMultiplier = 1.45, -- damage per second per point of IS
+	recommendedContactFraction = 0.35, -- time inside aura while kiting and switching targets
+	recommendedBossContactSeconds = 8,
+	zonesPerMoldStep = 2,
+	underTierBossSeconds = 30,
 	clientStateRate = 10, -- unit health updates sent to the owner per second
+	-- The client draws units this far in the past so it always has two
+	-- snapshots to blend. The server checks hits against the same moment
+	-- (this delay + the player's ping), so what you see is what hits you.
+	interpDelay = 0.1,
+	maxRewind = 0.35, -- cap on that look-back, so high ping cannot dodge forever
 }
 
--- Training input: the server accepts at most this many reps per second.
--- The sheet's Params "Reps per second (assumed)" is the expected rate; this is
--- the anti-cheat ceiling, a little above it to absorb network jitter.
+-- Standing on a pad earns a bundle every second. Taps add a smaller bonus.
 GameConfig.training = {
-	maxRepsPerSecond = 4,
-	maxDistance = 14, -- studs from the training object
+	passiveRepsPerSecond = 4,
+	maxBonusTapsPerSecond = 2,
+	padSize = 12,
 }
 
 -- Interaction distance for hub stands (mold shop, eggs, fuse, rebirth)

@@ -2,13 +2,15 @@
 -- ZoneService: per-player fights (CLAUDE.md "Core fight rules").
 --
 -- Every player has their OWN units. Units are not Instances on the server:
--- they are data in a Core/Fight state, moved by Core/Patterns from the shared
--- server clock. The owning client gets FightStart (pattern, start time, unit
--- list) and draws the units itself from the same pattern maths, so other
--- players never see or touch your units, and no positions go over the wire.
+-- they are data in a Core/Fight state (health) and a Core/Chase field
+-- (movement: zone pattern, chase, wind-up, lunge). The owning client gets
+-- FightStart (unit list), then a small FightUnits snapshot every tick, and
+-- draws the units itself, so other players never see or touch your units.
 --
--- The server ticks each fight at GameConfig.fight.tickRate: aura drain,
--- collisions, rewards, disinfect and clear, all decided here.
+-- The server ticks each fight at GameConfig.fight.tickRate: unit movement,
+-- aura drain, collisions, rewards, disinfect and clear, all decided here.
+-- Aura and collisions are checked against where the client was showing the
+-- units (interpDelay + ping ago, capped), so hits match what the player saw.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -19,7 +21,9 @@ local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
 local Monetization = require(Shared.Config.Monetization)
+local Aura = require(Shared.Core.Aura)
 local Fight = require(Shared.Core.Fight)
+local Chase = require(Shared.Core.Chase)
 local Patterns = require(Shared.Core.Patterns)
 local Economy = require(Shared.Core.Economy)
 
@@ -30,20 +34,41 @@ local WorldService = require(script.Parent.WorldService)
 local ZoneService = {}
 
 local P = GameConfig.player
-local CLEAR_PAUSE = 4 -- seconds between a clear and the next attempt
+local AI = GameConfig.units.ai
+local W = GameConfig.world
+
+local unitBounds = Chase.arenaBounds(
+	W.arenaSize,
+	W.unitMargin,
+	GameConfig.units.wallMargin,
+	Patterns.LIMIT,
+	W.entranceInset
+		+ AI.engagePad
+		+ P.auraRadius
+		+ math.max(
+			GameConfig.units.radius.small,
+			GameConfig.units.radius.medium,
+			GameConfig.units.radius.boss
+		)
+)
+-- Enough ticks to look back maxRewind seconds, plus slack.
+local HISTORY_TICKS = math.ceil(GameConfig.fight.maxRewind * GameConfig.fight.tickRate) + 4
 
 type Active = {
 	zone: number,
 	state: Fight.State,
+	field: Chase.Field,
+	history: Chase.History,
+	alive: { boolean },
 	start: number, -- server time the attempt started (pattern clock zero)
 	center: Vector3,
-	pattern: string,
-	speeds: { number }, -- per unit, arena widths per second
-	pausedUntil: number?,
+	payout: number?,
+	stake: number,
 	lastSent: number,
 }
 
 local fights: { [Player]: Active } = {}
+local previousPosition: { [Player]: Vector3 } = {}
 
 local counts = {
 	small = Balance.params.smallPerZone,
@@ -52,7 +77,7 @@ local counts = {
 }
 
 local rules = {
-	auraRadius = P.auraRadius,
+	auraRadius = P.minAuraRadius,
 	bodyRadius = P.bodyRadius,
 	invulnerableSeconds = P.invulnerableSeconds,
 	spawnProtectSeconds = P.spawnProtectSeconds,
@@ -66,38 +91,38 @@ local function sendStart(player: Player, a: Active)
 	local z = Balance.zones[a.zone]
 	local units = {}
 	for i, u in a.state.units do
-		units[i] =
-			{ kind = u.kind, id = z.unitIds[u.kind], maxHealth = u.maxHealth, speed = a.speeds[i] }
+		local brain = a.field.brains[i]
+		units[i] = {
+			kind = u.kind,
+			id = z.unitIds[u.kind],
+			maxHealth = u.maxHealth,
+			radius = u.radius,
+			windup = brain.tuning.windup,
+			lungeDistance = brain.tuning.lungeDistance,
+		}
 	end
 	Net.server("FightStart"):FireClient(player, {
 		zone = a.zone,
+		stake = a.stake,
+		finalZone = a.zone == #Balance.zones,
 		name = z.name,
 		start = a.start,
 		center = a.center,
-		half = GameConfig.world.arenaSize / 2 - GameConfig.world.unitMargin, -- unit area
-		pattern = a.pattern,
+		interpDelay = GameConfig.fight.interpDelay,
+		aimLock = AI.aimLock,
+		initialSnapshot = Chase.encode(a.field, a.start),
 		units = units,
 		maxHealth = a.state.maxHealth,
-		auraRadius = P.auraRadius,
 		attackFxId = z.attackFxId,
 	})
 end
 
-local function newAttempt(a: Active)
-	local z = Balance.zones[a.zone]
-	a.state = Fight.new(z, counts, GameConfig.units.radius, P.maxHealth)
-	a.start = now()
-	a.state.invulnerableUntil = a.start + P.spawnProtectSeconds
-	a.pausedUntil = nil
-	local zp = GameConfig.zonePatterns[a.zone]
-	a.speeds = {}
-	for i, u in a.state.units do
-		a.speeds[i] = GameConfig.units.speed[u.kind] * zp.speed
-	end
-end
-
 function ZoneService.leave(player: Player, toHub: boolean)
-	if fights[player] then
+	local current = fights[player]
+	previousPosition[player] = nil
+	player:SetAttribute("ActiveZone", nil)
+	player:SetAttribute("ZoneExitOpen", nil)
+	if current then
 		fights[player] = nil
 		Net.server("FightEnd"):FireClient(player)
 	end
@@ -106,109 +131,179 @@ function ZoneService.leave(player: Player, toHub: boolean)
 	end
 end
 
-function ZoneService.enter(player: Player, zone: number)
-	local d = DataService.get(player)
+local function enter(player: Player, zone: number, stake: number)
 	local z = Balance.zones[zone]
-	if not d or not z then
-		return
-	end
-	if not Economy.zoneUnlocked(zone, d.zonesCleared) then
-		local prev = Balance.zones[zone - 1]
-		PlayerService.notify(player, `Clear {prev.name} first.`)
-		return
-	end
-	local current = fights[player]
-	if current and current.zone == zone then
-		return
-	end
 	local zp = GameConfig.zonePatterns[zone]
+	local state = Fight.new(z, counts, GameConfig.units.radius, P.maxHealth)
+	local start = now()
+	state.invulnerableUntil = start + P.spawnProtectSeconds
+	-- Patrol: the zone's pattern, on the pattern clock, in studs.
+	local n = #state.units
+	local speeds: { number } = {}
+	local specs = {}
+	for i, u in state.units do
+		speeds[i] = GameConfig.units.speed[u.kind] * zp.speed
+		specs[i] = { kind = u.kind, radius = u.radius }
+	end
+	local patrolHalf = W.arenaSize / 2 - W.unitMargin
+	local pattern = zp.pattern
+	local function patrol(i: number, t: number): (number, number)
+		local x, zz = Patterns.position(pattern, i, n, t - start, speeds[i])
+		return x * patrolHalf, zz * patrolHalf
+	end
+	local field = Chase.new(patrol, unitBounds, AI, specs, zp.speed, start)
+	Chase.calm(field, start, P.spawnProtectSeconds)
+
 	local a: Active = {
 		zone = zone,
-		state = nil :: any,
-		start = 0,
+		state = state,
+		field = field,
+		history = Chase.newHistory(HISTORY_TICKS),
+		alive = table.create(n, true),
+		start = start,
 		center = WorldService.arenaCenter(zone),
-		pattern = zp.pattern,
-		speeds = {},
+		stake = stake,
 		lastSent = 0,
 	}
-	newAttempt(a)
+	Chase.record(a.history, field, start)
 	fights[player] = a
-	WorldService.teleport(player, WorldService.arenaEntrance(zone))
+	player:SetAttribute("ActiveZone", zone)
+	player:SetAttribute("ZoneExitOpen", nil)
 	sendStart(player, a)
 end
 
-local function reward(player: Player, a: Active, unitIndex: number)
+local function rewardXp(player: Player, a: Active, unitIndex: number)
 	local d = DataService.get(player)
 	if not d then
 		return
 	end
 	local u = a.state.units[unitIndex]
-	local vip = d.purchases.vip
-	local coins, xp = Economy.unitReward(
+	local _, xp = Economy.unitReward(
 		a.zone,
 		u.kind,
 		u.maxHealth,
 		Balance.params,
-		Economy.boostMultiplier(d.purchases.coinBoostSteps),
-		if vip then Monetization.vip.coinMultiplier else 1,
-		if vip then Monetization.vip.xpMultiplier else 1
+		1,
+		1,
+		if d.purchases.vip then Monetization.vip.xpMultiplier else 1
 	)
-	PlayerService.addCoins(player, coins)
 	PlayerService.addXp(player, xp)
+end
+
+local function exitRun(player: Player)
+	local a = fights[player]
+	if a then
+		local amount = a.payout or a.stake
+		ZoneService.leave(player, true)
+		if amount > 0 then
+			PlayerService.notify(
+				player,
+				`Run ended. Lost {WorldService.short(amount)} unbanked coins.`
+			)
+		end
+	end
 end
 
 local xs: { number } = {}
 local zs: { number } = {}
 
+-- How far back the player's screen is: the client's interpolation delay plus
+-- the trip of the player's own position to the server.
+local function rewindFor(player: Player): number
+	local ok, ping = pcall(function()
+		return player:GetNetworkPing()
+	end)
+	local latency = if ok and typeof(ping) == "number" then ping else 0
+	return math.clamp(GameConfig.fight.interpDelay + latency, 0, GameConfig.fight.maxRewind)
+end
+
 local function tick(player: Player, a: Active, t: number, dt: number)
-	if a.pausedUntil then
-		if t < a.pausedUntil then
-			return
-		end
-		newAttempt(a)
-		sendStart(player, a)
-		return
-	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not root:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
 		return
 	end
-	local half = GameConfig.world.arenaSize / 2
-	local unitHalf = half - GameConfig.world.unitMargin
-	local n = #a.state.units
-	local elapsed = t - a.start
-	for i = 1, n do
-		local ux, uz = Patterns.position(a.pattern, i, n, elapsed, a.speeds[i])
-		xs[i] = ux * unitHalf
-		zs[i] = uz * unitHalf
+	if a.payout ~= nil then
+		local pad = WorldService.cashPads[a.zone]
+		local delta = root.Position - pad.Position
+		if
+			math.abs(delta.X) <= pad.Size.X / 2
+			and math.abs(delta.Z) <= pad.Size.Z / 2
+			and math.abs(delta.Y) <= 5
+			and DataService.get(player)
+		then
+			local amount = a.payout
+			ZoneService.leave(player, true)
+			PlayerService.addCoins(player, amount)
+			PlayerService.notify(player, `Banked {WorldService.short(amount)} coins.`)
+		end
+		return
 	end
+	local half = W.arenaSize / 2
+	local n = #a.state.units
 	local px = root.Position.X - a.center.X
 	local pz = root.Position.Z - a.center.Z
 	if math.abs(px) > half + 5 or math.abs(pz) > half + 5 then
-		return -- not in the arena (mid-teleport); do nothing this tick
+		return -- The entry walkway is outside the combat area.
 	end
 
-	local is = PlayerService.infectionStrength(player)
-	local events = Fight.step(a.state, t, dt, px, pz, xs, zs, is, rules)
+	local data = DataService.get(player)
+	if not data then
+		return
+	end
+	-- Move the units, then judge against what the client is showing.
+	for i, u in a.state.units do
+		a.alive[i] = not u.infected
+	end
+	Chase.step(a.field, t, dt, px, pz, a.alive, true)
+	Chase.record(a.history, a.field, t)
+	Net.serverUnreliable("FightUnits"):FireClient(player, Chase.encode(a.field, t))
+	Chase.sample(a.history, t - rewindFor(player), xs, zs)
+
+	local tier = Aura.tier(data.equippedMold)
+	rules.auraRadius = Aura.radius(tier)
+	local damage = Aura.damage(
+		PlayerService.infectionStrength(player),
+		tier,
+		a.zone,
+		Balance.zones[a.zone].bossHealth
+	)
+	local events = Fight.step(a.state, t, dt, px, pz, xs, zs, damage, rules)
 	local fightEvent = Net.server("FightEvent")
 	for _, e in events do
 		if e.kind == "infected" then
-			reward(player, a, e.unit)
+			rewardXp(player, a, e.unit)
 			fightEvent:FireClient(player, "infected", e.unit)
 		elseif e.kind == "hit" then
 			fightEvent:FireClient(player, "hit", e.unit)
 		elseif e.kind == "disinfected" then
-			fightEvent:FireClient(player, "disinfected")
+			Chase.calm(a.field, t, AI.calmAfterDisinfect)
+			fightEvent:FireClient(player, "disinfected", a.stake)
+			if a.stake > 0 then
+				ZoneService.leave(player, true)
+				PlayerService.notify(
+					player,
+					`Disinfected. Lost {WorldService.short(a.stake)} unbanked coins.`
+				)
+				return
+			end
 			WorldService.teleport(player, WorldService.arenaEntrance(a.zone))
 		elseif e.kind == "cleared" then
 			local d = DataService.get(player)
-			if d and a.zone > d.zonesCleared then
+			if not d then
+				ZoneService.leave(player, true)
+				return
+			end
+			local boost = Economy.boostMultiplier(d.purchases.coinBoostSteps)
+			local vip = if d.purchases.vip then Monetization.vip.coinMultiplier else 1
+			player:SetAttribute("ZoneExitOpen", true)
+			a.payout = Economy.zonePayout(Balance.zones[a.zone].coinsPerClear, boost, vip)
+			if a.zone > d.zonesCleared then
 				d.zonesCleared = a.zone
 				DataService.changed(player)
 			end
-			fightEvent:FireClient(player, "cleared", a.zone)
-			a.pausedUntil = t + CLEAR_PAUSE
+			fightEvent:FireClient(player, "cleared", a.payout)
 		end
 	end
 
@@ -222,47 +317,74 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 	end
 end
 
+local function crossesOpening(from: Vector3, to: Vector3, gate: BasePart): boolean
+	local fraction = (gate.Position.Z - from.Z) / (to.Z - from.Z)
+	if fraction ~= fraction or fraction < 0 or fraction > 1 or (to - from).Magnitude > 12 then
+		return false
+	end
+	local crossing = from:Lerp(to, fraction)
+	return math.abs(crossing.X) < gate.Size.X / 2
+		and math.abs(crossing.Y - (GameConfig.world.groundY + 4)) < 8
+end
+
+local function walkGates(player: Player)
+	local character = player.Character
+	local root = character and character.PrimaryPart
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or humanoid.Health <= 0 or not DataService.get(player) then
+		previousPosition[player] = nil
+		return
+	end
+
+	local pos = root.Position
+	local previous = previousPosition[player]
+	local active = fights[player]
+	local zone = if active then active.zone else 0
+	local entry = WorldService.gates[zone]
+	local exit = WorldService.gates[zone + 1]
+	if exit and pos.Z < exit.Position.Z then
+		local open = not active or active.payout ~= nil
+		if
+			open
+			and previous
+			and previous.Z >= exit.Position.Z
+			and crossesOpening(previous, pos, exit)
+		then
+			enter(player, zone + 1, if active then active.payout or 0 else 0)
+		else
+			-- Catch crossings missed by the player's local collision prediction.
+			local safeZ = exit.Position.Z + 3
+			local safeX = math.clamp(pos.X, -exit.Size.X / 2 + 2, exit.Size.X / 2 - 2)
+			WorldService.teleport(
+				player,
+				CFrame.new(safeX, GameConfig.world.groundY + 4, safeZ) * root.CFrame.Rotation
+			)
+			previousPosition[player] = nil
+			return
+		end
+	elseif entry and pos.Z > entry.Position.Z then
+		if
+			zone == 1
+			and previous
+			and previous.Z <= entry.Position.Z
+			and crossesOpening(previous, pos, entry)
+		then
+			ZoneService.leave(player, false)
+			if active and (active.payout or active.stake) > 0 then
+				PlayerService.notify(player, "Run ended. Unbanked coins were lost.")
+			end
+		else
+			WorldService.teleport(player, WorldService.arenaEntrance(zone) * root.CFrame.Rotation)
+			previousPosition[player] = nil
+			return
+		end
+	end
+	previousPosition[player] = pos
+end
+
 function ZoneService.start()
-	local offers: { [Player]: { zone: number, trigger: BasePart, character: Model } } = {}
-	WorldService.onPortal(function(player, zone, trigger, inArena)
-		local data = DataService.get(player)
-		local character = player.Character
-		if not data or not character then
-			return
-		end
-		if not Economy.zoneUnlocked(zone, data.zonesCleared) then
-			PlayerService.notify(player, `Clear {Balance.zones[zone - 1].name} first.`)
-			return
-		end
-		offers[player] = { zone = zone, trigger = trigger, character = character }
-		Net.server("PortalOffer"):FireClient(player, zone, inArena)
-	end)
-	Net.onServer("EnterZone", 0.5, function(player, zone)
-		local offer = offers[player]
-		if not offer or zone ~= offer.zone then
-			return
-		end
-		offers[player] = nil
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if character ~= offer.character or not root or not root:IsA("BasePart") then
-			return
-		end
-		if (root.Position - offer.trigger.Position).Magnitude > GameConfig.interactDistance then
-			PlayerService.notify(player, "Walk back to the portal to enter.")
-			return
-		end
-		ZoneService.enter(player, offer.zone)
-	end)
-	Players.PlayerRemoving:Connect(function(player)
-		offers[player] = nil
-	end)
-	WorldService.onExit(function(player)
-		ZoneService.leave(player, true)
-	end)
-	Net.onServer("LeaveZone", 0.5, function(player)
-		ZoneService.leave(player, true)
-	end)
+	WorldService.onExit(exitRun)
+	Net.onServer("LeaveZone", 0.5, exitRun)
 
 	local function watch(player: Player)
 		player.CharacterAdded:Connect(function(character)
@@ -282,6 +404,7 @@ function ZoneService.start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		fights[p] = nil
+		previousPosition[p] = nil
 	end)
 
 	local step = 1 / GameConfig.fight.tickRate
@@ -296,6 +419,9 @@ function ZoneService.start()
 		local t = now()
 		local realDt = math.min(t - last, 0.25)
 		last = t
+		for _, player in Players:GetPlayers() do
+			walkGates(player)
+		end
 		for player, a in fights do
 			local ok, err = pcall(tick, player, a, t, realDt)
 			if not ok then

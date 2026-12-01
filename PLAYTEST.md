@@ -4,24 +4,40 @@ Run this before calling a build playable. Every line is a pass/fail check.
 
 ## Setup
 
-1. `rojo serve` running, Studio connected to it (Rojo plugin shows `MoldEvolution`).
-2. Press **Play** (solo).
-3. Studio test helpers (server view command bar, Studio only):
+1. Pull the latest `main` or download [the combined handoff place](playtest/MoldEvolution-Combined-Handoff.rbxl) from GitHub using **Download raw file**.
+2. Open the `.rbxl` in Roblox Studio and press **Play**. The file already includes the game scripts and Studio assets.
+3. Check **View > Output** for the server and client build stamps in section 1. For a quick review, start with the Store and HUD (2.6), training stations (2.3 and section 3), equipped molds (section 5), and the aura in Zone 1 (4.3).
+4. In the server view's Command Bar, Studio test helpers can advance the local test:
    ```lua
    game.ServerStorage.DevCommand:Invoke("dump")          -- summary of your data
-   game.ServerStorage.DevCommand:Invoke("coins", 100000)
+   game.ServerStorage.DevCommand:Invoke("coins", 35000000000) -- enough to try Bread, Pink and King Cosmic
    game.ServerStorage.DevCommand:Invoke("xp", 99999)     -- jumps to Level 100
    game.ServerStorage.DevCommand:Invoke("trained", 5000)
    game.ServerStorage.DevCommand:Invoke("clear", 5)      -- zonesCleared = 5
    ```
    Without "Enable Studio Access to API Services", data is not saved (Output warns once). That is expected.
 
+## Package code and assets
+
+Use the latest asset-bearing Studio place as the base. Rojo supplies the source trees. The packaging script preserves the asset catalog and verifies the code and assets in the combined file. Choose a new output path for each pack, then replace the tracked copy after verification.
+
+```powershell
+$build = Join-Path $env:TEMP ("mold-handoff-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $build | Out-Null
+rojo build -o "$build/Code.rbxl"
+lune run scripts/package_place playtest/MoldEvolution-Combined-Handoff.rbxl "$build/Code.rbxl" "$build/MoldEvolution-Combined-Handoff.rbxl"
+```
+
+The designer is a Roblox Studio collaborator. For a file-based test, share the combined .rbxl so they can open it directly in Studio and press Play. For a shared test, update the intended Team Create test place with the combined build, then have the designer open that place in Studio. Coordinate with them first if they have edits in progress.
+
+In either test, confirm the server and client build stamps and check that the molds, eggs and arenas render from the designer's session. If the build stamp matches and art is missing, check the asset IDs and the test experience's asset permissions.
+
 ## 1. Boot
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 1.1 | Server build stamp | Output shows `[Mold Evolution] Server started - BUILD m1` |
-| 1.2 | Client build stamp | Output shows `[Mold Evolution] Client started - BUILD m1` |
+| 1.1 | Server build stamp | Output shows `[Mold Evolution] Server started - BUILD combined-handoff` |
+| 1.2 | Client build stamp | Output shows `[Mold Evolution] Client started - BUILD combined-handoff` |
 | 1.3 | No errors | No red errors and no `[Boot] ... failed` warnings in Output |
 | 1.4 | Placeholders | `ReplicatedStorage/Assets/<type>/<id>` exists for every model-type manifest ID |
 | 1.5 | World | `Workspace/World` has `Hub` and `Zone01`..`Zone20` |
@@ -31,41 +47,42 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | # | Check | Pass when |
 | --- | --- | --- |
 | 2.1 | Spawn | You spawn in the hub, on the ground, not falling |
-| 2.2 | Mold shop | 20 mold stands in order, each sign shows name, multiplier, price (Bread = FREE) |
-| 2.3 | Training | 10 training objects + VIP altar, each sign shows per-rep and rebirths needed |
-| 2.4 | Eggs and stations | 3 eggs with prices, Fuse, Rebirth and VIP stations |
-| 2.5 | Portals | 20 portals, each shows Recommended IS |
-| 2.6 | HUD | Coins, IS, level/XP bar, rebirths, buttons visible and readable |
-| 2.7 | Wearing | The Bread mold placeholder sits on your character |
+| 2.2 | Mold shop | Behind spawn, 20 stands in a compact four-row market. Each sign shows name, multiplier and price (Bread = FREE). |
+| 2.3 | Training deck | Starter pad is on the left near spawn. All 10 tiers and the VIP altar show their rate or requirement. The starter platform is low and plain. Higher ranks add studs, pylons and lighting. |
+| 2.4 | Eggs and stations | Eggs are across from training. Fuse, Rebirth and VIP stations are visible off the main route. |
+| 2.5 | Fight entrance | The path straight ahead leads to Bread Box and shows the recommended IS. |
+| 2.6 | HUD | Coins, IS, level and XP are readable. The storefront, spores and rebirth shortcuts open the matching panels. The Store shows VIP, boosts, slot unlocks and hatching. |
+| 2.7 | Mold body | The visible player is the equipped mold. Movement and training animate the mold body, and the normal avatar stays hidden after respawn. |
+| 2.8 | Perimeter | The hub, crossings and all 20 arenas have 32-stud walls with clear gate openings. |
 
 ## 3. Training
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 3.1 | Tier 1 rep | Using the Petri Dish prompt raises Trained by 1 x boost |
-| 3.2 | Rate limit | Spamming reps gains at most 4 per second |
-| 3.3 | Locked tier | Wet Sponge at 0 rebirths says "needs 2 rebirths", no gain |
-| 3.4 | VIP altar | Non-VIP gets "for VIP owners", no gain |
-| 3.5 | IS shown | HUD IS = Trained x mold x (1+spores) x (1+0.01 Level) x (1+0.02 Rebirths) x VIP |
+| 3.1 | Standing still | At the Petri Dish with no boost, Trained increases by 4 each second without input. |
+| 3.2 | Bonus input | Clicking or tapping the world on a pad adds 1 Trained per accepted input. The server accepts at most two bonus inputs per second. |
+| 3.3 | Leaving or opening a menu | Stepping off immediately stops gains. Clicking or tapping an open menu does not count as bonus input. |
+| 3.4 | Locked tier | Wet Sponge at 0 rebirths shows the 2-rebirth requirement and grants no gains. The VIP altar requires VIP. |
+| 3.5 | IS shown | HUD IS = Trained x mold x (1+spores) x (1+0.01 Level) x (1+0.02 Rebirths) x VIP. |
 
 ## 4. Zones and fights
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 4.1 | Enter zone 1 | Touching portal 1 shows your IS and the recommendation. Enter Zone takes you to the entrance with 7 units (4 small, 2 medium, 1 boss) |
-| 4.2 | Locked zone | Touching portal 3 with 0 cleared says "Clear Fridge first.", no teleport |
-| 4.3 | Units move | Units follow the zone pattern smoothly; nobody else sees them |
-| 4.4 | Safe entrance | Standing at the entrance takes no hits |
-| 4.5 | Aura drain | A unit inside the aura loses health at IS per second; its bar drops |
-| 4.6 | Infect | Empty bar: unit disappears, coins and XP go up |
-| 4.7 | Collision | Touching a unit costs its share of your bar, then ~1s with no hits |
-| 4.8 | No regen | Your bar never refills during the attempt |
-| 4.9 | Disinfected | Empty bar: "Disinfected!", back at the entrance with a full bar; infected units stay gone, damaged ones are full again |
-| 4.10 | Clear | Infecting the boss: "Zone 1 cleared!", zonesCleared = 1, bar full |
-| 4.11 | Next portal | The in-arena portal offers Zone 2. Enter Zone takes you there |
-| 4.12 | Leave | The Leave button and the Back to hub pad return you to the hub; units vanish |
-| 4.13 | Death/reset | Resetting the character ends the fight; units vanish |
-| 4.14 | Zone 20 | With `clear 19`, Zone 20 offers entry and its units cycle through patterns |
+| 4.1 | Enter Zone 1 | Walking through the hub gate starts a fight with 7 units. The gate shows suggested IS before entry. |
+| 4.2 | One-way progress | The far gate is unavailable until all 7 units are infected. |
+| 4.3 | Units and aura | Units move smoothly. Walking near them drains their bars automatically. The outer ring shows attack range and the aura brightens on enemy contact. |
+| 4.4 | Safe entrance | Standing at the entrance takes no hits and cannot reach units with the aura. |
+| 4.5 | Zone 1 at suggested IS | The boss takes about eight seconds of sustained aura contact. Collision damage still applies if you touch it. |
+| 4.6 | Infect | Empty bar removes a unit and grants XP. The coin balance stays the same throughout the fight. |
+| 4.7 | Collision and health | Touching a unit costs health and grants short invulnerability. There is no regeneration during the fight. |
+| 4.8 | First-zone disinfection | Return to the entrance with full health. Already infected units stay gone and survivors refill. |
+| 4.9 | Clear | The last infection updates highest cleared zone. The payout appears on the pad and the next gate opens without a popup. |
+| 4.10 | Cash out | Stepping onto the gold pad pays the shown amount once and returns you to the hub. |
+| 4.11 | Continue | The next gate shows recommended IS and the amount at risk. Clearing the next zone replaces the previous offer. |
+| 4.12 | Risk and exit | Getting disinfected after continuing ends the run and forfeits unbanked coins. Exiting or resetting also forfeits unbanked coins. |
+| 4.13 | Zone 20 | The final zone has a cash-out pad and its units cycle through patterns. |
+| 4.14 | Other players | Two players can see each other in an arena. Each player has their own enemies, cash-out amount and access to the next gate. |
 
 ## 5. Molds
 
@@ -73,7 +90,7 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | --- | --- | --- |
 | 5.1 | Too poor | Buying with too few coins says the price, nothing changes |
 | 5.2 | Buy | With coins: price deducted, mold owned and worn, IS multiplied |
-| 5.3 | Switch | Equipping an owned mold is free and changes IS |
+| 5.3 | Switch | Equipping an owned mold is free and changes IS. Compare Bread, Pink and King Cosmic in the same spot to see the increase in body size. |
 | 5.4 | Inventory screen | Lists molds with price and multiplier, owned/worn state correct |
 
 ## 6. Eggs, spores, fusing
@@ -95,7 +112,7 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | --- | --- | --- |
 | 7.1 | Too low | Below Level 100: "Rebirth needs Level 100." |
 | 7.2 | Rebirth | At Level 100: rebirths +1, Trained and Level reset, coins/molds/spores/zones kept |
-| 7.3 | Tier unlock | After 2 rebirths the Wet Sponge trains (x2) |
+| 7.3 | Tier unlock | After 2 rebirths the Wet Sponge grants 8 Trained per second without a boost |
 | 7.4 | XP curve | XP needed for Level 100 rises 5% per rebirth |
 
 ## 8. Store (Studio grants free while product IDs are 0)
@@ -104,7 +121,7 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | --- | --- | --- |
 | 8.1 | VIP | IS x1.25, slots 4, mold prices -10%, VIP altar trains x350 |
 | 8.2 | Training boost | Each buy: 2x, 3x ... 6x, then "already at 6x" |
-| 8.3 | Coin boost | Same steps; unit coin rewards scale with it |
+| 8.3 | Coin boost | Same steps; cash-out payouts scale with it |
 | 8.4 | Slot fill | Slots go to 6, then "All 6 slots are already open." |
 | 8.5 | 3x hatch / auto-hatch | Buttons work after the pass; auto-hatch stops with a message when broke |
 
@@ -119,7 +136,7 @@ Run this before calling a build playable. Every line is a pass/fail check.
 
 Record each run: date, build stamp, who ran it, failures with the check number.
 
-### 2026-11-28, BUILD m1, Claude via Studio MCP (solo, data offline)
+### 2026-11-28, BUILD m1 (historical)
 
 Sections 1-8 run. Section 9 not run: the place is not published, so DataStores are off (9.2 passes: one warning, play continues). Multiplayer visibility (other players see you, never your units) not run: the MCP playtest is solo only.
 
@@ -140,3 +157,12 @@ Known and left as is:
 - The hub portals are 2 studs apart, so walking along the portal row touches neighbours and shows "Clear X first." for locked ones. Expected portal behaviour; spacing is the friend's hub layout call.
 - After a clear, the next attempt of the same zone starts 4 s later wherever the player stands (spawn protection covers the first 2 s). Repeat clears are the farming loop.
 - `ContentId: rbxassetid://203785492 ... Asset type does not match` in Output is not from this project's code (no reference in `src/`); it comes from Studio or a plugin.
+
+### 2026-11-30, BUILD m2, Studio solo
+
+- Verified starter passive training (+4 after one second) and a bonus input (+1).
+- At 40 starting IS, cleared Zone 1 in about 17 seconds. The next gate refused entry before the clear.
+- Verified the 170-coin Zone 1 cash-out, then a separate run that continued to Zone 2 and banked 467 coins total.
+- Verified that disinfection after continuing returned the player to the hub with their banked balance intact.
+- Checked 895 floor locations across the hub route and all 20 arenas.
+- Mobile touch, multiplayer and published DataStore persistence remain to be tested.

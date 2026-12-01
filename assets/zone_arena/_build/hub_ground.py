@@ -70,22 +70,46 @@ def mushroom(m, x, y, h, r, cap, spots_glow, seed):
         ball(m.glow(spots_glow), (x + math.cos(a) * d, y + math.sin(a) * d, z), r * rnd.uniform(0.07, 0.12), (1, 1, 1), sub=1, sz=0.5)
 
 
-def hub_ground():
+def hub_ground(stud=False, compact=False):
     m = ArenaMold("hub_ground", 9001, half=H)
     m.cam_dist = 1.0
     m.views = (("front", (0.0, 0.85, 1.1)), ("back", (0.3, -0.5, 1.3)))
-    floor_grid_fn(m, 72, agar)
+    if stud:
+        from arenakit import floor_tiles
+
+        def agar_tile(i, j, x, y):
+            return shade(agar(x, y), 0.85 if (i + j) % 2 else 1.09)
+
+        floor_tiles(m, 44, agar_tile, hx("#A9763E"), inset=0, var=0)
+    else:
+        floor_grid_fn(m, 72, agar)
     rnd = random.Random(90)
     # mycelium paths linking spawn, portals, stations, eggs, training and the mold shop
-    path(m, [(0, 30), (0, 88)])
-    path(m, [(-104, 86), (104, 86)], glow="7CF7FF")
-    path(m, [(-104, 58), (104, 58)], glow="FFD23F")
-    path(m, [(0, 10), (0, -20)])
-    path(m, [(-104, -20), (104, -20)], glow="FF80AB")
-    path(m, [(0, -20), (0, -76)])
-    path(m, [(-104, -76), (104, -76)], glow="9CFF4A")
-    for x in (-104, 104):
-        path(m, [(x, -76), (x, 86)], w=6, glow="B388FF")
+    if not stud:
+        path(m, [(0, 30), (0, 88)])
+        path(m, [(-104, 86), (104, 86)], glow="7CF7FF")
+        path(m, [(-104, 58), (104, 58)], glow="FFD23F")
+        path(m, [(0, 10), (0, -20)])
+        path(m, [(-104, -20), (104, -20)], glow="FF80AB")
+        path(m, [(0, -20), (0, -76)])
+        path(m, [(-104, -76), (104, -76)], glow="9CFF4A")
+        for x in (-104, 104):
+            path(m, [(x, -76), (x, 86)], w=6, glow="B388FF")
+    else:
+        # Reference-style stepped spill banks retain the amber petri-dish basin.
+        for side in (-1, 1):
+            for i in range(13):
+                x = (i - 6) * 19
+                for level in range(1 + (i * 7 % 5) // 2):
+                    y = side * (115 + level * 7)
+                    z = level * 5
+                    box(m.rim, (x, y, z + 2.5), (19, 12, 5), hx("#AD713D"))
+                    box(m.rim, (x, y, z + 5.1), (19, 12, 0.8), hx("#83B745") if i % 2 else hx("#9ACC50"))
+        # These positions match the active hub routes. Keep a visible dark edge
+        # and a lighter strip down the center, aligned to the square-stud grid.
+        if not compact:
+            stud_routes(m, ((0, 0, 20, 144, 0.14), (0, 24, 160, 13, 0.16), (0, -27, 160, 12, 0.16),
+                            (0, 29, 30, 24, 0.207)), (-54, -35, -16))
     # spawn medallion with the game's "+1"
     disc(m.tex, (0, 20), 15, hx("#1B1424"), z=0.02, seg=56)
     ring_flat(m.tex, (0, 20), 15, 16.2, z=0.022, seg=56, col=hx("#4A3A5A"))
@@ -95,15 +119,16 @@ def hub_ground():
         a = 2 * math.pi * k / 12
         strip(m.glow("B6FF3B"), [(math.cos(a) * 16.8, 20 + math.sin(a) * 16.8), (math.cos(a) * 18.6, 20 + math.sin(a) * 18.6)], 0.5, (1, 1, 1), z=0.035)
     plus_one(m, (0, 20), 4.2, "FFFFFF")
-    # a glowing dot under each portal in its zone colour
+    # Portal dots represent the old twenty-gate lineup.
     zc = ["9CFF4A", "BDF4FF", "7FF8FF", "82B1FF", "B39DDB", "FFD54F", "FF9E40", "C6FF00", "64FFDA", "FFD600",
           "FF8A65", "FF80AB", "FFE57F", "69F0AE", "B2FF59", "80D8FF", "84FFFF", "FF6E40", "D1C4E9", "FFD23F"]
-    for i in range(20):
+    for i in range(0 if compact else 20):
         x = 95 - i * 10  # Roblox x = -95 + 10 i  ->  Blender x = -that
         ring_flat(m.glow(zc[i]), (x, 92), 1.2, 1.8, z=0.035, seg=20)
     # station pads
-    for (x, y, c) in ((20, 70, "FFD23F"), (-20, 70, "FF80AB"), (-65, 70, "FFD54F"), (-90, 70, "FFC400")):
-        ring_flat(m.glow(c), (x, y), 9.5, 10.1, z=0.035, seg=40)
+    if not compact:
+        for (x, y, c) in ((20, 70, "FFD23F"), (-20, 70, "FF80AB"), (-65, 70, "FFD54F"), (-90, 70, "FFC400")):
+            ring_flat(m.glow(c), (x, y), 9.5, 10.1, z=0.035, seg=40)
     # spilled colony blobs and our own mold spreading over the agar
     for _ in range(60):
         x, y = rnd.uniform(-105, 105), rnd.uniform(-105, 105)
@@ -130,8 +155,24 @@ def hub_ground():
         a = rnd.uniform(0, 6.28)
         r = rnd.uniform(115, 165)
         ball(m.glow(rnd.choice(("B6FF3B", "FFD23F", "7CF7FF", "FF80AB"))), (math.cos(a) * r, math.sin(a) * r, rnd.uniform(4, 60)), rnd.uniform(0.3, 0.9), (1, 1, 1), sub=0)
+    if compact:
+        m.half = 68
+        transform = Matrix.Diagonal((m.half / H, m.half / H, 0.79, 1))
+        for bm in m.all_bms():
+            bm.transform(transform)
+        stud_routes(m, ((0, -9, 14, 74, 0.14), (20, 0, 84, 10, 0.16),
+                        (0, 0, 20, 20, 0.195), (0, 16, 15, 15, 0.207)), (-36, -26, -16))
     m.bg = (0.42, 0.52, 0.68)
     return m
+
+
+def stud_routes(m, paths, chevrons):
+    for x, y, w, d, z in paths:
+        box(m.tex, (x, y, z - 0.025), (w + 1.3, d + 1.3, 0.05), hx("#855338"))
+        box(m.tex, (x, y, z - 0.011), (w, d, 0.06), hx("#E6C792"))
+    for y in chevrons:
+        for side in (-1, 1):
+            box(m.tex, (side * 1.2, y, 0.22), (0.85, 3.8, 0.04), hx("#E6A630"), rz=side * 0.69)
 
 
 ASSETS_H = [("hub_ground", hub_ground)]

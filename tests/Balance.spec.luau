@@ -1,5 +1,6 @@
 --!strict
 -- The exported config honours the design contracts and the sheet's own maths.
+local Aura = require("../src/shared/Core/Aura")
 local Balance = require("../src/shared/Config/Balance")
 local Manifest = require("../src/shared/Config/Manifest")
 local GameConfig = require("../src/shared/Config/GameConfig")
@@ -28,6 +29,26 @@ return {
 		end
 	end,
 
+	["gate recommendations cover clear and boss pacing at the suggested mold tier"] = function()
+		local config = GameConfig.fight
+		local previous = 0
+		for zone, definition in Balance.zones do
+			local strength = Aura.recommendedStrength(zone)
+			local dps =
+				Aura.damage(strength, Aura.recommendedTier(zone), zone, definition.bossHealth)
+			assert(strength > previous and strength > definition.recommendedIS, definition.name)
+			assert(
+				definition.bossHealth / dps <= config.recommendedBossContactSeconds,
+				definition.name
+			)
+			assert(
+				definition.totalHealth / dps
+					<= Balance.params.targetClearSeconds * config.recommendedContactFraction,
+				definition.name
+			)
+			previous = strength
+		end
+	end,
 	["boss hit is a bigger share of the bar than small and medium"] = function()
 		for _, z in Balance.zones do
 			assert(z.bossHit > z.mediumHit and z.mediumHit > z.smallHit, z.name)
@@ -101,6 +122,19 @@ return {
 			GameConfig.units.radius.boss
 		)
 		assert(gap > P.bodyRadius + biggest, "a unit can touch a player at the entrance")
+	end,
+
+	["all molds grow the aura, and boosted early molds still face zone resistance"] = function()
+		for i, mold in Balance.molds do
+			assert(Aura.tier(mold.id) == i)
+			if i > 1 then
+				assert(Aura.radius(i) > Aura.radius(i - 1))
+			end
+		end
+		local zone = Balance.zones[15]
+		local damage = Aura.damage(1e12, 2, 15, zone.bossHealth)
+		assert(zone.bossHealth / damage >= 180)
+		assert(Aura.damage(1e12, 8, 15, zone.bossHealth) > damage)
 	end,
 
 	["training tiers unlock in rising rebirth order"] = function()
