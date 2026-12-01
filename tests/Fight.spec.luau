@@ -1,4 +1,5 @@
 --!strict
+local Aura = require("../src/shared/Core/Aura")
 local Fight = require("../src/shared/Core/Fight")
 local Patterns = require("../src/shared/Core/Patterns")
 local Balance = require("../src/shared/Config/Balance")
@@ -33,9 +34,9 @@ return {
 		)
 	end,
 
-	["aura drains IS per second; a unit just outside the aura is untouched"] = function()
+	["aura drains IS per second; a unit whose body is outside the aura is untouched"] = function()
 		local s = Fight.new(zone, counts, radii, 100)
-		local xs, zs = layout({ [1] = 6, [2] = 10.01 })
+		local xs, zs = layout({ [1] = 6, [2] = 12.01 })
 		Fight.step(s, 0, 1, 0, 0, xs, zs, 30, rules)
 		assert(s.units[1].health == 70, `got {s.units[1].health}`)
 		assert(s.units[2].health == 100)
@@ -43,7 +44,7 @@ return {
 
 	["unit on the aura edge counts as inside"] = function()
 		local s = Fight.new(zone, counts, radii, 100)
-		local xs, zs = layout({ [1] = 10 })
+		local xs, zs = layout({ [1] = 12 })
 		Fight.step(s, 0, 1, 0, 0, xs, zs, 5, rules)
 		assert(s.units[1].health == 95)
 	end,
@@ -101,13 +102,29 @@ return {
 		assert(#Fight.step(s, 2, 1, 0, 0, xs, zs, 1e9, rules) == 0)
 	end,
 
-	["40 IS takes five seconds of aura contact to infect the first boss"] = function()
+	["the starter aura can infect the first boss at the edge of its body"] = function()
+		local s = Fight.new(zone, counts, radii, 100)
+		local starterRules = table.clone(rules)
+		starterRules.auraRadius = Aura.radius(1)
+		local reach = starterRules.auraRadius + radii.boss
+		local damage = Aura.damage(5000, 1, 1, zone.bossHealth)
+		local xs, zs = layout({ [7] = reach + 0.01 })
+		Fight.step(s, 0, 0.1, 0, 0, xs, zs, damage, starterRules)
+		assert(s.units[7].health == zone.bossHealth)
+		xs[7] = reach
+		Fight.step(s, 0.1, 0.1, 0, 0, xs, zs, damage, starterRules)
+		assert(s.units[7].health < zone.bossHealth)
+		Fight.step(s, 0.2, 0.1, 0, 0, xs, zs, damage, starterRules)
+		assert(s.units[7].infected and s.health == 100)
+	end,
+
+	["40 IS takes almost fourteen seconds of aura contact to infect the first boss"] = function()
 		local s = Fight.new(zone, counts, radii, 100)
 		local xs, zs = layout({ [7] = 9 })
-		local damage = 40 * GameConfig.fight.auraDamageMultiplier
-		Fight.step(s, 0, 4, 0, 0, xs, zs, damage, rules)
-		assert(s.units[7].health == 160)
-		Fight.step(s, 4, 1, 0, 0, xs, zs, damage, rules)
+		local damage = Aura.damage(40, 1, 1, zone.bossHealth)
+		Fight.step(s, 0, 13, 0, 0, xs, zs, damage, rules)
+		assert(s.units[7].health == 46)
+		Fight.step(s, 13, 1, 0, 0, xs, zs, damage, rules)
 		assert(s.units[7].infected)
 	end,
 

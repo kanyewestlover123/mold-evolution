@@ -8,12 +8,13 @@
 
 local GameConfig = {}
 
--- Player (same for everyone, never upgradable)
+-- Player (same for everyone, never upgradable; the aura radius grows with mold tier, Core/Aura)
 GameConfig.player = {
 	maxHealth = 100, -- the bar; unit hits are a share of this
 	walkSpeed = 20,
 	cameraMaxZoom = 48, -- keep perimeter scenery behind the camera
-	auraRadius = 16, -- studs, measured flat (XZ) from the character root
+	minAuraRadius = 7.5,
+	auraRadius = 23, -- maximum radius, in studs
 	bodyRadius = 1.5, -- studs, for collision with units
 	invulnerableSeconds = 1.0, -- after each collision hit
 	spawnProtectSeconds = 2.0, -- after entering a zone and after being disinfected
@@ -25,7 +26,7 @@ GameConfig.player = {
 -- Unit bodies (collision radius in studs) and base move speed (arena widths per second)
 GameConfig.units = {
 	radius = { small = 2, medium = 3, boss = 5 },
-	speed = { small = 0.18, medium = 0.13, boss = 0.09 }, -- patrol pattern speed
+	speed = { small = 0.18, medium = 0.13, boss = 0.09 },
 	-- How units chase and attack (Core/Chase). Chase speeds stay under
 	-- player.walkSpeed even in the fastest zone (x1.5), so backing off always
 	-- works. Wind-up and recover shrink by sqrt(zone speed).
@@ -71,22 +72,28 @@ GameConfig.units = {
 
 -- World layout. The hub is at the origin; zones are laid out along -Z.
 GameConfig.world = {
-	hubSize = 136, -- studs, square (the walls; hub_ground art may extend past them)
+	hubSize = 148, -- studs across
+	hubDepth = 122,
+	wallHeight = 32,
+	gateWidth = 76,
 	arenaSize = 90, -- studs, square, every zone
-	zoneSpacing = 256, -- studs between zone centres
-	-- Units stay this far inside the arena edge, so the entrance strip is safe:
-	-- no unit can come within aura range of a player standing at the entrance
-	-- (checked by tests/Balance.spec). Raise it if auraRadius grows.
-	unitMargin = 20,
+	zoneSpacing = 102, -- studs between zone centres
+	-- Patrol patterns use this inset on all sides of the arena.
+	-- Chase bounds also leave room for the maximum aura at the entrance.
+	unitMargin = 25,
 	entranceInset = 3, -- studs from the edge where players arrive
-	zoneOriginZ = -345, -- Z of zone 1 centre
+	zoneOriginZ = -118, -- Z of zone 1 centre
 	groundY = 0,
 }
 
 -- Fight loop
 GameConfig.fight = {
 	tickRate = 20, -- server simulation steps per second
-	auraDamageMultiplier = 4, -- damage per second per point of IS
+	auraDamageMultiplier = 1.45, -- damage per second per point of IS
+	recommendedContactFraction = 0.35, -- time inside aura while kiting and switching targets
+	recommendedBossContactSeconds = 8,
+	zonesPerMoldStep = 2,
+	underTierBossSeconds = 30,
 	clientStateRate = 10, -- unit health updates sent to the owner per second
 	-- The client draws units this far in the past so it always has two
 	-- snapshots to blend. The server checks hits against the same moment
@@ -99,65 +106,11 @@ GameConfig.fight = {
 GameConfig.training = {
 	passiveRepsPerSecond = 4,
 	maxBonusTapsPerSecond = 2,
-	padRadius = 3.5, -- studs; the round spot you stand on, in front of the object
-}
-
--- Hub layout (studs). Spawn faces -Z: zone gate ahead, training to the left
--- (-X), the hatch garden to the right (+X), the mold ladder behind.
-GameConfig.hub = {
-	spawnZ = 16,
-	gateZ = -46,
-	walkWidth = 14, -- main walk, spawn to gate
-	crossWidth = 10, -- the training path (west) and garden path (east)
-	-- Mold ladder: 4 steps of 5 molds, rising away from spawn, cheapest in front.
-	ladder = {
-		frontZ = 28,
-		stepDepth = 8,
-		stepRise = 1.6, -- keep under ~2: Roblox auto-steps about 2 studs
-		perStep = 5,
-		spacing = 9.5,
-		facadeScale = 0.5, -- hub_mold_shop backdrop behind the top step
-	},
-	-- Training: two rows facing the west path, tier 1 nearest spawn, VIP at the end.
-	training = {
-		firstX = -18,
-		pitch = 9,
-		rowZ = 9, -- pad centres at z = +rowZ (tiers 1-5) and -rowZ (tiers 6-10)
-		objectBack = 5.5, -- object stands this far behind its pad, away from the path
-		vipX = -58,
-	},
-	eggs = {
-		gardenX = 38,
-		eggX = 40,
-		spacing = 10,
-		promptDistance = 7, -- under the spacing, so neighbouring prompts never overlap
-	},
-	stations = {
-		rebirth = { x = -26, z = -36 },
-		fuse = { x = 26, z = -34 },
-		vip = { x = 47, z = -40 },
-	},
+	padSize = 12,
 }
 
 -- Interaction distance for hub stands (mold shop, eggs, fuse, rebirth)
 GameConfig.interactDistance = 14
-
--- A zone gate's popup closes once the player walks this far from the gate.
-GameConfig.portalCloseDistance = 18
-
--- Zone gates: a doorway with a see-through screen showing the next zone.
-GameConfig.gate = {
-	width = 12, -- studs, the screen between the pillars
-	height = 10,
-	wallInset = 1.5, -- the arena gate's screen sits this far inside the far wall
-}
-
--- Teleport menu: pay coins to start a run at a later zone. Only zones whose
--- previous zone the player has cleared before are open. Price of zone N =
--- priceFactor x the base clear payout of zone N-1 (see Economy.teleportPrice).
-GameConfig.teleport = {
-	priceFactor = 1, -- placeholder, Lord to tune
-}
 
 -- Spore slots (design contract: start 3, VIP +1, cap 6)
 GameConfig.slots = {
@@ -166,39 +119,12 @@ GameConfig.slots = {
 	cap = 6,
 }
 
--- Equipped spores trailing behind the player (Core/Follow, client only)
-GameConfig.sporeFollow = {
-	rowBack = 5, -- studs behind the player to the first row
-	rowGap = 3.5,
-	spacing = 3.4,
-	perRow = 3,
-	smoothTime = 0.14, -- seconds; the first spore
-	smoothPerSlot = 0.05, -- each later spore lags this much more (the trail)
-	verticalSmooth = 0.08,
-	turnRate = math.rad(320), -- the formation swings round at most this fast
-	snapDistance = 40, -- farther from its slot than this = teleport (respawn, zone entry)
-	hover = 0.4, -- studs above the ground at rest
-}
-
 -- Hatching
 GameConfig.hatch = {
 	multiCount = 3, -- the 3x hatch gamepass
 	autoHatchInterval = 1.5, -- seconds between auto hatches
 	revealFrom = "Legendary", -- Legendary and above get a reveal
 	fuseCost = 5, -- 5 identical -> 1 of the next variant
-	-- The hatch animation (HatchAnimation, timing in Core/Hatch.timeline):
-	-- egg drops in, shakes harder three times, cracks, then shows the spore.
-	animation = {
-		full = { intro = 0.35, shake = 1.35, crack = 0.25, hold = 1.7, outro = 0.25 },
-		-- While more hatches wait (repeat or auto-hatch). Must stay under
-		-- autoHatchInterval so auto-hatch never piles up (tests/Hatch.spec).
-		fast = { intro = 0.12, shake = 0.35, crack = 0.13, hold = 0.65, outro = 0.1 },
-		revealHold = 3.0, -- Legendary and above: always the full build-up, then this long
-		multiStagger = 0.18, -- eggs in a multi-hatch crack one after another
-		multiHoldExtra = 0.6, -- three names take longer to read
-		minRead = 0.5, -- a tap cannot skip a reveal sooner than this
-		maxQueue = 2, -- older waiting hatches beyond this skip straight to the results list
-	},
 }
 
 -- Boosts: each purchase adds +1x, additive, up to this many steps (1x + 5 = 6x)

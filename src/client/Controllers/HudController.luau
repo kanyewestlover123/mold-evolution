@@ -1,37 +1,35 @@
 --!strict
--- HudController: strength, coins, XP/level, boosts, VIP badge, notifications and
--- the buttons that open the other screens. Display only.
-
 local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
+local Input = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
-local GameConfig = require(Shared.Config.GameConfig)
-local Monetization = require(Shared.Config.Monetization)
 local Progression = require(Shared.Core.Progression)
-local Strength = require(Shared.Core.Strength)
-
+local Monetization = require(Shared.Config.Monetization)
 local Ui = require(script.Parent.Parent.Ui)
-local Theme = require(script.Parent.Parent.Theme)
+local View = require(script.Parent.Parent.HudView)
 local ClientState = require(script.Parent.Parent.ClientState)
 
 local HudController = {}
+local screens: { [string]: { open: () -> (), panel: GuiObject } } = {}
+local at, size = UDim2.new, UDim2.fromOffset
+local color = Ui.colors
 
-type Screen = { open: () -> (), panel: GuiObject }
-
-local screens: { [string]: Screen } = {}
-
---- Other controllers register how to open their screen and its panel.
---- Several names may share one panel (inventory and fuse mode).
 function HudController.registerScreen(name: string, open: () -> (), panel: GuiObject)
 	screens[name] = { open = open, panel = panel }
 end
 
---- Open one screen. Only one screen is open at a time, so every other
---- screen's panel is closed first.
+function HudController.isScreenOpen(): boolean
+	for _, screen in screens do
+		if screen.panel.Visible then
+			return true
+		end
+	end
+	return false
+end
+
 function HudController.open(name: string)
 	local screen = screens[name]
 	if not screen then
@@ -45,342 +43,292 @@ function HudController.open(name: string)
 	screen.open()
 end
 
-function HudController.start()
-	local root = Ui.root()
-	local color = Ui.colors
-	local at, size = UDim2.new, UDim2.fromOffset
-
-	local player = Players.LocalPlayer
-	local fighting = false
-	-- Set once the player has trained (this session or ever, from the saved
-	-- data), so the first-steps hint goes away for good.
-	local hasTrained = false
-
-	-- Menu tiles: a 2 x 2 block, like the reference's left-side buttons.
-	local menu = Instance.new("Frame")
-	menu.Name = "Menu"
-	menu.BackgroundTransparency = 1
-	menu.Parent = root
-	local storeTile = Ui.tile(menu, "Store", "STORE", "store", color.red, function()
-		HudController.open("store")
+local function rebirthScreen(): (TextLabel, Frame, TextLabel, TextButton)
+	local panel = Ui.screen("ui_rebirth", at(0.5, -310, 0.5, -162), size(620, 324))
+	local title = Ui.heading(panel, "REBIRTH", function()
+		panel.Visible = false
 	end)
-	local sporesTile = Ui.tile(menu, "Inventory", "SPORES", "spores", color.yellow, function()
-		HudController.open("inventory")
-	end)
-	local rebirthTile = Ui.tile(menu, "RebirthButton", "REBIRTH", "rebirth", color.blue, function()
-		HudController.open("rebirth")
-	end)
-	local teleportTile = Ui.tile(
-		menu,
-		"TeleportButton",
-		"TELEPORT",
-		"teleport",
-		color.pink,
-		function()
-			HudController.open("teleport")
+	Ui.text(panel, "Benefit", "+2% STRENGTH PER REBIRTH", size(301, 9), size(255, 34), 18).TextColor3 =
+		color.yellow
+	local progress = Ui.bar(panel, "Progress", size(22, 74), size(576, 34), color.green)
+	local status = Ui.text(panel, "Status", "", size(22, 74), size(576, 31), 18)
+	local function summary(name: string, text: string, x: number, tint: Color3)
+		local well = Ui.layer(panel, name, size(x, 126), size(280, 104))
+		well.BackgroundTransparency = 0
+		Ui.block(well, color.well, false)
+		local chip = Ui.layer(well, "Chip", size(12, 10), size(90, 28))
+		chip.BackgroundTransparency = 0
+		Ui.block(chip, tint, true, 8)
+		Ui.text(chip, "Title", name, size(2, 0), size(86, 23), 15)
+		local body = Ui.text(well, "Details", text, size(14, 43), size(252, 46), 18, true)
+		body.TextXAlignment = Enum.TextXAlignment.Left
+	end
+	summary("RESETS", "Trained strength\nLevel and XP", 22, color.red)
+	summary("KEEPS", "Coins, molds, spores\nZone progress and rebirths", 318, color.green)
+	local accept = Ui.button(panel, "Confirm", "REBIRTH!", size(162, 248), size(296, 56), function()
+		local state = ClientState.data
+		if state and state.canRebirth then
+			Net.send("Rebirth")
+			panel.Visible = false
 		end
-	)
-	local tiles = { storeTile, sporesTile, rebirthTile, teleportTile }
-	local ready = Ui.badge(rebirthTile)
-	ready.Visible = false
+	end, color.green, 27)
+	HudController.registerScreen("rebirth", function()
+		panel.Visible = true
+		Ui.pop(panel)
+	end, panel)
+	return title, progress, status, accept
+end
 
-	local guide = Ui.text(root, "HubGuide", "", at(0.5, -245, 0, 92), size(490, 28), 19)
+local function trainingGuide(root: Frame, player: Player)
+	local panel = View.panel(root, "HubGuide", at(0.5, -168, 0, 74), size(336, 36))
+	local guide = View.label(panel, "Direction", "", size(10, 0), size(316, 36), 16)
 	local function renderGuide()
 		local status = player:GetAttribute("TrainingStatus")
 		local rate = player:GetAttribute("TrainingRate")
+		panel.Visible = player:GetAttribute("ActiveZone") == nil
 		if typeof(rate) == "number" then
-			hasTrained = true
-			local input = if UserInputService.TouchEnabled then "Tap" else "Click"
-			guide.Text = `Training: +{Ui.short(rate)} strength/sec  ·  {input} for a bonus`
+			local input = if Input.TouchEnabled then "Tap" else "Click"
+			local station = if typeof(status) == "string" then status else "Training"
+			guide.Text = `{station}   ·   +{Ui.short(rate)}/sec\n{input} for a bonus`
 			guide.TextColor3 = color.green
-			guide.Visible = not fighting
-		elseif typeof(status) == "string" then
-			guide.Text = status
-			guide.TextColor3 = color.yellow
-			guide.Visible = not fighting
 		else
-			guide.Text = "Train on a pad to the left  ·  Zone 1 straight ahead"
-			guide.TextColor3 = color.text
-			guide.Visible = not fighting and not hasTrained
+			guide.Text = if typeof(status) == "string"
+				then status
+				else "Training ←    ·    Zone 1 straight ahead"
+			guide.TextColor3 = if status then color.yellow else color.text
 		end
 	end
 	player:GetAttributeChangedSignal("TrainingRate"):Connect(renderGuide)
 	player:GetAttributeChangedSignal("TrainingStatus"):Connect(renderGuide)
-	local started = Net.client("FightStart")
-	if started then
-		started.OnClientEvent:Connect(function()
-			fighting = true
-			renderGuide()
-			teleportTile.Visible = false
-		end)
-	end
-	local ended = Net.client("FightEnd")
-	if ended then
-		ended.OnClientEvent:Connect(function()
-			fighting = false
-			renderGuide()
-			teleportTile.Visible = true
-		end)
-	end
+	player:GetAttributeChangedSignal("ActiveZone"):Connect(renderGuide)
+	Input:GetPropertyChangedSignal("TouchEnabled"):Connect(renderGuide)
 	local function bonus(processed: boolean)
-		if not processed and not fighting and player:GetAttribute("TrainingRate") then
-			for _, screen in screens do
-				if screen.panel.Visible then
-					return
-				end
+		if
+			not processed
+			and player:GetAttribute("ActiveZone") == nil
+			and player:GetAttribute("TrainingRate")
+		then
+			if not HudController.isScreenOpen() then
+				Net.send("TrainingTap")
 			end
-			Net.send("TrainingTap")
 		end
 	end
-	UserInputService.InputBegan:Connect(function(input, processed)
+	Input.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			bonus(processed)
 		end
 	end)
-	UserInputService.TouchTap:Connect(function(_, processed)
+	Input.TouchTap:Connect(function(_, processed)
 		bonus(processed)
 	end)
 	renderGuide()
+end
 
-	-- Level bar bottom-centre (like the reference): clear of the chat window
-	-- (top-left on PC), the thumbstick and the jump button.
-	local xpPanel = Ui.panel("ui_xp_level", at(0.5, -135, 1, -50), size(270, 38))
-	local xpFill = Ui.bar(xpPanel, "Bar", size(78, 6), at(1, -86, 0, 24), color.blue)
-	local level = Ui.text(xpPanel, "Level", "Level 1", size(4, 0), size(70, 34), 16)
-	local xp = Ui.text(xpPanel, "XP", "", size(78, 3), at(1, -86, 0, 28), 15)
-	local vip = Ui.panel("ui_vip_badge", at(1, -92, 0, 10), size(76, 36))
-	Ui.text(vip, "Value", "VIP", size(0, 0), at(1, 0, 1, -5))
+function HudController.start()
+	local root = Ui.root()
+	local player = Players.LocalPlayer
+	trainingGuide(root, player)
+	local left = Enum.TextXAlignment.Left
+	local right = Enum.TextXAlignment.Right
+	local stats = View.panel(root, "Stats", size(12, 10), size(224, 106))
+	Ui.icon(stats, "infection", "✦", size(8, 14), size(40, 40), color.green, 30)
+	View.label(
+		stats,
+		"StrengthLabel",
+		"INFECTION STRENGTH",
+		size(48, 9),
+		size(164, 15),
+		12,
+		color.muted,
+		left
+	)
+	local strength = View.label(
+		stats,
+		"InfectionStrength",
+		"—",
+		size(48, 25),
+		size(162, 26),
+		25,
+		color.green,
+		left
+	)
+	local detail =
+		View.label(stats, "StrengthDetail", "", size(13, 52), size(198, 17), 13, color.muted, left)
+	local rule = Ui.layer(stats, "Divider", size(12, 74), size(200, 1))
+	rule.BackgroundColor3 = color.muted
+	rule.BackgroundTransparency = 0.75
+	Ui.icon(stats, "coin", "●", size(10, 77), size(25, 24), color.yellow, 20)
+	View.label(stats, "CoinsLabel", "COINS", size(40, 79), size(59, 20), 12, color.muted, left)
+	local coins =
+		View.label(stats, "Coins", "—", size(97, 77), size(113, 23), 20, color.yellow, right)
+
+	local xpPanel = View.panel(root, "ui_xp_level", at(0.5, -168, 0, 10), size(336, 56))
+	local level =
+		View.label(xpPanel, "Level", "Level —", size(13, 7), size(120, 24), 20, nil, left)
+	local xp = View.label(xpPanel, "XP", "", size(142, 8), size(180, 22), 15, color.muted, right)
+	local xpFill = View.bar(xpPanel, "Bar", size(13, 37), size(310, 8), color.blue)
+	local vip = View.label(xpPanel, "VIP", "VIP", size(121, 8), size(35, 22), 13, color.yellow)
 	vip.Visible = false
 
-	-- Stats: strength and coins as the two big numbers, each with its details in
-	-- small text right under it. Bottom-left on PC; on phones it moves to the
-	-- top-left so the thumbstick (bottom-left) never covers it.
-	local stats = Instance.new("Frame")
-	stats.Name = "Stats"
-	stats.BackgroundTransparency = 1
-	stats.Size = size(262, 118)
-	stats.Parent = root
-	local function statLine(name: string, y: number, height: number, textSize: number): TextLabel
-		local label = Ui.text(stats, name, "", size(0, y), size(262, height), textSize)
-		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.RichText = true
-		return label
+	local dock = Ui.layer(root, "Actions", at(1, -12, 0, 12), size(76, 286))
+	dock.AnchorPoint = Vector2.new(1, 0)
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Vertical
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 7)
+	layout.Parent = dock
+	local function action(name: string, tint: Color3, screen: string, order: number)
+		local button = Ui.button(dock, name, name, UDim2.new(), size(76, 65), function()
+			HudController.open(screen)
+		end, tint, 15, false)
+		button.LayoutOrder = order
+		local caption = button:FindFirstChild("Caption")
+		if caption and caption:IsA("TextLabel") then
+			caption.Position = size(2, 43)
+			caption.Size = size(72, 17)
+		end
+		Ui.icon(button, string.lower(name), "", size(16, 0), size(44, 44))
+		return button
 	end
-	local isValue = statLine("InfectionStrength", 0, 40, 36)
-	local isDetail = statLine("StrengthDetail", 40, 18, 14)
-	isDetail.TextColor3 = color.muted
-	local coins = statLine("Coins", 64, 36, 32)
-	coins.TextColor3 = color.yellow
-	local coinDetail = statLine("CoinDetail", 100, 18, 14)
-	coinDetail.TextColor3 = color.muted
+	action("Store", Color3.fromHex("F5AA56"), "store", 1)
+	action("Spores", Color3.fromHex("70C355"), "inventory", 2)
+	local rebirth = action("Rebirth", Color3.fromHex("52AFEC"), "rebirth", 3)
+	local teleport = action("Teleport", Color3.fromHex("C98BFF"), "teleport", 4)
+	local ready = Ui.layer(rebirth, "ReadyBadge", size(56, -3), size(22, 22))
+	ready.BackgroundTransparency = 0
+	Ui.block(ready, color.red, false, 11)
+	Ui.text(ready, "Ready", "!", UDim2.new(), size(22, 20), 14)
+	ready.Visible = false
 
-	-- Boost offers, like the reference's promo buttons: the next step's
-	-- multiplier in big text and its Robux price on a green tag.
-	local boosts = Instance.new("Frame")
-	boosts.Name = "Boosts"
-	boosts.BackgroundTransparency = 1
-	boosts.Parent = root
-	type Promo = { button: TextButton, headline: TextLabel, price: TextLabel, tag: Frame }
-	local function promo(name: string, tint: Color3, kind: string): Promo
-		local button = Ui.button(boosts, name, "", at(), size(158, 58), function()
+	local boosts = Ui.layer(root, "Boosts", size(12, 124), size(224, 46))
+	local function boost(kind: string, name: string, x: number, tint: Color3)
+		local button, label = View.button(boosts, kind, name, size(x, 0), size(109, 44), function()
 			Net.send("BuyProduct", kind)
 		end, tint)
-		Ui.icon(button, kind, size(6, 7), size(38, 38))
-		local headline = Ui.text(button, "Headline", "", size(46, 4), at(1, -52, 0, 26), 21)
-		headline.TextXAlignment = Enum.TextXAlignment.Left
-		local tag = Instance.new("Frame")
-		tag.Name = "PriceTag"
-		tag.Position = size(48, 31)
-		tag.Size = at(1, -56, 0, 20)
-		tag.BackgroundColor3 = color.green
-		tag.BorderSizePixel = 0
-		Theme.corner(tag, 6)
-		Theme.stroke(tag, color.ink, 2)
-		local price = Ui.text(tag, "Price", "", size(2, 0), at(1, -4, 1, 0), 16)
-		tag.Parent = button
-		return { button = button, headline = headline, price = price, tag = tag }
+		Ui.icon(button, kind, "", size(3, 7), size(29, 29), tint)
+		label.Position = size(35, 1)
+		label.Size = size(70, 41)
+		label.TextXAlignment = left
+		button.Interactable = false
+		return button
 	end
-	local trainingBuy = promo("BuyTraining", color.blue, "trainingBoost")
-	local coinsBuy = promo("BuyCoin", color.orange, "coinBoost")
-
-	-- Phone = touch with no keyboard. A "HudLayout" attribute on the local
-	-- player ("phone" / "pc") overrides it, for checking both in Studio.
-	local function placeTiles(tile: number)
-		local gap = 8
-		menu.Size = size(tile * 2 + gap, tile * 2 + gap)
-		for i, t in tiles do
-			local col, row = (i - 1) % 2, (i - 1) // 2
-			t.Position = size(col * (tile + gap), row * (tile + gap))
-			t.Size = size(tile, tile)
-		end
+	local trainingBuy = boost("trainingBoost", "Training", 0, color.blue)
+	local coinsBuy = boost("coinBoost", "Coins", 115, color.yellow)
+	local function updateActions()
+		local inZone = player:GetAttribute("ActiveZone") ~= nil
+		boosts.Visible = not inZone
+		teleport.Visible = not inZone and screens.teleport ~= nil
 	end
-	local function layout()
-		local forced = player:GetAttribute("HudLayout")
-		local phone = if forced == "phone"
-			then true
-			elseif forced == "pc" then false
-			else UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-		if phone then
-			stats.AnchorPoint = Vector2.new(0, 0)
-			stats.Position = at(0, 16, 0, 6)
-			-- Top-right under the VIP badge: the thumbstick owns the lower left
-			-- and the jump button the lower right.
-			placeTiles(64)
-			menu.AnchorPoint = Vector2.new(1, 0)
-			menu.Position = at(1, -12, 0, 62)
-			-- One row under the stats, above the thumbstick.
-			boosts.AnchorPoint = Vector2.new(0, 0)
-			boosts.Position = at(0, 14, 0, 128)
-			boosts.Size = size(276, 54)
-			trainingBuy.button.Position, trainingBuy.button.Size = size(0, 0), size(134, 54)
-			coinsBuy.button.Position, coinsBuy.button.Size = size(142, 0), size(134, 54)
-		else
-			stats.AnchorPoint = Vector2.new(0, 1)
-			stats.Position = at(0, 18, 1, -12)
-			-- Left side, mid-height: under the PC chat window, above the stats.
-			placeTiles(72)
-			menu.AnchorPoint = Vector2.new(0, 0.5)
-			menu.Position = at(0, 14, 0.5, -16)
-			-- Right side, mid-height.
-			boosts.AnchorPoint = Vector2.new(1, 0.5)
-			boosts.Position = at(1, -14, 0.5, 0)
-			boosts.Size = size(158, 126)
-			trainingBuy.button.Position, trainingBuy.button.Size = size(0, 0), size(158, 58)
-			coinsBuy.button.Position, coinsBuy.button.Size = size(0, 68), size(158, 58)
-		end
-	end
-	player:GetAttributeChangedSignal("HudLayout"):Connect(layout)
-	layout()
-
-	-- Rebirth: what you have now and after, like the reference's rebirth card.
-	local confirm = Ui.screen("ui_rebirth", at(0.5, -230, 0.5, -132), size(460, 264))
-	confirm.Visible = false
-	Ui.title(confirm, "REBIRTH")
-	local function bonusCard(name: string, x: number, heading: string): TextLabel
-		local card = Instance.new("Frame")
-		card.Name = name
-		card.Position = size(x, 68)
-		card.Size = size(176, 62)
-		Theme.block(card, color.green, 12)
-		Ui.text(card, "Heading", heading, size(6, 4), at(1, -12, 0, 18), 15).TextColor3 =
-			Color3.fromHex("EFFFE0")
-		local value = Ui.text(card, "Value", "", size(6, 20), at(1, -12, 0, 34), 26)
-		card.Parent = confirm
-		return value
-	end
-	local nowBonus = bonusCard("Now", 24, "NOW")
-	Ui.text(confirm, "Arrow", "▶", size(204, 76), size(52, 46), 40)
-	local nextBonus = bonusCard("After", 260, "AFTER REBIRTH")
-	local progress = Ui.bar(confirm, "Progress", size(24, 142), size(412, 30), color.blue)
-	Theme.stroke(progress.Parent :: Frame, color.ink, 2.5)
-	local status = Ui.text(confirm, "Status", "", size(24, 141), size(412, 32), 21)
-	local reset = Ui.text(
-		confirm,
-		"Reset",
-		"Resets your level and trained strength. Keeps coins, molds, spores and zones.",
-		size(20, 178),
-		size(420, 20),
-		15
-	)
-	reset.TextColor3 = color.muted
-	local accept = Ui.button(
-		confirm,
-		"Confirm",
-		"REBIRTH",
-		size(105, 206),
-		size(250, 48),
-		function()
-			local state = ClientState.data
-			if state and state.canRebirth then
-				Net.send("Rebirth")
-				confirm.Visible = false
-			end
-		end,
-		color.blue
-	)
-	Ui.close(confirm, function()
-		confirm.Visible = false
-	end)
-	HudController.registerScreen("rebirth", function()
-		confirm.Visible = true
-		Ui.pop(confirm)
-	end, confirm)
-
+	player:GetAttributeChangedSignal("ActiveZone"):Connect(updateActions)
+	updateActions()
+	task.defer(updateActions)
+	local title, progress, status, accept = rebirthScreen()
 	local offline = Ui.text(
 		root,
 		"OfflineWarning",
 		"Studio data is not saved",
-		at(1, -187, 1, -18),
-		size(176, 16),
-		12
+		at(1, -186, 1, -13),
+		size(176, 12),
+		11
 	)
 	offline.Visible = false
-	local MAX_LEVEL = Progression.MAX_LEVEL
-	local function showOffer(offer: Promo, what: string, now: number, step: { price: number }?)
-		if step then
-			offer.headline.Text = `×{now + 1} {what}`
-			offer.price.Text = `R$ {step.price}`
-			offer.tag.BackgroundColor3 = color.green
-		else
-			offer.headline.Text = `×{now} {what}`
-			offer.price.Text = "MAXED"
-			offer.tag.BackgroundColor3 = color.well
+	local previousTrained: number?
+	local previousStrength = 0
+	local gainBillboard: BillboardGui?
+	local hubHandlesTrainingGain = script.Parent:FindFirstChild("HubController") ~= nil
+	local function gain(amount: number)
+		local character = player.Character
+		local part = character and character:FindFirstChild("HumanoidRootPart")
+		if not (part and part:IsA("BasePart")) then
+			return
 		end
-		offer.button.Interactable = step ~= nil
+		if not gainBillboard or gainBillboard.Parent ~= part then
+			local board = Instance.new("BillboardGui")
+			board.Name = "TrainingGain"
+			board.Size = size(132, 84)
+			board.AlwaysOnTop = true
+			board.Parent = part
+			gainBillboard = board
+		end
+		local mold = character and character:FindFirstChild("MoldBody")
+		local height = 3.2
+		if mold and mold:IsA("Model") then
+			local bounds, extent = mold:GetBoundingBox()
+			height = math.max(height, bounds.Y + extent.Y / 2 - part.Position.Y + 1.1)
+		end
+		gainBillboard.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
+		local label =
+			Ui.text(gainBillboard, "Gain", `+{Ui.short(amount)}`, size(0, 40), size(132, 35), 29)
+		label.Name = "FloatingGain"
+		label.TextColor3 = color.green
+		TweenService:Create(label, TweenInfo.new(0.46, Enum.EasingStyle.Quart), {
+			Position = size(0, 0),
+		}):Play()
+		task.delay(0.46, function()
+			label:Destroy()
+		end)
+		Ui.pop(strength)
 	end
-	local vipCoins = `  ·  VIP ×{Monetization.vip.coinMultiplier}`
 	ClientState.onChange(function(s)
 		level.Text = `Level {s.level}`
 		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)} XP`
 		xpFill.Size =
 			UDim2.fromScale(if s.xpToMax > 0 then math.clamp(s.xp / s.xpToMax, 0, 1) else 0, 1)
-		local green = color.green:ToHex()
-		isValue.Text = `{Ui.short(s.infectionStrength)} <font color="#{green}">STRENGTH</font>`
-		isDetail.Text =
-			`Trained {Ui.short(s.trainedIS)}  ·  Mold ×{Ui.short(s.moldMultiplier)}  ·  Spores +{Ui.short(
-				s.sporePower
-			)}`
-		coins.Text = `{Ui.short(s.coins)} COINS`
-		coinDetail.Text = if s.coinBoost > 1 or s.vip
-			then `Coin boost ×{s.coinBoost}{if s.vip then vipCoins else ""}`
-			else "Cash out on the gold pad after clearing a zone"
+		strength.Text = Ui.short(s.infectionStrength)
+		detail.Text = `Mold ×{Ui.short(s.moldMultiplier)}  ·  Spores +{Ui.short(s.sporePower)}`
+		coins.Text = Ui.short(s.coins)
 		vip.Visible = s.vip
+		if s.canRebirth and not ready.Visible then
+			Ui.pop(ready)
+		end
 		ready.Visible = s.canRebirth
-		hasTrained = hasTrained or s.trainedIS > GameConfig.player.startingTrained or s.rebirths > 0
-		renderGuide()
-		showOffer(
-			trainingBuy,
-			"TRAINING",
-			s.trainingBoost,
-			Monetization.trainingBoost[s.trainingBoostSteps + 1]
-		)
-		showOffer(coinsBuy, "COINS", s.coinBoost, Monetization.coinBoost[s.coinBoostSteps + 1])
-		local percent = math.round(Strength.REBIRTH_BONUS * 100)
-		nowBonus.Text = `+{s.rebirths * percent}% STRENGTH`
-		nextBonus.Text = `+{(s.rebirths + 1) * percent}% STRENGTH`
-		status.Text = if s.canRebirth then "READY!" else `Level {s.level} / {MAX_LEVEL}`
-		progress.Size = UDim2.fromScale(math.clamp(s.level / MAX_LEVEL, 0, 1), 1)
-		progress.BackgroundColor3 = if s.canRebirth then color.green else color.blue
-		accept.Text = if s.canRebirth then "REBIRTH!" else `REACH LEVEL {MAX_LEVEL}`
-		accept.BackgroundColor3 = if s.canRebirth then color.blue else color.well
+		local trainingOffer = Monetization.trainingBoost[s.trainingBoostSteps + 1]
+		local coinOffer = Monetization.coinBoost[s.coinBoostSteps + 1]
+		trainingBuy.Text = `Training ×{s.trainingBoost}\n{if trainingOffer
+			then `+1× · R$ {trainingOffer.price}`
+			else "MAXED"}`
+		coinsBuy.Text =
+			`Coins ×{s.coinBoost}\n{if coinOffer then `+1× · R$ {coinOffer.price}` else "MAXED"}`
+		trainingBuy.Interactable = trainingOffer ~= nil
+		coinsBuy.Interactable = coinOffer ~= nil
+		local requiredLevel = Progression.rebirthLevel(s.rebirths)
+		title.Text = `REBIRTH #{s.rebirths + 1}`
+		status.Text =
+			`LEVEL {s.level} / {requiredLevel}{if s.canRebirth then "  ·  READY!" else ""}`
+		progress.Size = UDim2.fromScale(math.clamp(s.level / requiredLevel, 0, 1), 1)
+		accept.Text = if s.canRebirth then "REBIRTH!" else `REQUIRES LEVEL {requiredLevel}`
 		accept.Interactable = s.canRebirth
 		offline.Visible = s.offline == true
+		if
+			previousTrained
+			and s.trainedIS > previousTrained
+			and s.infectionStrength > previousStrength
+		then
+			if hubHandlesTrainingGain then
+				Ui.pop(strength)
+			else
+				gain(s.infectionStrength - previousStrength)
+			end
+		end
+		previousTrained, previousStrength = s.trainedIS, s.infectionStrength
 	end)
-
-	-- Server messages: a short line under the XP bar, no box.
+	local toastPanel = View.panel(root, "Notification", at(0.5, -213, 1, -94), size(426, 38))
+	toastPanel.ZIndex = 25
+	toastPanel.Visible = false
+	local toast = View.label(toastPanel, "Toast", "", size(12, 0), size(402, 38), 17)
+	local sequence = 0
 	local notify = Net.client("Notify")
 	if notify then
 		notify.OnClientEvent:Connect(function(message: string)
-			Ui.notice(message)
-		end)
-	end
-	-- Sounds the server wants only this player to hear.
-	local sfx = Net.client("Sfx")
-	if sfx then
-		sfx.OnClientEvent:Connect(function(soundId: unknown)
-			if typeof(soundId) == "string" and Assets.exists(soundId) then
-				Assets.playSound(soundId)
-			end
+			sequence += 1
+			local version = sequence
+			toast.Text = message
+			toastPanel.Visible = true
+			task.delay(3, function()
+				if sequence == version then
+					toastPanel.Visible = false
+				end
+			end)
 		end)
 	end
 end

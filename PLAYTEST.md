@@ -4,24 +4,40 @@ Run this before calling a build playable. Every line is a pass/fail check.
 
 ## Setup
 
-1. Open `MoldEvolution-Run-Playtest.rbxl` in Studio. If testing source edits in another place, connect Studio to `rojo serve` first.
-2. Press **Play** (solo).
-3. Studio test helpers (server view command bar, Studio only):
+1. Pull the latest `main` or download [the combined handoff place](playtest/MoldEvolution-Combined-Handoff.rbxl) from GitHub using **Download raw file**.
+2. Open the `.rbxl` in Roblox Studio and press **Play**. The file already includes the game scripts and Studio assets.
+3. Check **View > Output** for the server and client build stamps in section 1. For a quick review, start with the Store and HUD (2.6), training stations (2.3 and section 3), equipped molds (section 5), and the aura in Zone 1 (4.3).
+4. In the server view's Command Bar, Studio test helpers can advance the local test:
    ```lua
    game.ServerStorage.DevCommand:Invoke("dump")          -- summary of your data
-   game.ServerStorage.DevCommand:Invoke("coins", 100000)
+   game.ServerStorage.DevCommand:Invoke("coins", 35000000000) -- enough to try Bread, Pink and King Cosmic
    game.ServerStorage.DevCommand:Invoke("xp", 99999)     -- jumps to Level 100
    game.ServerStorage.DevCommand:Invoke("trained", 5000)
    game.ServerStorage.DevCommand:Invoke("clear", 5)      -- zonesCleared = 5
    ```
    Without "Enable Studio Access to API Services", data is not saved (Output warns once). That is expected.
 
+## Package code and assets
+
+Use the latest asset-bearing Studio place as the base. Rojo supplies the source trees. The packaging script preserves the asset catalog and verifies the code and assets in the combined file. Choose a new output path for each pack, then replace the tracked copy after verification.
+
+```powershell
+$build = Join-Path $env:TEMP ("mold-handoff-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $build | Out-Null
+rojo build -o "$build/Code.rbxl"
+lune run scripts/package_place playtest/MoldEvolution-Combined-Handoff.rbxl "$build/Code.rbxl" "$build/MoldEvolution-Combined-Handoff.rbxl"
+```
+
+The designer is a Roblox Studio collaborator. For a file-based test, share the combined .rbxl so they can open it directly in Studio and press Play. For a shared test, update the intended Team Create test place with the combined build, then have the designer open that place in Studio. Coordinate with them first if they have edits in progress.
+
+In either test, confirm the server and client build stamps and check that the molds, eggs and arenas render from the designer's session. If the build stamp matches and art is missing, check the asset IDs and the test experience's asset permissions.
+
 ## 1. Boot
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 1.1 | Server build stamp | Output shows `[Mold Evolution] Server started - BUILD m3` |
-| 1.2 | Client build stamp | Output shows `[Mold Evolution] Client started - BUILD m3` |
+| 1.1 | Server build stamp | Output shows `[Mold Evolution] Server started - BUILD combined-handoff` |
+| 1.2 | Client build stamp | Output shows `[Mold Evolution] Client started - BUILD combined-handoff` |
 | 1.3 | No errors | No red errors and no `[Boot] ... failed` warnings in Output |
 | 1.4 | Placeholders | `ReplicatedStorage/Assets/<type>/<id>` exists for every model-type manifest ID |
 | 1.5 | World | `Workspace/World` has `Hub` and `Zone01`..`Zone20` |
@@ -31,20 +47,21 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | # | Check | Pass when |
 | --- | --- | --- |
 | 2.1 | Spawn | You spawn in the hub, on the ground, not falling |
-| 2.2 | Mold ladder | Behind spawn, 4 lit steps of 5 molds, cheapest on the left of the lowest step. Each price plate shows name, multiplier, price (Bread = FREE). A bouncing NEXT marker sits over the cheapest mold you do not own. The top step is walkable. |
-| 2.3 | Training path | Left of spawn: two rows of round pads facing the path, Petri Dish nearest spawn, VIP altar at the end. Each object shows its rate or requirement. |
-| 2.4 | Eggs and stations | Right of spawn: the 3 eggs stand in a row inside the hatch garden and each Hatch prompt works from the garden's front. Fuse, Rebirth and VIP are beside the gate approach. |
+| 2.2 | Mold shop | Behind spawn, 20 stands in a compact four-row market. Each sign shows name, multiplier and price (Bread = FREE). |
+| 2.3 | Training deck | Starter pad is on the left near spawn. All 10 tiers and the VIP altar show their rate or requirement. The starter platform is low and plain. Higher ranks add studs, pylons and lighting. |
+| 2.4 | Eggs and stations | Eggs are across from training. Fuse, Rebirth and VIP stations are visible off the main route. |
 | 2.5 | Fight entrance | The path straight ahead leads to Bread Box and shows the recommended IS. |
-| 2.6 | HUD | IS and coins are the two big numbers bottom-left (top-left on a phone), each with its details in small text under it. Level bar bottom-centre. PC: REBIRTH / STORE / SPORES on the right, clear of the chat window. Phone: nothing under the thumbstick or jump button, every button at least 44 px tall. |
-| 2.7 | Wearing | The equipped mold appears on the character. |
+| 2.6 | HUD | Coins, IS, level and XP are readable. The storefront, spores and rebirth shortcuts open the matching panels. The Store shows VIP, boosts, slot unlocks and hatching. |
+| 2.7 | Mold body | The visible player is the equipped mold. Movement and training animate the mold body, and the normal avatar stays hidden after respawn. |
+| 2.8 | Perimeter | The hub, crossings and all 20 arenas have 32-stud walls with clear gate openings. |
 
 ## 3. Training
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 3.1 | Standing still | On the Petri Dish pad with no boost, Trained increases by 4 each second without input. The pad gets a pulsing ring, TRAINING! pops once, and a green +4 rises each second. |
-| 3.2 | Bonus input | Clicking or tapping the world on a pad adds 1 Trained per accepted input, shown as a yellow +1. The server accepts at most two bonus inputs per second. |
-| 3.3 | Leaving or opening a menu | Stepping off immediately stops gains, removes the ring and pops STOPPED. Clicking or tapping an open menu does not count as bonus input. |
+| 3.1 | Standing still | At the Petri Dish with no boost, Trained increases by 4 each second without input. |
+| 3.2 | Bonus input | Clicking or tapping the world on a pad adds 1 Trained per accepted input. The server accepts at most two bonus inputs per second. |
+| 3.3 | Leaving or opening a menu | Stepping off immediately stops gains. Clicking or tapping an open menu does not count as bonus input. |
 | 3.4 | Locked tier | Wet Sponge at 0 rebirths shows the 2-rebirth requirement and grants no gains. The VIP altar requires VIP. |
 | 3.5 | IS shown | HUD IS = Trained x mold x (1+spores) x (1+0.01 Level) x (1+0.02 Rebirths) x VIP. |
 
@@ -52,23 +69,20 @@ Run this before calling a build playable. Every line is a pass/fail check.
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 4.1 | Enter Zone 1 | Walking into the hub gate opens the IS comparison. Confirming starts a fight with 7 units. |
+| 4.1 | Enter Zone 1 | Walking through the hub gate starts a fight with 7 units. The gate shows suggested IS before entry. |
 | 4.2 | One-way progress | The far gate is unavailable until all 7 units are infected. |
-| 4.3 | Units and aura | Units move smoothly. Walking near them drains their bars automatically. The green footprint brightens when dealing damage. |
-| 4.3a | Chasing | Walk into the arena: the nearest units (at most 3) turn and walk at you; the rest keep the zone's pattern. Walking away always outpaces them. Step back to the entrance and they return to their pattern. |
-| 4.3b | Wind-up and lunge | A unit that gets close stops, glows red, leans back and shakes, and a red strip on the ground points at you and follows you. The strip turns bright yellow just before the dash (the aim is locked). Stepping out of the strip then makes it miss; standing in it gets you hit. |
-| 4.3c | Hits match the screen | A hit only happens when a unit visibly touches you, and a lunge that visibly misses never hits. Repeat with Studio's network simulation at about 150 ms. |
+| 4.3 | Units and aura | Units move smoothly. Walking near them drains their bars automatically. The outer ring shows attack range and the aura brightens on enemy contact. |
 | 4.4 | Safe entrance | Standing at the entrance takes no hits and cannot reach units with the aura. |
-| 4.5 | Zone 1 at 40 IS | The boss takes five seconds of sustained aura contact. Collision damage still applies if you touch it. |
+| 4.5 | Zone 1 at suggested IS | The boss takes about eight seconds of sustained aura contact. Collision damage still applies if you touch it. |
 | 4.6 | Infect | Empty bar removes a unit and grants XP. The coin balance stays the same throughout the fight. |
 | 4.7 | Collision and health | Touching a unit costs health and grants short invulnerability. There is no regeneration during the fight. |
 | 4.8 | First-zone disinfection | Return to the entrance with full health. Already infected units stay gone and survivors refill. |
-| 4.9 | Clear | Infecting the last unit shows ZONE N CLEARED! and the payout as big text with no box (the arena stays visible), and updates highest cleared zone. The zone stays clear while you decide. |
+| 4.9 | Clear | The last infection updates highest cleared zone. The payout appears on the pad and the next gate opens without a popup. |
 | 4.10 | Cash out | Stepping onto the gold pad pays the shown amount once and returns you to the hub. |
 | 4.11 | Continue | The next gate shows recommended IS and the amount at risk. Clearing the next zone replaces the previous offer. |
 | 4.12 | Risk and exit | Getting disinfected after continuing ends the run and forfeits unbanked coins. Exiting or resetting also forfeits unbanked coins. |
 | 4.13 | Zone 20 | The final zone has a cash-out pad and its units cycle through patterns. |
-| 4.14 | Other players | Two players can see each other in an arena. Each player has their own enemies, cash-out amount and access to the next gate. Your units chase only you; the other player's units never appear on your screen. |
+| 4.14 | Other players | Two players can see each other in an arena. Each player has their own enemies, cash-out amount and access to the next gate. |
 
 ## 5. Molds
 
@@ -76,25 +90,21 @@ Run this before calling a build playable. Every line is a pass/fail check.
 | --- | --- | --- |
 | 5.1 | Too poor | Buying with too few coins says the price, nothing changes |
 | 5.2 | Buy | With coins: price deducted, mold owned and worn, IS multiplied |
-| 5.3 | Switch | Equipping an owned mold is free and changes IS |
+| 5.3 | Switch | Equipping an owned mold is free and changes IS. Compare Bread, Pink and King Cosmic in the same spot to see the increase in body size. |
 | 5.4 | Inventory screen | Lists molds with price and multiplier, owned/worn state correct |
 
 ## 6. Eggs, spores, fusing
 
 | # | Check | Pass when |
 | --- | --- | --- |
-| 6.1 | Hatch 1x | At an egg with coins: price deducted, one spore of that egg's rarities. The screen dims, the egg drops in, shakes three times (harder each time, glowing more for better rarities), cracks with a flash, then the spore spins with its rarity and name for about 2 s. The result line in the egg screen fills in afterwards. |
-| 6.1a | Skip | Tapping during the shake jumps to the reveal. Tapping during the reveal closes it, but not in its first half second. |
-| 6.1b | Legendary+ | Legendary, Mythic and Secret get bigger rays, "RARITY!" and a 3 s hold, even during auto-hatch. (`DevCommand` coins + Egg 3 is the quickest way to see one.) |
-| 6.1c | Multi and repeat | 3x: three eggs side by side crack one after another and all three spores show together. Pressing Hatch again or auto-hatch: hatches queue and play the short version; nothing piles up. |
+| 6.1 | Hatch 1x | At an egg with coins: price deducted, one spore of that egg's rarities, result shown |
 | 6.2 | Too far | Hatching away from the egg does nothing |
 | 6.3 | 3x without pass | Refused / offers the pass |
 | 6.4 | Equip | Up to 3 spores (4 with VIP, 6 when filled); IS rises by their power |
 | 6.5 | Slot limit | Equipping past the slot count is refused |
 | 6.6 | Fuse | At the Fuse Station, 5 unequipped identical = 1 Gold; 5 Gold = 1 Rainbow |
 | 6.7 | Fuse equipped | Equipped copies are not consumed |
-| 6.8 | Trailing spores | Equipped spores follow behind the character, hopping while you run and floating when you stop. Running stretches them into a trail. A sharp turn swings them round behind you (they never pass through you). |
-| 6.9 | Spores: 6, respawn, teleport | With 6 equipped they form two rows. After a reset or entering a zone they appear behind you at once (no flying across the map). Equipping one more does not reset the others. A second player sees your spores trailing too. |
+| 6.8 | Worn spores | Equipped spores float around the character |
 
 ## 7. Rebirth
 
@@ -156,23 +166,3 @@ Known and left as is:
 - Verified that disinfection after continuing returned the player to the hub with their banked balance intact.
 - Checked 895 floor locations across the hub route and all 20 arenas.
 - Mobile touch, multiplayer and published DataStore persistence remain to be tested.
-
-### 2026-11-30, BUILD m3 section 1 (hub and training), Studio solo, placeholders only
-
-Run in a fresh `rojo build` place, so Selim's imported art was not present (placeholders).
-
-- 1.1-1.3 pass: both stamps, no errors.
-- 2.1-2.5 pass: spawn view shows training left, gate ahead, hatch garden right. Ladder reads left to right from spawn; a character walked from spawn to the top step in 1.9 s (feet at 6.4 studs) and the top molds' prompts were in reach. NEXT marker on Blue (350) for a new player.
-- 2.4: eggs at x 40, z -10 / 0 / 10 inside the garden footprint; hatched Egg 1 from 9 studs away (Crumb, coins deducted).
-- 3.1-3.4 pass: +4/s on the Petri Dish, ring and pops seen, Wet Sponge shows "Requires 2 rebirths".
-- 4.1 pass: the moved gate offers Zone 1 and entering starts the fight.
-- Not checked: Selim's real hub art under the new lighting (hub_ground's baked paths and the shop facade were made for the old layout), phone view.
-
-### 2026-11-30, BUILD m3 section 2 (UI), Studio solo, placeholders only
-
-- PC (Studio window) and iPhone 17 Pro in the Device Simulator (750 x 381, landscape). Phone layout switched on by itself.
-- 2.6 pass: stat stack readable on both; phone stats, STORE / SPORES and boosts clear of the thumbstick and jump button; level bar bottom-centre.
-- Found and fixed: Roblox's chat window covers the top-left on PC and took the STORE click; PC menu buttons moved to the right column, level bar to bottom-centre, chat window 80% size.
-- Found and fixed: Egg 1's prompt answered when standing at Egg 2 (14-stud prompts, eggs 10 apart); egg prompts now reach 7 studs. Re-tested: Egg 2 opens Egg 2.
-- 4.9 pass: ZONE 1 CLEARED! / +170 COINS READY TO BANK shown as text, arena visible; banking shows +170 COINS / BANKED.
-- Store, Spores, Hatch, gate and fight HUD checked in the new style; tabs and boosts raised to 44 px.

@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Aura = require(Shared.Core.Aura)
 local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance)
@@ -62,31 +63,21 @@ function PlayerService.sporePower(data: DataService.Data): number
 	return Strength.sporePower(equipped, rarityPower, params)
 end
 
---- IS for `trained` points of training with everything else the player has
---- now (mold, spores, level, rebirths, VIP).
-local function strengthFor(d: DataService.Data, trained: number): number
+function PlayerService.infectionStrength(player: Player): number
+	local d = DataService.get(player)
+	if not d then
+		return 0
+	end
 	local mold = moldById[d.equippedMold]
 	local vip = if d.purchases.vip then params.vipMultiplier else 1
 	return Strength.infectionStrength(
-		trained,
+		d.trainedIS,
 		if mold then mold.multiplier else 1,
 		PlayerService.sporePower(d),
 		d.level,
 		d.rebirths,
 		vip
 	)
-end
-
---- How much shown strength (IS) one point of training adds right now. The
---- training pop-ups use it so "+N" matches the STRENGTH counter's rise.
-function PlayerService.strengthPerTrained(player: Player): number
-	local d = DataService.get(player)
-	return if d then strengthFor(d, 1) else 1
-end
-
-function PlayerService.infectionStrength(player: Player): number
-	local d = DataService.get(player)
-	return if d then strengthFor(d, d.trainedIS) else 0
 end
 
 function PlayerService.xpToMax(data: DataService.Data): number
@@ -101,7 +92,7 @@ function PlayerService.addXp(player: Player, amount: number)
 	end
 	local cap = PlayerService.xpToMax(d)
 	d.xp = Progression.addXp(d.xp, amount, cap)
-	local newLevel = Progression.levelFromXp(d.xp, cap)
+	local newLevel = Progression.levelFromXp(d.xp, cap, d.rebirths)
 	if newLevel > d.level then
 		d.level = newLevel
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -157,7 +148,7 @@ local function snapshot(player: Player): { [string]: any }?
 		xpToMax = PlayerService.xpToMax(d),
 		level = d.level,
 		rebirths = d.rebirths,
-		canRebirth = Progression.canRebirth(d.level),
+		canRebirth = Progression.canRebirth(d.level, d.rebirths),
 		ownedMolds = owned,
 		equippedMold = d.equippedMold,
 		spores = d.spores,
@@ -200,16 +191,51 @@ local function weldTo(model: Model, root: BasePart, offset: CFrame)
 			p.CanTouch = false
 			p.CanQuery = false
 			p.Massless = true
-			local w = Instance.new("WeldConstraint")
-			w.Part0 = root
-			w.Part1 = p
-			w.Parent = p
+			if p ~= root then
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = root
+				w.Part1 = p
+				w.Parent = p
+			end
 		end
 	end
 end
 
---- Put the equipped mold on the character and list the equipped spores on it
---- (placeholders until art).
+local function hideAvatarPart(character: Model, item: Instance)
+	local parent = item.Parent
+	if item:IsA("BasePart") and (parent == character or (parent and parent:IsA("Accessory"))) then
+		item.Transparency = 1
+		item.CastShadow = false
+	elseif item:IsA("Decal") and parent and parent.Parent == character then
+		item.Transparency = 1
+	end
+end
+
+local function mountMold(character: Model, root: BasePart, mold: Model)
+	local body = assert(mold.PrimaryPart, "Mold must have a primary part")
+	local bounds, size = mold:GetBoundingBox()
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	-- For R6, HipHeight omits the leg. R15 already includes leg length.
+	local leg = character:FindFirstChild("Left Leg")
+	local standingHeight = root.Size.Y / 2 + (if humanoid then humanoid.HipHeight else 2)
+	if humanoid and humanoid.RigType == Enum.HumanoidRigType.R6 and leg and leg:IsA("BasePart") then
+		standingHeight += leg.Size.Y
+	end
+	local boundsInBody = body.CFrame:ToObjectSpace(bounds)
+	local offset =
+		CFrame.new(-boundsInBody.X, size.Y / 2 - standingHeight - boundsInBody.Y, -boundsInBody.Z)
+	local pivotInBody = body.CFrame:ToObjectSpace(mold:GetPivot())
+	mold:PivotTo(root.CFrame * offset * pivotInBody)
+	weldTo(mold, body, pivotInBody)
+	local joint = Instance.new("Motor6D")
+	joint.Name = "MoldBodyJoint"
+	joint.Part0 = root
+	joint.Part1 = body
+	joint.C0 = offset
+	joint.Parent = body
+end
+
+--- Keep the invisible Humanoid for movement and display the equipped mold as its body.
 function PlayerService.refreshAppearance(player: Player)
 	local d = DataService.get(player)
 	local character = player.Character
@@ -217,30 +243,60 @@ function PlayerService.refreshAppearance(player: Player)
 	if not d or not character or not root or not root:IsA("BasePart") then
 		return
 	end
-	clearTagged(character, "mold")
+	local tier = Aura.tier(d.equippedMold)
+	character:SetAttribute("MoldTier", tier)
 	clearTagged(character, "spore")
 
-	local mold = Assets.get(d.equippedMold)
-	mold:SetAttribute("Worn", "mold")
-	weldTo(mold, root, CFrame.new(0, 3.5, 0))
-	mold.Parent = character
+	local currentMold = character:FindFirstChild("MoldBody")
+	if
+		not currentMold
+		or not currentMold:IsA("Model")
+		or currentMold:GetAttribute("MoldId") ~= d.equippedMold
+	then
+		clearTagged(character, "mold")
+		local mold = Assets.get(d.equippedMold)
+		mold.Name = "MoldBody"
+		mold:SetAttribute("Worn", "mold")
+		mold:SetAttribute("MoldId", d.equippedMold)
+		for _, item in mold:GetDescendants() do
+			if item:IsA("BillboardGui") or item:IsA("ProximityPrompt") then
+				item:Destroy()
+			end
+		end
+		-- Normalize the authored models so even a compact mesh grows on upgrade.
+		local extent = mold:GetExtentsSize()
+		local span = math.max(extent.X, extent.Y, extent.Z)
+		local fraction = (tier - 1) / math.max(1, #Balance.molds - 1)
+		local target = 3.25 + 5 * fraction
+		if span > 0 then
+			mold:ScaleTo(mold:GetScale() * target / span)
+		end
+		mountMold(character, root, mold)
+		mold.Parent = character
+		currentMold = mold
+	end
 
-	-- Spores are not welded on: every client draws them trailing behind the
-	-- character (SporeFollowController) from this list of asset IDs.
-	local ids: { string } = {}
-	for _, e in d.equippedSpores do
+	local n = #d.equippedSpores
+	local bodySize = (currentMold :: Model):GetExtentsSize()
+	local sporeRadius = math.max(4, Vector2.new(bodySize.X, bodySize.Z).Magnitude / 2 + 1)
+	for i, e in d.equippedSpores do
 		local s = sporeById[e.id]
 		if s then
-			table.insert(
-				ids,
-				if e.variant == "gold"
-					then s.goldId
-					elseif e.variant == "rainbow" then s.rainbowId
-					else s.id
+			local id = if e.variant == "gold"
+				then s.goldId
+				elseif e.variant == "rainbow" then s.rainbowId
+				else s.id
+			local model = Assets.get(id)
+			model:SetAttribute("Worn", "spore")
+			local angle = math.pi * (0.5 + (i - 0.5) / math.max(n, 1))
+			weldTo(
+				model,
+				root,
+				CFrame.new(math.cos(angle) * sporeRadius, 1, math.sin(angle) * sporeRadius)
 			)
+			model.Parent = character
 		end
 	end
-	character:SetAttribute("Spores", table.concat(ids, ","))
 end
 
 local function onCharacter(player: Player, character: Model)
@@ -249,11 +305,24 @@ local function onCharacter(player: Player, character: Model)
 		humanoid.WalkSpeed = GameConfig.player.walkSpeed
 	end
 	character:WaitForChild("HumanoidRootPart", 10)
+	if player.Character ~= character then
+		return
+	end
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	character.DescendantAdded:Connect(function(item)
+		hideAvatarPart(character, item)
+	end)
+	for _, item in character:GetDescendants() do
+		hideAvatarPart(character, item)
+	end
 	PlayerService.refreshAppearance(player)
 end
 
 function PlayerService.start()
 	DataService.onLoaded(function(player, data)
+		data.level = Progression.levelFromXp(data.xp, PlayerService.xpToMax(data), data.rebirths)
 		Inventory.sanitize(
 			data.spores,
 			data.equippedSpores,

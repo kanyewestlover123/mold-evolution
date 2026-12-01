@@ -12,8 +12,10 @@
 -- * Infecting every unit clears the zone.
 --
 -- Positions are flat studs relative to the arena centre (x, z). The caller
--- gets unit positions from Core/Patterns and the player position from the
+-- gets unit positions from the movement simulation and the player position from the
 -- character, so this module never sees a Vector3.
+
+local Aura = if script then require(script.Parent.Aura) else require("./Aura")
 
 local Fight = {}
 
@@ -140,9 +142,8 @@ function Fight.step(
 	end
 
 	-- 1. Aura drain
-	local aura2 = rules.auraRadius * rules.auraRadius
 	for i, u in state.units do
-		if not u.infected and dist2(px, pz, xs[i], zs[i]) <= aura2 then
+		if not u.infected and Aura.overlaps(px - xs[i], pz - zs[i], rules.auraRadius, u.radius) then
 			u.health = math.max(0, u.health - damagePerSecond * dt)
 			if u.health <= 0 then
 				u.infected = true

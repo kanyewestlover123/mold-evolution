@@ -16,24 +16,30 @@ local HatchController = require(Controllers:WaitForChild("HatchController"))
 
 ClientState.start()
 
--- A smaller chat window on PC, so it covers less of the play area.
-pcall(function()
-	local chat = game:GetService("TextChatService").ChatWindowConfiguration
-	chat.WidthScale = 0.8
-	chat.HeightScale = 0.8
+-- Purchase and rebirth sounds the server sends to this player only.
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Assets = require(Shared.Assets)
+local Net = require(Shared.Net)
+task.spawn(function()
+	local sfx = Net.client("Sfx")
+	if sfx then
+		sfx.OnClientEvent:Connect(function(soundId: unknown)
+			if typeof(soundId) == "string" and Assets.exists(soundId) then
+				Assets.playSound(soundId)
+			end
+		end)
+	end
 end)
 
 for _, name in
 	{
 		"HudController",
 		"FightController",
-		"PortalController",
-		"TeleportController",
+		"MoldEffectsController",
+		"ExpeditionController",
 		"InventoryController",
 		"HatchController",
 		"StoreController",
-		"HubController",
-		"SporeFollowController",
 	}
 do
 	local ok, err = pcall(function()
@@ -58,4 +64,4 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	HudController.open(ui)
 end)
 
-print("[Mold Evolution] Client started - BUILD m3")
+print("[Mold Evolution] Client started - BUILD combined-handoff")

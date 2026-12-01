@@ -34,4 +34,4 @@ end
 
 -- BUILD STAMP. If this exact line is not in Output on Play, Studio is NOT
 -- running the code on disk: check the Rojo plugin is connected and syncing.
-print("[Mold Evolution] Server started - BUILD m3")
+print("[Mold Evolution] Server started - BUILD combined-handoff")

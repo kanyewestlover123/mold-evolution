@@ -1,496 +1,426 @@
 --!strict
--- HatchAnimation: the egg hatch sequence. Display only: the server already
--- rolled the spores and saved them before this starts.
---
---   1. Egg beat   - the egg (one per hatched spore) drops in with a bounce.
---   2. Build-up   - three shakes, each harder, the egg glowing more and more
---                   in the colour of the best rarity inside.
---   3. Crack      - the egg swells and pops with a flash (eggs in a multi-hatch
---                   crack one after another); fx_egg_open plays at the real egg.
---   4. Reveal     - the rolled spore spins in front of rays in its rarity
---                   colour, with its rarity and name, long enough to read.
---
--- Hatches queue. While more are waiting (repeat or auto-hatch) the short
--- version plays, except that Legendary and above always get the full build-up
--- and the long hold. Tapping skips to the reveal, and ends a reveal once it
--- has been up for `minRead` seconds. Timing lives in GameConfig.hatch.animation.
-
+local ContentProvider = game:GetService("ContentProvider")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Assets = require(Shared.Assets)
 local Balance = require(Shared.Config.Balance)
-local GameConfig = require(Shared.Config.GameConfig)
-local Hatch = require(Shared.Core.Hatch)
-
+local Assets = require(Shared.Assets)
+local HatchStage = require(script.Parent.HatchStage)
 local Ui = require(script.Parent.Ui)
 
 local HatchAnimation = {}
-
-local A = GameConfig.hatch.animation
+local at, size = UDim2.new, UDim2.fromOffset
+local color = Ui.colors
 
 export type Result = { id: string, name: string, rarity: string, reveal: boolean }
-
-type Job = { egg: number, results: { Result }, onDone: () -> () }
-
-type Slot = {
-	frame: Frame,
-	scale: UIScale,
-	egg: ViewportFrame,
-	eggModel: Model?,
-	eggPivot: CFrame,
-	eggBottom: Vector3,
-	rays: Frame,
-	spore: ViewportFrame?,
-	sporeModel: Model?,
-	sporePivot: CFrame,
-	sporeCenter: Vector3,
-	result: Result,
-	color: Color3,
-	cracked: boolean,
-}
-
-local queue: { Job } = {}
-local playing = false
-local skip = false
-local auto = false
-
-local overlay: TextButton
-local flash: Frame
-local hint: TextLabel
-
-local rarityRank: { [string]: number } = {}
-for i, r in Balance.rarities do
-	rarityRank[r.name] = i
+type Batch = { egg: number, results: { Result }, stopAuto: (() -> ())? }
+local queue: { Batch } = {}
+local running = false
+local closePresentation: (() -> ())?
+local rarityIndex: { [string]: number } = {}
+for index, rarity in Balance.rarities do
+	rarityIndex[rarity.name] = index
 end
 
--- Ease-out with a little overshoot (UI "pop").
-local function backOut(f: number): number
-	local c = 1.7
-	local g = f - 1
-	return 1 + (c + 1) * g * g * g + c * g * g
+local function tween(object: Instance, duration: number, properties: { [string]: any })
+	local animation =
+		TweenService:Create(object, TweenInfo.new(duration, Enum.EasingStyle.Quart), properties)
+	animation:Play()
 end
 
--- Run `step(f)` every frame for `seconds`, f going 0 -> 1. A tap finishes the
--- phase at once when `skippable`; `minSkip` delays when a tap counts.
-local function phase(seconds: number, step: (number) -> (), skippable: boolean, minSkip: number?)
+local function flood(parent: Frame, tint: Color3, secret: boolean)
+	local field = Ui.layer(parent, "StudFlood", at(0.5, -420, 0.5, -195), size(840, 390))
+	field.ClipsDescendants = true
+	field.ZIndex = 0
+	for row = 0, 10 do
+		for column = 0, 23 do
+			local distance = Vector2.new(column - 11.5, row - 5).Magnitude
+			if distance < 2.8 then
+				continue
+			end
+			local shade = if secret
+				then Ui.rainbow[1 + math.floor(distance) % #Ui.rainbow]
+				else tint
+			local brick = Ui.layer(field, "Brick", size(column * 36, row * 36), size(33, 33))
+			brick.BackgroundColor3 = shade:Lerp(color.ink, 0.3 + ((column + row) % 3) * 0.1)
+			brick.BackgroundTransparency = 0.83
+			Ui.block(brick, brick.BackgroundColor3, false, 6)
+			brick.Visible = false
+			task.delay(distance * 0.031, function()
+				if brick.Parent then
+					brick.Visible = true
+				end
+			end)
+		end
+	end
+end
+
+local function crackRays(stage: Frame, x: number, tint: Color3, rare: boolean)
+	local count = if rare then 28 else 17
+	local rings = if rare then 3 else 1
+	for i = 1, rings do
+		local ring = Ui.layer(stage, "ShockRing", at(0.5, x, 0.43, 0), size(82, 82))
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.ZIndex = 2
+		local curve = Instance.new("UICorner")
+		curve.CornerRadius = UDim.new(1, 0)
+		curve.Parent = ring
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = tint:Lerp(color.text, 0.36)
+		stroke.Thickness = 7 - i
+		stroke.Transparency = 0.12 + i * 0.09
+		stroke.Parent = ring
+		local diameter = 280 + (rings - i) * 68
+		tween(ring, 0.7 + i * 0.11, { Size = size(diameter, diameter) })
+		tween(stroke, 0.7 + i * 0.11, { Transparency = 1, Thickness = 1 })
+	end
+	for i = 1, count do
+		local angle = i * 2.39996
+		local dirX, dirY = math.cos(angle), math.sin(angle)
+		local radius = (if rare then 170 else 122) + (i % 5) * 15
+		local shard = Ui.layer(
+			stage,
+			"ShellShard",
+			at(0.5, x + dirX * 58, 0.43, dirY * 58),
+			size(12 + i % 4 * 5, 6 + i % 3 * 3)
+		)
+		shard.AnchorPoint = Vector2.new(0.5, 0.5)
+		shard.Rotation = math.deg(angle)
+		shard.BackgroundColor3 = if i % 3 == 0 then tint:Lerp(color.text, 0.64) else tint
+		shard.BackgroundTransparency = 0.06
+		shard.ZIndex = if i % 2 == 0 then 2 else 4
+		tween(shard, 0.62 + (i % 4) * 0.08, {
+			Position = at(0.5, x + dirX * radius, 0.43, dirY * radius + 24),
+			Size = size(3, 3),
+			Rotation = shard.Rotation + (if i % 2 == 0 then 155 else -155),
+			BackgroundTransparency = 1,
+		})
+	end
+end
+
+local function play(batch: Batch)
+	local egg = Balance.eggs[batch.egg]
+	local best = batch.results[1]
+	for _, result in batch.results do
+		if (rarityIndex[result.rarity] or 0) > (rarityIndex[best.rarity] or 0) then
+			best = result
+		end
+	end
+	local rare = best.reveal
+	local secret = best.rarity == "Secret"
+	local tint = Ui.rarity(best.rarity)
+	local fast = batch.stopAuto ~= nil or #queue > 0
+	local lead = if rare then 1.48 elseif fast then 0.58 else 0.92
+	local hold = if rare then 3.1 elseif fast then 0.62 else 1.38
+	local stage = Ui.layer(
+		Ui.root(),
+		if secret then "ui_reveal_secret" elseif rare then "ui_reveal_legendary" else "HatchSequence",
+		UDim2.new(),
+		UDim2.fromScale(1, 1)
+	)
+	stage.BackgroundColor3 = color.ink
+	stage.BackgroundTransparency = 1
+	local presentation = HatchStage.open(stage, color.ink:Lerp(tint, if rare then 0.13 else 0.08))
+	closePresentation = presentation.close
+	stage.ZIndex = 35
+	stage.Active = true
+	local tap = Instance.new("TextButton")
+	tap.Name = "ContinueInput"
+	tap.BackgroundTransparency = 1
+	tap.Size = UDim2.fromScale(1, 1)
+	tap.Text = ""
+	tap.ZIndex = 12
+	tap.Parent = stage
+
+	local stopAuto = batch.stopAuto
+	if stopAuto then
+		local stop: TextButton
+		stop = Ui.button(
+			stage,
+			"StopAuto",
+			"STOP AUTO",
+			at(1, -144, 1, -60),
+			size(123, 48),
+			function()
+				stop.Interactable = false
+				stopAuto()
+			end,
+			color.orange,
+			17
+		)
+		stop.ZIndex = 13
+	end
+
+	local header = Ui.text(
+		stage,
+		"Rarity",
+		`HATCHING EGG {batch.egg}`,
+		at(0.5, -300, 0, 26),
+		size(600, 58),
+		34
+	)
+	header.ZIndex = 5
+	local hint = Ui.text(stage, "Hint", "TAP TO SKIP", at(0.5, -170, 1, -37), size(340, 27), 17)
+	hint.ZIndex = 5
+
+	local eggs: { HatchStage.Actor } = {}
+	local orbits: { { Frame } } = {}
+	local rewards: { HatchStage.Actor } = {}
+	local count = #batch.results
+	local eggSize = if count == 1 then 260 else 205
+	local rewardSize = if count == 1 then 270 else 212
+	local spacing = 230
+	local cracks: { { Frame } } = {}
+	for i = 1, count do
+		eggs[i] = presentation.addEgg(batch.egg)
+		rewards[i] = presentation.add(batch.results[i].id)
+		local bolts = {}
+		for n = 1, 5 do
+			local bolt = Ui.layer(stage, "ShellCrack", UDim2.new(), size(25 - n * 2, 3))
+			bolt.AnchorPoint = Vector2.new(0.5, 0.5)
+			bolt.BackgroundColor3 = tint:Lerp(color.text, 0.62)
+			bolt.BackgroundTransparency = 1
+			bolt.ZIndex = 4
+			bolts[n] = bolt
+		end
+		cracks[i] = bolts
+		local motes = {}
+		for n = 1, (if rare then 11 else 6) do
+			local mote =
+				Ui.layer(stage, "OrbitalSpore", UDim2.new(), size(8 + n % 3 * 3, 8 + n % 3 * 3))
+			mote.BackgroundTransparency = 0.05
+			mote.ZIndex = if n % 2 == 0 then 2 else 4
+			Ui.block(mote, if secret then Ui.rainbow[n % #Ui.rainbow + 1] else tint, false, 3)
+			table.insert(motes, mote)
+		end
+		orbits[i] = motes
+	end
+	task.spawn(function()
+		local previews: { Instance } = {}
+		for i, model in eggs do
+			table.insert(previews, model.model)
+			table.insert(previews, rewards[i].model)
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(previews)
+		end)
+	end)
+	local advance = 0
+	tap.Activated:Connect(function()
+		advance += 1
+	end)
 	local start = os.clock()
-	while true do
+	while advance == 0 do
 		local elapsed = os.clock() - start
-		if elapsed >= seconds then
+		if elapsed >= lead then
 			break
 		end
-		if skippable and skip and elapsed >= (minSkip or 0) then
-			break
+		local progress = elapsed / lead
+		for i, model in eggs do
+			local x = (i - (count + 1) / 2) * spacing
+			local phase = math.clamp(progress * 1.14 - (i - 1) * 0.045, 0, 1)
+			local drop = math.min(phase / 0.29, 1)
+			local settle = math.clamp((phase - 0.29) / 0.23, 0, 1)
+			local windup = math.clamp((phase - 0.48) / 0.52, 0, 1)
+			local impact = math.exp(-settle * 5) * math.sin(settle * math.pi * 2)
+			local y = -210 * (1 - drop ^ 2) - 29 * impact - 24 * windup ^ 4
+			local squeeze = 0.12 * windup ^ 2 - impact * 0.13
+			local roll = 13 * (1 - drop) * (if i % 2 == 0 then 1 else -1)
+				+ math.sin(elapsed * (18 + 16 * windup) - i * 0.8) * windup ^ 2 * 20
+			presentation.pose(
+				model,
+				x,
+				y,
+				eggSize * (1 + squeeze),
+				-0.18 + elapsed * 0.55,
+				math.rad(roll)
+			)
+			for n, bolt in cracks[i] do
+				local offset = Vector2.new(n * 12 - 37, (n % 2) * 6 - 4)
+				local angle = math.rad(-roll)
+				local scaled = Vector2.new(
+					offset.X * math.cos(angle) - offset.Y * math.sin(angle),
+					offset.X * math.sin(angle) + offset.Y * math.cos(angle)
+				)
+				bolt.Position = at(0.5, x + scaled.X, 0.43, y + scaled.Y)
+				bolt.Rotation = -roll + (if n % 2 == 0 then 28 else -23)
+				bolt.BackgroundTransparency = if windup > 0.21 + n * 0.12 then 0.08 else 1
+			end
+			for n, mote in orbits[i] do
+				local angle = elapsed * (4 + 6 * progress) + n * 6.283 / #orbits[i]
+				local radius = eggSize * (0.5 - progress * 0.14)
+				mote.Position =
+					at(0.5, x + math.cos(angle) * radius, 0.43, math.sin(angle) * radius * 0.49 + y)
+				mote.Rotation = math.deg(angle)
+			end
 		end
-		step(elapsed / seconds)
 		RunService.RenderStepped:Wait()
 	end
-	step(1)
-end
-
-local function modelOf(viewport: ViewportFrame): Model?
-	return viewport:FindFirstChildOfClass("Model")
-end
-
--- Rays behind a spore: thin bars in the rarity colour, slowly spinning.
-local function makeRays(parent: Frame, color: Color3, big: boolean): Frame
-	local rays = Instance.new("Frame")
-	rays.Name = "Rays"
-	rays.AnchorPoint = Vector2.new(0.5, 0.5)
-	rays.Position = UDim2.fromScale(0.5, 0.5)
-	rays.Size = UDim2.fromScale(if big then 2 else 1.55, if big then 2 else 1.55)
-	rays.BackgroundTransparency = 1
-	rays.Visible = false
-	rays.ZIndex = 0
-	local bars = if big then 8 else 6
-	for k = 0, bars - 1 do
-		local bar = Instance.new("Frame")
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Position = UDim2.fromScale(0.5, 0.5)
-		bar.Size = UDim2.new(1, 0, 0, if big then 16 else 11)
-		bar.Rotation = k * 180 / bars
-		bar.BackgroundColor3 = color
-		bar.BackgroundTransparency = 0.55
-		bar.BorderSizePixel = 0
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(1, 0)
-		corner.Parent = bar
-		bar.Parent = rays
-	end
-	rays.Parent = parent
-	return rays
-end
-
--- The hub egg the hatch came from (its prompt carries the egg index).
-local function eggAt(index: number): Instance?
-	local world = workspace:FindFirstChild("World")
-	local hub = world and world:FindFirstChild("Hub")
-	local garden = hub and hub:FindFirstChild("HatchGarden")
-	if not garden then
-		return nil
-	end
-	for _, d in garden:GetDescendants() do
-		if d:IsA("ProximityPrompt") and d:GetAttribute("EggIndex") == index then
-			return d.Parent
-		end
-	end
-	return nil
-end
-
-local function makeSlot(i: number, count: number, egg: number, result: Result): Slot
-	local frame = Instance.new("Frame")
-	frame.Name = if result.reveal
-		then (if result.rarity == "Secret" then "ui_reveal_secret" else "ui_reveal_legendary")
-		else `Hatch{i}`
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	local size = if count > 1 then 170 else 210
-	frame.Size = UDim2.fromOffset(size, size)
-	frame.Position = UDim2.new(0.5, (i - (count + 1) / 2) * (size + 50), 0.42, 0)
-	frame.BackgroundTransparency = 1
-	frame.ZIndex = 2
-	local scale = Instance.new("UIScale")
-	scale.Parent = frame
-	frame.Parent = overlay
-
-	local color = Ui.rarity(result.rarity)
-	local rays = makeRays(frame, color, result.reveal)
-	local eggView = Ui.preview(frame, Balance.eggs[egg].id, UDim2.new(), UDim2.fromScale(1, 1))
-	eggView.ZIndex = 1
-	local model = modelOf(eggView)
-	local pivot = if model then model:GetPivot() else CFrame.new()
-	local bottom = Vector3.zero
-	if model then
-		local box, extents = model:GetBoundingBox()
-		bottom = box.Position - Vector3.new(0, extents.Y / 2, 0)
-	end
-	return {
-		frame = frame,
-		scale = scale,
-		egg = eggView,
-		eggModel = model,
-		eggPivot = pivot,
-		eggBottom = bottom,
-		rays = rays,
-		spore = nil,
-		sporeModel = nil,
-		sporePivot = CFrame.new(),
-		sporeCenter = Vector3.zero,
-		result = result,
-		color = color,
-		cracked = false,
-	}
-end
-
--- Tilt the egg about its base (the camera looks along +z, so a z roll reads as
--- a left/right rock).
-local function tilt(s: Slot, angle: number)
-	local m = s.eggModel
-	if m then
-		local b = s.eggBottom
-		m:PivotTo(CFrame.new(b) * CFrame.Angles(0, 0, angle) * CFrame.new(-b) * s.eggPivot)
-	end
-end
-
-local function reveal(s: Slot)
-	s.cracked = true
-	s.egg.Visible = false
-	s.rays.Visible = true
-	local view = Ui.preview(s.frame, s.result.id, UDim2.new(), UDim2.fromScale(1, 1))
-	view.ZIndex = 1
-	s.spore = view
-	local m = modelOf(view)
-	s.sporeModel = m
-	if m then
-		s.sporePivot = m:GetPivot()
-		s.sporeCenter = m:GetBoundingBox().Position
-	end
-	local title = Ui.text(
-		s.frame,
-		"Rarity",
-		string.upper(s.result.rarity) .. (if s.result.reveal then "!" else ""),
-		UDim2.new(0, -40, 1, -6),
-		UDim2.new(1, 80, 0, if s.result.reveal then 40 else 32),
-		if s.result.reveal then 34 else 27
-	)
-	title.TextColor3 = s.color
-	title.ZIndex = 3
-	local name = Ui.text(
-		s.frame,
-		"Spore",
-		s.result.name,
-		UDim2.new(0, -40, 1, if s.result.reveal then 32 else 24),
-		UDim2.new(1, 80, 0, 28),
-		22
-	)
-	name.ZIndex = 3
-	Ui.pop(s.frame)
-end
-
-local function spin(s: Slot, t: number)
-	local m = s.sporeModel
-	if m then
-		local c = s.sporeCenter
-		local bob = math.sin(t * 2.4) * 0.08
-		m:PivotTo(
-			CFrame.new(c + Vector3.new(0, bob, 0))
-				* CFrame.Angles(0, t * 1.4, 0)
-				* CFrame.new(-c)
-				* s.sporePivot
-		)
-	end
-	s.rays.Rotation = t * (if s.result.reveal then 40 else 22)
-end
-
-local function bestColor(results: { Result }): (Color3, number)
-	local best = results[1]
-	for _, r in results do
-		if (rarityRank[r.rarity] or 0) > (rarityRank[best.rarity] or 0) then
-			best = r
-		end
-	end
-	return Ui.rarity(best.rarity), rarityRank[best.rarity] or 1
-end
-
-local function play(job: Job, fast: boolean)
-	local results = job.results
-	local count = #results
-	local anyReveal = false
-	for _, r in results do
-		anyReveal = anyReveal or r.reveal
-	end
-	local tl = Hatch.timeline(A, count, fast, anyReveal)
-	local glowColor, rank = bestColor(results)
-	-- Common eggs barely glow; better rarities glow harder.
-	local glowStrength = math.clamp(0.15 + 0.12 * (rank - 1), 0.15, 0.85)
-
-	skip = false
-	overlay.Visible = true
-	hint.Visible = false
-	local slots: { Slot } = {}
-	for i, r in results do
-		slots[i] = makeSlot(i, count, job.egg, r)
-	end
-	local startBackdrop = overlay.BackgroundTransparency
-
-	-- 1. Egg beat
-	phase(tl.intro, function(f)
-		overlay.BackgroundTransparency = startBackdrop + (0.4 - startBackdrop) * math.min(1, f * 2)
-		for _, s in slots do
-			s.scale.Scale = math.max(0, backOut(f))
-		end
-	end, true)
-
-	-- 2. Build-up: harder shakes, growing glow
-	local beats = if tl.shake < 0.6 then 1 else 3
-	local lastBeat = 0
-	phase(tl.shake, function(f)
-		local beatF = f * beats
-		local k = math.min(beats, math.floor(beatF) + 1)
-		local local01 = beatF - (k - 1)
-		if k ~= lastBeat and f < 1 then
-			lastBeat = k
-			Assets.playSound("sfx_egg_shake")
-		end
-		local amp = math.rad(({ 9, 15, 24 })[if beats == 1 then 3 else k])
-		-- rock during the first 60% of each beat, then settle
-		local rock = if local01 < 0.6
-			then amp * math.sin(local01 / 0.6 * math.pi * 4) * (1 - local01 / 0.6 * 0.5)
-			else 0
-		local glow = glowStrength * f
-		for _, s in slots do
-			tilt(s, if f >= 1 then 0 else rock)
-			s.egg.ImageColor3 = Color3.new(1, 1, 1):Lerp(glowColor, glow)
-			s.scale.Scale = 1 + 0.06 * math.max(0, 1 - local01 * 4) * (k / beats)
-		end
-	end, true)
-
-	-- 3. Crack, one egg after another
-	local fxAt = eggAt(job.egg)
-	if fxAt then
-		Assets.playEffect("fx_egg_open", fxAt)
-	end
-	local crackEach = tl.crack - tl.stagger * (count - 1)
-	local flashed: { [number]: boolean } = {}
-	phase(tl.crack, function(f)
-		local t = f * tl.crack
-		for i, s in slots do
-			local start = (i - 1) * tl.stagger
-			local localF = math.clamp((t - start) / math.max(crackEach, 1e-3), 0, 1)
-			if t >= start and not flashed[i] then
-				flashed[i] = true
-				Assets.playSound("sfx_hatch")
-				flash.BackgroundTransparency = if i == 1 then 0.1 else 0.45
-			end
-			if not s.cracked then
-				s.scale.Scale = 1 + 0.35 * localF
-				s.egg.ImageTransparency = localF * 0.6
-				tilt(s, math.sin(localF * 40) * math.rad(6) * localF)
-				if localF >= 1 then
-					s.scale.Scale = 1
-					reveal(s)
-				end
-			end
-		end
-		flash.BackgroundTransparency = math.min(1, flash.BackgroundTransparency + 0.08)
-	end, true)
-	for _, s in slots do
-		if not s.cracked then
-			reveal(s)
-		end
-	end
-	flash.BackgroundTransparency = 1
-
-	-- 4. Reveal: hold long enough to read
-	if anyReveal then
+	local lastTap = advance
+	if rare then
+		flood(stage, tint, secret)
 		Assets.playSound("sfx_reveal_rare")
 	end
-	skip = false
-	hint.Visible = true
-	local spinStart = os.clock()
-	phase(tl.hold, function()
-		local t = os.clock() - spinStart
-		for _, s in slots do
-			spin(s, t)
-		end
-	end, true, A.minRead)
-	hint.Visible = false
+	local flash = Ui.layer(stage, "CrackLight", UDim2.new(), UDim2.fromScale(1, 1))
+	flash.BackgroundColor3 = tint:Lerp(color.text, 0.55)
+	flash.BackgroundTransparency = if rare then 0.46 else 0.73
+	flash.ZIndex = 8
+	tween(flash, 0.26, { BackgroundTransparency = 1 })
 
-	-- Out
-	local last = #queue == 0
-	phase(tl.outro, function(f)
-		for _, s in slots do
-			s.scale.Scale = 1 - 0.25 * f
-			if s.spore then
-				s.spore.ImageTransparency = f
-			end
-			s.rays.Visible = f < 0.5
-			for _, d in s.frame:GetChildren() do
-				if d:IsA("TextLabel") then
-					d.TextTransparency = f
-					local stroke = d:FindFirstChildOfClass("UIStroke")
-					if stroke then
-						stroke.Transparency = f
-					end
+	header.Text = if rare then string.upper(best.rarity) .. "!" else "HATCHED!"
+	header.TextColor3 = if rare then tint else color.text
+	header.Size = size(600, 64)
+	if secret then
+		header.Text = ""
+		for i, codepoint in utf8.codes("SECRET!") do
+			local letter = Ui.text(
+				stage,
+				"SecretLetter" .. i,
+				utf8.char(codepoint),
+				at(0.5, (i - 4) * 39 - 19, 0, 22),
+				size(39, 69),
+				59
+			)
+			letter.ZIndex = 5
+			letter.TextColor3 = Ui.rainbow[(i - 1) % #Ui.rainbow + 1]
+			letter.Visible = false
+			task.delay((i - 1) * 0.04, function()
+				if letter.Parent then
+					letter.Visible = true
+					Ui.pop(letter)
 				end
-			end
+			end)
 		end
-		if last then
-			overlay.BackgroundTransparency = 0.4 + 0.6 * f
-		end
-	end, false)
-	for _, s in slots do
-		s.frame:Destroy()
+	else
+		Ui.pop(header)
 	end
-	skip = false
+
+	for i, result in batch.results do
+		if i > 1 and advance == lastTap then
+			task.wait(if fast then 0.12 else 0.17)
+		end
+		local x = (i - (count + 1) / 2) * spacing
+		eggs[i].model:Destroy()
+		for _, bolt in cracks[i] do
+			bolt:Destroy()
+		end
+		local resultTint = Ui.rarity(result.rarity)
+		crackRays(stage, x, resultTint, result.reveal)
+		presentation.burst(x, resultTint, result.reveal)
+		presentation.pose(rewards[i], x, 16, rewardSize * 0.58, -0.3, 0)
+		local plaque = Ui.layer(
+			stage,
+			"Result",
+			at(0.5, x - (if count == 1 then 150 else 89), 0.73, 5),
+			size(if count == 1 then 300 else 178, 68)
+		)
+		plaque.BackgroundTransparency = 0
+		plaque.ZIndex = 6
+		Ui.block(plaque, Ui.rarity(result.rarity), true)
+		if result.rarity == "Secret" then
+			Ui.stripes(plaque)
+		end
+		Ui.text(plaque, "Name", string.upper(result.name), size(6, 5), UDim2.new(1, -12, 0, 27), 22)
+		local rarity = Balance.rarities[rarityIndex[result.rarity] or 1]
+		Ui.text(
+			plaque,
+			"Details",
+			`{result.rarity}  ·  +{Ui.short(rarity.power)} POWER`,
+			size(6, 33),
+			UDim2.new(1, -12, 0, 22),
+			17
+		)
+		Ui.pop(plaque)
+		for n, mote in orbits[i] do
+			local angle = n * 6.283 / #orbits[i]
+			tween(mote, 0.6, {
+				Position = at(0.5, x + math.cos(angle) * 170, 0.43, math.sin(angle) * 101),
+				BackgroundTransparency = 1,
+				Rotation = mote.Rotation + 135,
+			})
+		end
+	end
+	if rare then
+		local chance = (egg.odds :: { [string]: number })[best.rarity]
+		if chance and chance > 0 then
+			local odds = Ui.text(
+				stage,
+				"Odds",
+				`{Ui.short(chance * 100)}% RARITY CHANCE`,
+				at(0.5, -185, 0, 89),
+				size(370, 24),
+				16
+			)
+			odds.ZIndex = 5
+		end
+	end
+	hint.Text = "TAP TO CONTINUE"
+	start = os.clock()
+	while advance == lastTap and os.clock() - start < hold do
+		local elapsed = os.clock() - start
+		for i, actor in rewards do
+			local x = (i - (count + 1) / 2) * spacing
+			local entry = math.exp(-elapsed * 9)
+			local scale = 1 - 0.42 * entry + math.sin(elapsed * 19) * entry * 0.21
+			local y = 28 * entry - math.sin(elapsed * 12) * entry * 31 + math.sin(elapsed * 4) * 6
+			presentation.pose(
+				actor,
+				x,
+				y,
+				rewardSize * scale,
+				elapsed * 1.12 - 0.3,
+				math.sin(elapsed * 3) * 0.065
+			)
+		end
+		RunService.RenderStepped:Wait()
+	end
+	presentation.close()
+	closePresentation = nil
+	stage:Destroy()
 end
 
-local function pump()
-	if playing then
+function HatchAnimation.enqueue(egg: number, results: { Result }, stopAuto: (() -> ())?)
+	if #results == 0 or not Balance.eggs[egg] then
 		return
 	end
-	playing = true
+	if not results[1].reveal and #queue >= 2 then
+		local containsRare = false
+		for _, result in results do
+			containsRare = containsRare or result.reveal
+		end
+		if not containsRare then
+			return
+		end
+	end
+	table.insert(queue, { egg = egg, results = results, stopAuto = stopAuto })
+	if running then
+		return
+	end
+	running = true
 	task.spawn(function()
+		Ui.setCinematic(true)
 		while #queue > 0 do
-			local job = table.remove(queue, 1) :: Job
-			local fast = #queue > 0 or auto
-			local ok, err = pcall(play, job, fast)
+			local batch = assert(table.remove(queue, 1))
+			local ok, problem = pcall(play, batch)
 			if not ok then
-				warn(`[HatchAnimation] {err}`)
-				for _, c in overlay:GetChildren() do
-					if c:IsA("Frame") and c ~= flash then
-						c:Destroy()
+				if closePresentation then
+					closePresentation()
+					closePresentation = nil
+				end
+				warn("[HatchAnimation]", problem)
+				for _, name in { "HatchSequence", "ui_reveal_legendary", "ui_reveal_secret" } do
+					local stale = Ui.root():FindFirstChild(name)
+					if stale then
+						stale:Destroy()
 					end
 				end
 			end
-			job.onDone()
 		end
-		overlay.Visible = false
-		overlay.BackgroundTransparency = 1
-		flash.BackgroundTransparency = 1
-		playing = false
+		Ui.setCinematic(false)
+		running = false
 	end)
-end
-
-local function hasReveal(job: Job): boolean
-	for _, r in job.results do
-		if r.reveal then
-			return true
-		end
-	end
-	return false
-end
-
---- Queue a hatch. `onDone` runs when it has been shown (or skipped because
---- too many were waiting), so the caller can list the results then.
-function HatchAnimation.play(egg: number, results: { Result }, onDone: () -> ())
-	if not Balance.eggs[egg] or #results == 0 then
-		onDone()
-		return
-	end
-	table.insert(queue, { egg = egg, results = results, onDone = onDone })
-	-- Too many waiting: drop the oldest ordinary ones (never a Legendary+).
-	while #queue > A.maxQueue do
-		local dropped = false
-		for i, job in queue do
-			if not hasReveal(job) then
-				table.remove(queue, i)
-				job.onDone()
-				dropped = true
-				break
-			end
-		end
-		if not dropped then
-			break
-		end
-	end
-	pump()
-end
-
---- Auto-hatch running: use the short version even with nothing queued.
-function HatchAnimation.setAuto(on: boolean)
-	auto = on
-end
-
-function HatchAnimation.start()
-	-- A full-screen button: dims the world and catches the skip tap, so taps
-	-- never fall through to the menus underneath while a hatch plays.
-	overlay = Instance.new("TextButton")
-	overlay.Name = "HatchSequence"
-	overlay.Text = ""
-	overlay.AutoButtonColor = false
-	overlay.BackgroundColor3 = Color3.fromRGB(10, 14, 30)
-	overlay.BackgroundTransparency = 1
-	overlay.BorderSizePixel = 0
-	overlay.Size = UDim2.fromScale(1, 1)
-	overlay.ZIndex = 50
-	overlay.Visible = false
-	overlay.Parent = Ui.root()
-	overlay.Activated:Connect(function()
-		skip = true
-	end)
-
-	flash = Instance.new("Frame")
-	flash.Name = "Flash"
-	flash.BackgroundColor3 = Color3.new(1, 1, 1)
-	flash.BackgroundTransparency = 1
-	flash.BorderSizePixel = 0
-	flash.Size = UDim2.fromScale(1, 1)
-	flash.ZIndex = 10
-	flash.Parent = overlay
-
-	hint = Ui.text(
-		overlay,
-		"Hint",
-		"Tap to continue",
-		UDim2.new(0.5, -150, 1, -44),
-		UDim2.fromOffset(300, 26),
-		17
-	)
-	hint.TextColor3 = Ui.colors.muted
-	hint.ZIndex = 3
-	hint.Visible = false
 end
 
 return HatchAnimation

@@ -3,7 +3,7 @@
 --
 -- Units exist only on this client (other players never see them). The server
 -- moves them (Core/Chase) and sends a small snapshot every tick; this file
--- draws them interpGap seconds in the past, blending the two snapshots around
+-- draws them interpDelay seconds in the past, blending the two snapshots around
 -- that moment. The server judges hits against that same moment, so a unit
 -- touches you when it looks like it does.
 --
@@ -18,9 +18,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
+local Aura = require(Shared.Core.Aura)
 local Chase = require(Shared.Core.Chase)
 
+local Effects = require(script.Parent.Parent.MoldEffects)
 local Ui = require(script.Parent.Parent.Ui)
+local HudView = require(script.Parent.Parent.HudView)
+local FightUi = require(script.Parent.Parent.FightUi)
 
 local FightController = {}
 
@@ -47,11 +51,9 @@ type View = {
 	info: any,
 	units: { UnitView },
 	folder: Folder,
-	aura: BasePart?,
 	remaining: number,
 	cashSign: TextLabel?,
 	cashSignOriginal: string?,
-	auraFx: Instance?, -- the real fx_infect_aura on the character, if delivered
 	snaps: { Chase.Snapshot }, -- oldest first
 }
 
@@ -63,7 +65,9 @@ local current: View? = nil
 local healthPanel: GuiObject
 local healthFill: Frame
 local healthPercent: TextLabel
+local objectivePanel: Frame
 local objective: TextLabel
+local zoneTitle: TextLabel
 
 local function musicFor(zone: number?): string
 	if not zone then
@@ -82,18 +86,18 @@ local function root(): BasePart?
 	return if r and r:IsA("BasePart") then r else nil
 end
 
+local at, size = UDim2.new, UDim2.fromOffset
+local color = Ui.colors
+
 local function clear()
-	objective.Text = ""
+	objectivePanel.Visible = false
+	Effects.auraContact = false
 
 	if current then
 		if current.cashSign and current.cashSignOriginal then
 			current.cashSign.Text = current.cashSignOriginal
 		end
 		current.folder:Destroy()
-		-- The real aura effect lives on the character, not in the folder.
-		if current.auraFx then
-			current.auraFx:Destroy()
-		end
 		current = nil
 	end
 	healthPanel.Visible = false
@@ -110,37 +114,9 @@ local function enemyBar(model: Model): Frame
 	gui.StudsOffset = Vector3.new(0, (if part then part.Size.Y / 2 else 2) + 0.6, 0)
 	gui.AlwaysOnTop = false
 	gui.LightInfluence = 0
-	local frame = Ui.panel("ui_enemy_bar", UDim2.new(), UDim2.fromScale(1, 1), gui)
-	local fill = Ui.bar(
-		frame,
-		"Bar",
-		UDim2.fromOffset(1, 1),
-		UDim2.new(1, -2, 1, -2),
-		Color3.fromRGB(230, 70, 70)
-	)
+	local fill = Ui.bar(gui, "Bar", UDim2.new(), UDim2.fromScale(1, 1), color.red)
 	gui.Parent = part or model
 	return fill
-end
-
--- Always show the gameplay footprint, even when cosmetic effects are equipped.
-local function makeAura(radius: number, parent: Instance): (BasePart, Instance?)
-	local r = root()
-	local fx = if r and Assets.isReal("fx_infect_aura")
-		then Assets.playEffect("fx_infect_aura", r, 1e9)
-		else nil
-	local disc = Instance.new("Part")
-	disc.Name = "AuraRange"
-	disc.Shape = Enum.PartType.Cylinder
-	disc.Size = Vector3.new(0.2, radius * 2, radius * 2)
-	disc.Anchored = true
-	disc.CanCollide = false
-	disc.CanTouch = false
-	disc.CanQuery = false
-	disc.Transparency = 0.75
-	disc.Color = Color3.fromRGB(110, 220, 120)
-	disc.Material = Enum.Material.Neon
-	disc.Parent = parent
-	return disc, fx
 end
 
 -- The ground strip that shows where a winding-up unit will dash.
@@ -176,23 +152,24 @@ local function showObjective(view: View)
 	local risk = if view.info.stake > 0
 		then `  ·  {Ui.short(view.info.stake)} coins at risk`
 		else ""
-	local enemies = if view.remaining == 1 then "enemy" else "enemies"
-	objective.Text = `Your aura infects enemies near you  ·  {view.remaining} {enemies} left{risk}`
+	local target = if view.remaining == 1 then "enemy" else "enemies"
+	objective.Text = `{view.remaining} {target} left{risk}`
+	objective.TextColor3 = color.text
 end
 
 local function onStart(info: any)
+	FightUi.dismiss()
 	clear()
 	local folder = Instance.new("Folder")
 	folder.Name = "MyUnits"
 	folder.Parent = workspace
+	local initial = Chase.decode(info.initialSnapshot)
 	local view: View = {
 		info = info,
 		units = {},
 		folder = folder,
-		aura = nil,
 		remaining = #info.units,
-		auraFx = nil,
-		snaps = {},
+		snaps = if initial then { initial } else {},
 	}
 	for i, u in info.units do
 		local model = Assets.get(u.id)
@@ -209,11 +186,15 @@ local function onStart(info: any)
 				p.CanTouch = false
 			end
 		end
-		model.Parent = folder
 		if model.PrimaryPart then
 			Assets.playEffect(info.attackFxId, model.PrimaryPart, 1e9)
 		end
-		model:PivotTo(CFrame.new(0, -500, 0)) -- out of sight until the first snapshot
+		local infection = Instance.new("Highlight")
+		infection.Name = "InfectionCoating"
+		infection.DepthMode = Enum.HighlightDepthMode.Occluded
+		infection.FillTransparency = 1
+		infection.OutlineTransparency = 1
+		infection.Parent = model
 		view.units[i] = {
 			model = model,
 			fill = enemyBar(model),
@@ -229,31 +210,24 @@ local function onStart(info: any)
 			last = nil,
 			highlight = makeHighlight(model),
 			strip = makeStrip(folder),
+			infection = infection,
+			scale = model:GetScale(),
 		}
+		local spawn = initial and initial.units[i]
+		if spawn then
+			model:PivotTo(
+				CFrame.new(info.center + Vector3.new(spawn.x, view.units[i].height / 2, spawn.z))
+			)
+		end
+		model.Parent = folder
 	end
-	view.aura, view.auraFx = makeAura(info.auraRadius, folder)
 	current = view
 	showObjective(view)
+	objectivePanel.Visible = true
 	healthPanel.Visible = true
 	healthFill.Size = UDim2.fromScale(1, 1)
 	healthPercent.Text = "100%"
-	Ui.text(
-		healthPanel,
-		"Value",
-		string.upper(`Zone {info.zone}: {info.name}`),
-		UDim2.fromOffset(4, 1),
-		UDim2.new(1, -8, 0, 25),
-		18
-	)
-	-- The zone's name across the screen as the player comes through the gate.
-	Ui.announce(
-		string.upper(`Zone {info.zone}: {info.name}`),
-		if info.finalZone
-			then "The final zone. Infect every enemy!"
-			else "Infect every enemy to open the next gate",
-		Ui.colors.yellow,
-		2
-	)
+	zoneTitle.Text = `Zone {info.zone}  ·  {info.name}`
 	Assets.playMusic(musicFor(info.zone))
 end
 
@@ -267,8 +241,18 @@ local function onUpdate(health: number, unitHealth: { number })
 	healthPercent.Text = `{math.round(fraction * 100)}%`
 	for i, hp in unitHealth do
 		local u = v.units[i]
-		if u then
-			u.fill.Size = UDim2.fromScale(math.clamp(hp / u.maxHealth, 0, 1), 1)
+		if u and not u.infected then
+			local unitFraction = math.clamp(hp / u.maxHealth, 0, 1)
+			local tint =
+				Effects.color(player.Character and player.Character:GetAttribute("MoldTier") or 1)
+			u.fill.Size = UDim2.fromScale(unitFraction, 1)
+			u.fill.BackgroundColor3 = color.red:Lerp(tint, 1 - unitFraction)
+			u.infection.FillColor = tint
+			u.infection.OutlineColor = tint
+			u.infection.FillTransparency = 0.99 - (1 - unitFraction) * 0.58
+			u.infection.OutlineTransparency = if unitFraction == 1
+				then 1
+				else 0.24 + unitFraction * 0.55
 		end
 	end
 end
@@ -279,15 +263,47 @@ local function onEvent(kind: string, arg: any)
 		local u = v.units[arg]
 		if u and not u.infected then
 			u.infected = true
+			u.strip:Destroy()
+			u.highlight.Enabled = false
 			v.remaining -= 1
 			showObjective(v)
-			if u.model.PrimaryPart then
-				Assets.playEffect("fx_unit_infected", u.model.PrimaryPart)
+			local origin = u.model:GetPivot().Position
+			local tint =
+				Effects.color(player.Character and player.Character:GetAttribute("MoldTier") or 1)
+			u.infection.FillColor = tint
+			u.infection.OutlineColor = tint
+			u.infection.FillTransparency = 0.08
+			u.infection.OutlineTransparency = 0
+			if u.fill.Parent and u.fill.Parent:IsA("GuiObject") then
+				u.fill.Parent.Visible = false
 			end
-			u.strip.Transparency = 1
-			u.highlight.Enabled = false
-			task.delay(0.2, function()
-				u.model:Destroy()
+			Effects.burst(origin, tint, 19, math.max(5, u.height * 1.25), v.folder)
+			Effects.wave(
+				Vector3.new(origin.X, v.info.center.Y + 0.2, origin.Z),
+				tint,
+				math.max(4, u.height),
+				v.folder
+			)
+			task.spawn(function()
+				local start = os.clock()
+				local pivot = u.model:GetPivot()
+				while u.model.Parent do
+					local time = (os.clock() - start) / 0.42
+					if time >= 1 then
+						u.model:Destroy()
+						break
+					end
+					local scale = if time < 0.25
+						then 1 + time * 0.9
+						else 1.225 * (1 - ((time - 0.25) / 0.75) ^ 1.6)
+					u.model:ScaleTo(math.max(0.03, scale * u.scale))
+					u.model:PivotTo(
+						pivot
+							* CFrame.new(0, time * 2, 0)
+							* CFrame.Angles(time * 0.45, time * 0.8, -time * 0.7)
+					)
+					RunService.RenderStepped:Wait()
+				end
 			end)
 		end
 	elseif kind == "hit" then
@@ -296,19 +312,13 @@ local function onEvent(kind: string, arg: any)
 			Assets.playEffect("fx_collision_hit", r)
 			Assets.playSound("sfx_hit", r)
 		end
-	elseif kind == "banked" then
-		Ui.announce(`+{Ui.short(arg)} COINS`, "BANKED", Ui.colors.yellow)
-	elseif kind == "disinfected" and arg == 0 then
-		Ui.announce("DISINFECTED!", "Back to the start of the zone", Ui.colors.red)
+	elseif kind == "disinfected" then
+		FightUi.disinfected(
+			arg,
+			if v then #v.units - v.remaining else nil,
+			if v then #v.units else nil
+		)
 	elseif kind == "cleared" and v then
-		if v.aura then
-			v.aura:Destroy()
-			v.aura = nil
-		end
-		if v.auraFx then
-			v.auraFx:Destroy()
-			v.auraFx = nil
-		end
 		Assets.playSound("sfx_zone_clear")
 		local payout = Ui.short(arg)
 		local world = workspace:FindFirstChild("World")
@@ -321,14 +331,9 @@ local function onEvent(kind: string, arg: any)
 			label.Text = `CASH OUT\n{payout} COINS`
 		end
 		objective.Text = if v.info.finalZone
-			then `Step onto the gold pad to cash out {payout} coins.`
-			else `Cash out {payout} coins on the gold pad, or risk them in the next zone.`
-		Ui.announce(
-			`ZONE {v.info.zone} CLEARED!`,
-			`+{payout} COINS READY TO CASH OUT`,
-			Ui.colors.green,
-			2.2
-		)
+			then `Cash out to bank {payout} coins`
+			else `Bank {payout} coins or enter the next zone`
+		objective.TextColor3 = color.yellow
 	end
 end
 
@@ -338,7 +343,7 @@ local function onUnits(buf: unknown)
 		return
 	end
 	local snap = Chase.decode(buf)
-	if not snap or snap.t < v.info.start then
+	if not snap or snap.t < v.info.start or #snap.units ~= #v.units then
 		return -- malformed, or left over from an earlier fight
 	end
 	local snaps = v.snaps
@@ -427,7 +432,7 @@ local function render()
 	local center: Vector3 = info.center
 	local r = root()
 	local draining = false
-	local aura2 = info.auraRadius * info.auraRadius
+	local radius = Aura.radius(player.Character and player.Character:GetAttribute("MoldTier") or 1)
 	for i, u in v.units do
 		local ua, ub = a.units[i], b.units[i]
 		if u.infected or not ua or not ub then
@@ -437,18 +442,11 @@ local function render()
 		if ua.mode ~= u.mode then
 			u.mode = ua.mode
 			u.modeAt = a.t
-			if ua.mode == "windup" then
-				local primary = u.model.PrimaryPart
-				if primary then
-					Assets.playEffect("fx_unit_windup", primary, u.windup)
-					Assets.playSound("sfx_unit_windup", primary)
-				end
-			end
 		end
 		local x = ua.x + (ub.x - ua.x) * f
 		local z = ua.z + (ub.z - ua.z) * f
 		local pos = Vector3.new(center.X + x, center.Y + u.height / 2, center.Z + z)
-		local aim = Vector3.new(ub.aimX, 0, ub.aimZ)
+		local aim = Vector3.new(ua.aimX, 0, ua.aimZ)
 
 		-- Face the aim while attacking, otherwise the way it is moving.
 		if u.mode ~= "patrol" then
@@ -476,16 +474,12 @@ local function render()
 
 		if r then
 			local dx, dz = r.Position.X - pos.X, r.Position.Z - pos.Z
-			if dx * dx + dz * dz <= aura2 then
+			if Aura.overlaps(dx, dz, radius, u.radius) then
 				draining = true
 			end
 		end
 	end
-	if v.aura and r then
-		v.aura.Transparency = if draining then 0.59 else 0.78
-		v.aura.CFrame = CFrame.new(r.Position.X, center.Y + 0.15, r.Position.Z)
-			* CFrame.Angles(0, 0, math.pi / 2)
-	end
+	Effects.auraContact = draining
 	if draining and os.clock() - lastTick > 0.5 then
 		lastTick = os.clock()
 		Assets.playSound("sfx_infect_tick")
@@ -493,34 +487,39 @@ local function render()
 end
 
 function FightController.start()
-	objective = Ui.text(
-		Ui.root(),
-		"FightObjective",
-		"",
-		UDim2.new(0.5, -256, 0, 92),
-		UDim2.fromOffset(512, 28),
-		19
-	)
-	-- Above the level bar (bottom-centre).
-	healthPanel =
-		Ui.panel("ui_health_bar", UDim2.new(0.5, -133, 1, -112), UDim2.fromOffset(266, 50))
-	healthFill =
-		Ui.bar(healthPanel, "Bar", UDim2.fromOffset(8, 26), UDim2.new(1, -16, 0, 18), Ui.colors.red)
-	healthPercent =
-		Ui.text(healthPanel, "Percent", "", UDim2.fromOffset(8, 24), UDim2.new(1, -16, 0, 21), 15)
+	local rootGui = Ui.root()
+	local left = Enum.TextXAlignment.Left
+	local right = Enum.TextXAlignment.Right
+	objectivePanel = HudView.panel(rootGui, "FightObjective", at(0.5, -168, 0, 74), size(336, 36))
+	objectivePanel.Visible = false
+	objective = HudView.label(objectivePanel, "Goal", "", size(10, 0), size(316, 36), 16)
+	healthPanel = HudView.panel(rootGui, "ui_health_bar", at(0.5, -168, 1, -73), size(336, 61))
 	healthPanel.Visible = false
-
-	Ui.button(
+	zoneTitle = HudView.label(healthPanel, "Zone", "", size(14, 6), size(229, 20), 15, nil, left)
+	HudView.label(
 		healthPanel,
-		"Leave",
-		"Exit run",
-		UDim2.new(1, 13, 0, 5),
-		UDim2.fromOffset(92, 52),
-		function()
-			Net.send("LeaveZone")
-		end,
-		Ui.colors.red
+		"Health",
+		"HEALTH",
+		size(14, 28),
+		size(58, 15),
+		11,
+		color.muted,
+		left
 	)
+	healthPercent = HudView.label(
+		healthPanel,
+		"Percent",
+		"",
+		size(162, 27),
+		size(78, 16),
+		14,
+		color.text,
+		right
+	)
+	healthFill = HudView.bar(healthPanel, "Bar", size(14, 45), size(226, 7), color.red)
+	HudView.button(healthPanel, "Leave", "Leave", size(252, 8), size(75, 45), function()
+		Net.send("LeaveZone")
+	end, color.red)
 
 	local s = Net.client("FightStart")
 	if s then
@@ -541,6 +540,7 @@ function FightController.start()
 	local f = Net.client("FightEnd")
 	if f then
 		f.OnClientEvent:Connect(function()
+			FightUi.onFightEnd()
 			clear()
 			Assets.playMusic(musicFor(nil))
 		end)

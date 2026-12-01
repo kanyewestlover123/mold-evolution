@@ -140,3 +140,15 @@ To deliver one, put an `ImageLabel` (transparent background) named exactly the I
 - after the cleanup: the Spores, Fuse, Teleport and Zone 1 gate menus, with no script errors
 
 Not opened live: the egg menu (it uses the same title and close helpers). Not tried on a real phone.
+
+### Merge of Selim's combined handoff into m3, 1 December
+
+Selim's `main` commit (b43b41d, "Combine Mold Evolution gameplay, art, and Studio handoff") rebuilt the m3 handoff items on his side, starting before Lord's 30 November work. Lord's calls for this merge:
+
+- **UI is Selim's, wholesale.** `src/client` is exactly Selim's version, with one addition: `init.client.luau` plays the purchase and rebirth sounds the server sends to one player (`Sfx` remote). Gone with Lord's UI: the stud-style HUD tiles, store and rebirth screens, emoji icon placeholders, the Teleport menu (client, server remote and `Economy.teleportPrice`), the hub NEXT marker and training "+N" pop-ups (`HubController`), Lord's hatch animation, the gate popup and the "strength" wording on screens.
+- **Selim's rule changes are adopted** and written into CLAUDE.md: aura size grows with the worn mold, zones cap damage for molds under the recommended tier, the rebirth level target rises (100, 125, 175, 225…), and equipped spores circle the body instead of trailing (`Core/Follow` and `SporeFollowController` removed).
+- **Hub, training and world are Selim's** (`WorldService`, `TrainingService`, `GameConfig`), so the ladder and pad layout from section 1 is replaced by his.
+- **Kept from Lord's side:** the save lock-out fix (`DataService`), per-player purchase and rebirth sounds, `Shared/Format` for coin text, the clearer server messages, units walking across pattern jumps (`Core/Chase`), `Economy.unitXp`, and the lighting in `default.project.json`.
+- **Manifest:** removed the rows only the replaced UI and animation used (`ui_icon_*`, `fx_unit_windup`, `fx_egg_open`, `sfx_unit_windup`, `sfx_egg_shake`). `ui_teleport` stays because Selim's `Ui.luau` names it.
+
+All gates green (`python scripts/check.py`, 76 specs). Not played in Studio after the merge.

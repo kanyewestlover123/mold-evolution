@@ -6,9 +6,15 @@ local Balance = require("../src/shared/Config/Balance")
 local GameConfig = require("../src/shared/Config/GameConfig")
 
 local AI = GameConfig.units.ai
+local P = GameConfig.player
 local W = GameConfig.world
-local bounds =
-	Chase.arenaBounds(W.arenaSize, W.unitMargin, GameConfig.units.wallMargin, Patterns.LIMIT)
+local bounds = Chase.arenaBounds(
+	W.arenaSize,
+	W.unitMargin,
+	GameConfig.units.wallMargin,
+	Patterns.LIMIT,
+	W.entranceInset + AI.engagePad + P.auraRadius + GameConfig.units.radius.boss
+)
 local DT = 1 / GameConfig.fight.tickRate
 
 type Spec = { kind: "small" | "medium" | "boss", radius: number }
@@ -80,7 +86,7 @@ end
 return {
 	["nobody near: every unit follows its zone pattern exactly"] = function()
 		local function moving(i: number, t: number): (number, number)
-			return math.sin(t + i) * 10, math.cos(t * 0.7 + i) * 10
+			return math.sin(t + i) * 10, math.cos(t * 0.7 + i) * 8
 		end
 		local f = newField(moving)
 		local t = run(f, 0, 2, 0, 44) -- player at the entrance
@@ -262,7 +268,10 @@ return {
 	["the entrance is outside the engage area and out of lunge reach"] = function()
 		local entrance = W.arenaSize / 2 - W.entranceInset
 		local reach = bounds.maxZ + AI.engagePad
-		assert(entrance > reach, "a player at the entrance could be chased")
+		assert(
+			entrance - reach > P.auraRadius + GameConfig.units.radius.boss,
+			"a lunge enters aura range at the entrance"
+		)
 		local biggest = math.max(
 			GameConfig.units.radius.small,
 			GameConfig.units.radius.medium,

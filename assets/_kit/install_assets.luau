@@ -146,6 +146,8 @@ for id, list in groups do
 			front = p.Position
 		elseif e.part == "UpMarker" then
 			up = p.Position
+		elseif e.part == "BakedWalkwaysMarker" then
+			model:SetAttribute("BakedWalkways", true)
 		else
 			p.Name = e.part
 			p.Anchored = true

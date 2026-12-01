@@ -1,35 +1,42 @@
 --!strict
--- Ui: builders for every screen (panels, menus, text, buttons, bars, lists)
--- and the box-free feedback text (announce, notice). Placeholder styling until
--- the friend's ui_* assets land.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Assets = require(ReplicatedStorage:WaitForChild("Shared").Assets)
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
-
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Assets = require(Shared.Assets)
-local Format = require(Shared.Format)
 local Theme = require(script.Parent.Theme)
 local colors = Theme.colors
 
 local Ui = {}
 Ui.colors = colors
-Ui.card = Theme.card
+Ui.block = Theme.block
+Ui.well = Theme.well
 Ui.rarity = Theme.rarity
-Ui.short = Format.short
+Ui.stripes = Theme.stripes
+Ui.layer = Theme.layer
+Ui.rainbow = Theme.rainbow
 
 local canvas: Frame? = nil
--- Panel face (Ui.panel) or menu title bar (Ui.screen) colour when the built-in
--- look is used. Keys are ui_* manifest IDs.
+local shade: Frame
+local screens: { Frame } = {}
+local cinematic = false
+local previousTouchControls: boolean?
 local palette: { [string]: Color3 } = {
-	ui_xp_level = colors.navy,
+	ui_is_display = colors.green,
+	ui_coins = colors.yellow,
+	ui_xp_level = colors.blue,
+	ui_boosts = colors.blue,
 	ui_vip_badge = colors.yellow,
-	ui_health_bar = colors.navy,
+	ui_health_bar = colors.red,
 	ui_enemy_bar = colors.red,
+	ui_disinfected = colors.red,
+	ui_zone_cleared = colors.green,
+	ui_reveal_legendary = colors.orange,
+	ui_reveal_secret = Theme.rarity("Secret"),
 	ui_egg_hatch = colors.yellow,
 	ui_inventory = colors.green,
-	ui_store = colors.lime,
+	ui_store = colors.yellow,
 	ui_fuse = colors.orange,
 	ui_rebirth = colors.blue,
 	ui_portal_recommended = colors.blue,
@@ -46,6 +53,7 @@ function Ui.root(): Frame
 	gui.Name = "MoldUI"
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.Parent = playerGui
 
 	local area = Instance.new("Frame")
@@ -62,118 +70,93 @@ function Ui.root(): Frame
 	scale.Parent = frame
 	local function layout()
 		local size = area.AbsoluteSize
-		local factor = math.clamp(math.min(size.X / 844, size.Y / 390), 0.25, 1.65)
+		local factor = math.min(size.X / 844, size.Y / 390, 1.65)
+		if factor <= 0 then
+			return
+		end
 		scale.Scale = factor
 		frame.Size = UDim2.fromOffset(size.X / factor, size.Y / factor)
 	end
 	area:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	layout()
 	canvas = frame
+	shade = Theme.layer(frame, "MenuShade", UDim2.new(), UDim2.fromScale(1, 1))
+	shade.BackgroundColor3 = colors.ink
+	shade.BackgroundTransparency = 0.55
+	shade.ZIndex = 8
+	shade.Visible = false
 	return frame
 end
 
--- The friend's designed shell for a ui_* ID (assets/ui), placed and sized by
--- the code, or nil while only the placeholder exists. A shell is a clear
--- Frame: its `Back` layer (ZIndex 0) draws behind the labels, bars and buttons
--- the code adds (ZIndex 1), its `Front` badges (ZIndex 2) sit on top, and its
--- `Juice` LocalScript animates it once it is in the PlayerGui.
-local function shell(id: string, pos: UDim2, size: UDim2): Frame?
-	if not Assets.isReal(id) then
-		return nil
-	end
-	local inst = Assets.ui(id)
-	if not inst:IsA("Frame") then
-		warn(`[Ui] {id} is a {inst.ClassName}, expected a Frame shell; using the built-in look`)
-		inst:Destroy()
-		return nil
-	end
-	inst.Name = id
-	inst.Position = pos
-	inst.Size = size
-	return inst
-end
-
---- A HUD panel: the designed shell for `id` if it has landed, else a plain
---- block in the palette colour.
 function Ui.panel(id: string, pos: UDim2, size: UDim2, parent: Instance?): Frame
-	local frame = shell(id, pos, size)
-	if not frame then
-		local block = Instance.new("Frame")
-		block.Name = id
-		block.Position = pos
-		block.Size = size
-		Theme.block(block, palette[id] or colors.panel)
-		frame = block
-	end
-	local out = frame :: Frame
-	out.Parent = parent or Ui.root()
-	return out
+	local frame = Instance.new("Frame")
+	frame.Name = id
+	frame.Position = pos
+	frame.Size = size
+	Theme.block(frame, palette[id] or colors.panel, id ~= "ui_enemy_bar")
+	frame.Parent = parent or Ui.root()
+	return frame
 end
 
--- Menus use the built-in stud look below even when a designed ui_* shell is
--- installed (Lord, 2026-11-30: the installed shells did not read well). Set
--- true to let the shells take over the menus again; HUD panels (Ui.panel)
--- always use a shell when one is installed.
-local USE_SCREEN_SHELLS = false
-
---- A menu that opens above the HUD, like the reference shops: a coloured stud
---- title bar over a dark body. Callers add Ui.title and Ui.close into the bar
---- and their content below Theme.HEADER.
-function Ui.screen(id: string, pos: UDim2, size: UDim2): Frame
-	local frame = if USE_SCREEN_SHELLS then shell(id, pos, size) else nil
-	if not frame then
-		local block = Instance.new("Frame")
-		block.Name = id
-		block.Position = pos
-		block.Size = size
-		block.BackgroundColor3 = colors.body
-		block.BorderSizePixel = 0
-		Theme.corner(block, 16)
-		Theme.stroke(block)
-
-		local accent = palette[id] or colors.green
-		local header = Instance.new("Frame")
-		header.Name = "Header"
-		header.Size = UDim2.new(1, 0, 0, Theme.HEADER)
-		header.BackgroundColor3 = accent
-		header.BorderSizePixel = 0
-		header.ZIndex = 0
-		Theme.corner(header, 16)
-		-- Square off the header's bottom corners where it meets the body.
-		local base = Instance.new("Frame")
-		base.Name = "Base"
-		base.Position = UDim2.new(0, 0, 1, -18)
-		base.Size = UDim2.new(1, 0, 0, 18)
-		base.BackgroundColor3 = accent
-		base.BorderSizePixel = 0
-		base.ZIndex = 0
-		base.Parent = header
-		local lip = Instance.new("Frame")
-		lip.Name = "Lip"
-		lip.Position = UDim2.new(0, 0, 1, -6)
-		lip.Size = UDim2.new(1, 0, 0, 6)
-		lip.BackgroundColor3 = accent:Lerp(colors.ink, 0.35)
-		lip.BorderSizePixel = 0
-		lip.ZIndex = 0
-		lip.Parent = header
-		local line = Instance.new("Frame")
-		line.Name = "Line"
-		line.Position = UDim2.fromScale(0, 1)
-		line.Size = UDim2.new(1, 0, 0, Theme.STROKE)
-		line.BackgroundColor3 = colors.ink
-		line.BorderSizePixel = 0
-		line.ZIndex = 0
-		line.Parent = header
-		Theme.studs(header, 14, 0.78)
-		Theme.shine(header, 16)
-		header.Parent = block
-		frame = block
+local function syncShade()
+	local open = false
+	local touchModal = cinematic
+	for _, screen in screens do
+		if screen.Visible then
+			open = true
+			touchModal = touchModal or screen.Name ~= "ui_portal_recommended"
+		end
 	end
-	local out = frame :: Frame
-	out.ZIndex = 10
-	out.Active = true
-	out.Parent = Ui.root()
-	return out
+	shade.Visible = open
+	if touchModal and previousTouchControls == nil then
+		previousTouchControls = GuiService.TouchControlsEnabled
+		GuiService.TouchControlsEnabled = false
+	elseif not touchModal and previousTouchControls ~= nil then
+		GuiService.TouchControlsEnabled = previousTouchControls
+		previousTouchControls = nil
+	end
+end
+
+function Ui.setCinematic(active: boolean)
+	cinematic = active
+	syncShade()
+end
+
+function Ui.screen(id: string, pos: UDim2, size: UDim2, defaultStyle: boolean?): Frame
+	local frame = Theme.layer(Ui.root(), id, pos, size)
+	frame.Visible = false
+	frame.BackgroundColor3 = colors.panel
+	frame.BackgroundTransparency = 0
+	frame.ZIndex = 10
+	frame.Active = true
+	if defaultStyle ~= false then
+		Theme.block(frame, colors.panel, false, 19)
+		Theme.studs(frame, true)
+		local header = Ui.panel(id, UDim2.new(), UDim2.new(1, 0, 0, 57), frame)
+		header.Name = "Header"
+		header.ZIndex = 0
+	end
+	table.insert(screens, frame)
+	frame:GetPropertyChangedSignal("Visible"):Connect(syncShade)
+	return frame
+end
+
+function Ui.heading(parent: Frame, text: string, close: () -> ()): TextLabel
+	local title =
+		Ui.text(parent, "Title", text, UDim2.fromOffset(22, 4), UDim2.new(1, -97, 0, 45), 34)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	local button = Ui.button(
+		parent,
+		"Close",
+		"×",
+		UDim2.new(1, -50, 0, -8),
+		UDim2.fromOffset(52, 50),
+		close,
+		colors.red,
+		31
+	)
+	button.ZIndex = 3
+	return title
 end
 
 function Ui.text(
@@ -182,7 +165,8 @@ function Ui.text(
 	text: string,
 	pos: UDim2,
 	size: UDim2,
-	maxSize: number?
+	maxSize: number?,
+	plain: boolean?
 ): TextLabel
 	local existing = parent:FindFirstChild(name)
 	if existing and existing:IsA("TextLabel") then
@@ -195,53 +179,9 @@ function Ui.text(
 	label.Size = size
 	label.BackgroundTransparency = 1
 	label.Text = text
-	Theme.type(label, maxSize or 22)
+	Theme.type(label, maxSize or 22, not plain)
 	label.Parent = parent
 	return label
-end
-
---- A menu's title: big, left-aligned in the title bar, stopping short of the
---- X. `left` moves it right of anything else in the bar (inventory tabs).
---- Calling it again updates the text.
-function Ui.title(panel: Instance, text: string, left: number?): TextLabel
-	local x = left or 22
-	local label = Ui.text(
-		panel,
-		"Title",
-		text,
-		UDim2.fromOffset(x, 9),
-		UDim2.new(1, -x - 62, 0, Theme.HEADER - 20),
-		32
-	)
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	local stroke = label:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Thickness = 3
-	end
-	return label
-end
-
---- An icon from Theme.icons by key: the friend's art for its manifest ID when
---- installed, else the placeholder emoji drawn as text.
-function Ui.icon(parent: Instance, key: string, pos: UDim2, size: UDim2): GuiObject
-	local icon = Theme.icons[key]
-	assert(icon, `Ui.icon: no Theme.icons entry {key}`)
-	local out: GuiObject
-	if Assets.isReal(icon.id) then
-		out = Assets.ui(icon.id)
-	else
-		local glyph = Instance.new("TextLabel")
-		glyph.BackgroundTransparency = 1
-		glyph.Font = Enum.Font.FredokaOne
-		glyph.TextScaled = true
-		glyph.Text = icon.glyph
-		out = glyph
-	end
-	out.Name = "Icon"
-	out.Position = pos
-	out.Size = size
-	out.Parent = parent
-	return out
 end
 
 function Ui.button(
@@ -251,7 +191,9 @@ function Ui.button(
 	pos: UDim2,
 	size: UDim2,
 	onClick: () -> (),
-	color: Color3?
+	color: Color3?,
+	maxSize: number?,
+	studs: boolean?
 ): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = name
@@ -259,210 +201,233 @@ function Ui.button(
 	button.Size = size
 	button.TextTransparency = 1
 	button.Text = text
-	button.AutoButtonColor = true
-	Theme.block(button, color or colors.green)
-	local label =
-		Ui.text(button, "Caption", text, UDim2.fromOffset(5, 1), UDim2.new(1, -10, 1, -7), 22)
+	button.AutoButtonColor = false
+	button.Selectable = true
+	local tint = color or (if name == "Close" or name == "Leave" then colors.red else colors.green)
+	Theme.block(button, tint, studs ~= false)
+	local label = Ui.text(
+		button,
+		"Caption",
+		text,
+		UDim2.fromOffset(4, 0),
+		UDim2.new(1, -8, 1, -5),
+		maxSize or 21
+	)
 	button:GetPropertyChangedSignal("Text"):Connect(function()
 		label.Text = button.Text
 	end)
-	Theme.press(button)
-	button.Parent = parent
-	button.Activated:Connect(onClick)
-	return button
-end
-
---- Every menu's red X: the same full touch target in the same corner,
---- centred in the title bar.
-function Ui.close(panel: Instance, onClick: () -> ()): TextButton
-	local button = Ui.button(
-		panel,
-		"Close",
-		"X",
-		UDim2.new(1, -52, 0, (Theme.HEADER - 44) / 2 - 1),
-		UDim2.fromOffset(44, 44),
-		onClick,
-		colors.red
-	)
-	local caption = button:FindFirstChild("Caption")
-	local constraint = caption and caption:FindFirstChildOfClass("UITextSizeConstraint")
-	if constraint then
-		constraint.MaxTextSize = 30
-	end
-	return button
-end
-
---- A square HUD menu tile like the reference's left-side buttons: a big icon
---- (`icon` is a Theme.icons key) with its name across the bottom.
-function Ui.tile(
-	parent: Instance,
-	name: string,
-	text: string,
-	icon: string,
-	color: Color3,
-	onClick: () -> ()
-): TextButton
-	local button = Instance.new("TextButton")
-	button.Name = name
-	button.Text = ""
-	button.AutoButtonColor = true
-	Theme.block(button, color, 14)
-	Ui.icon(button, icon, UDim2.fromScale(0.1, 0.06), UDim2.fromScale(0.8, 0.58))
-	local caption =
-		Ui.text(button, "Caption", text, UDim2.new(0, 2, 1, -27), UDim2.new(1, -4, 0, 22), 17)
-	caption.ZIndex = 2
-	Theme.press(button)
-	button.Parent = parent
-	button.Activated:Connect(onClick)
-	return button
-end
-
---- A red "!" alert that hangs off a button's top-right corner and bobs.
-function Ui.badge(parent: GuiObject): Frame
-	local badge = Instance.new("Frame")
-	badge.Name = "Badge"
-	badge.AnchorPoint = Vector2.new(0.5, 0.5)
-	badge.Position = UDim2.new(1, -4, 0, 4)
-	badge.Size = UDim2.fromOffset(26, 26)
-	badge.BackgroundColor3 = colors.red
-	badge.ZIndex = 3
-	Theme.corner(badge, 13)
-	Theme.stroke(badge, colors.ink, 2.5)
-	local mark = Ui.text(badge, "Alert", "!", UDim2.fromOffset(0, 1), UDim2.fromScale(1, 1), 20)
-	mark.ZIndex = 3
 	local scale = Instance.new("UIScale")
-	scale.Parent = badge
-	TweenService:Create(
-		scale,
-		TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Scale = 1.18 }
-	):Play()
-	badge.Parent = parent
-	return badge
-end
-
-local function floatingLabel(name: string, maxSize: number): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.BackgroundTransparency = 1
-	label.RichText = true
-	label.ZIndex = 30
-	Theme.type(label, maxSize)
-	local stroke = label:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Thickness = if maxSize >= 30 then 3 else 2
+	scale.Parent = button
+	local hovered, selected, pressed = false, false, false
+	local motion: Tween?
+	local function refresh()
+		local enabled = button.Interactable
+		local base = if button:GetAttribute("Rainbow") then Color3.new(1, 1, 1) else tint
+		button.BackgroundColor3 = if not enabled
+			then base:Lerp(colors.well, 0.72)
+			elseif pressed then base:Lerp(colors.ink, 0.11)
+			elseif hovered or selected then base:Lerp(colors.text, 0.14)
+			else base
+		label.TextColor3 = if enabled then colors.text else colors.muted
+		if motion then
+			motion:Cancel()
+		end
+		motion = TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
+			Scale = if enabled and pressed
+				then 0.94
+				elseif enabled and (hovered or selected) then 1.025
+				else 1,
+		})
+		motion:Play()
 	end
-	label.Parent = Ui.root()
-	return label
-end
-
-local announceTitle: TextLabel? = nil
-local announceDetail: TextLabel? = nil
-local announceVersion = 0
-
---- Moment-to-moment feedback: big outlined text, no box, so the world stays
---- visible. Pops in, holds, then rises and fades. A new one replaces the old.
-function Ui.announce(title: string, detail: string?, color: Color3?, seconds: number?)
-	local t = announceTitle or floatingLabel("Announce", 44)
-	local d = announceDetail or floatingLabel("AnnounceDetail", 24)
-	announceTitle, announceDetail = t, d
-	announceVersion += 1
-	local version = announceVersion
-	t.Size = UDim2.fromOffset(620, 54)
-	d.Size = UDim2.fromOffset(620, 30)
-	-- Below the objective / guide line (y 92) and above the character.
-	t.Position = UDim2.fromScale(0.5, 0.38)
-	d.Position = UDim2.new(0.5, 0, 0.38, 40)
-	t.Text = title
-	t.TextColor3 = color or colors.text
-	d.Text = detail or ""
-	d.TextColor3 = colors.yellow
-	for _, label in { t, d } do
-		label.TextTransparency = 0
-		local stroke = label:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Transparency = 0
-		end
-	end
-	local scale = t:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
-	scale.Scale = 0.55
-	scale.Parent = t
-	TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	task.delay(seconds or 1.6, function()
-		if version ~= announceVersion then
-			return
-		end
-		local fade = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		for _, label in { t, d } do
-			TweenService:Create(label, fade, {
-				TextTransparency = 1,
-				Position = label.Position - UDim2.fromOffset(0, 14),
-			}):Play()
-			local stroke = label:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
-			end
-		end
+	button.MouseEnter:Connect(function()
+		hovered = true
+		refresh()
 	end)
-end
-
-local noticeLabel: TextLabel? = nil
-local noticeVersion = 0
-
---- A short status line under the XP bar (server messages). No box.
-function Ui.notice(text: string, color: Color3?, seconds: number?)
-	local label = noticeLabel or floatingLabel("Notice", 21)
-	noticeLabel = label
-	noticeVersion += 1
-	local version = noticeVersion
-	label.Size = UDim2.fromOffset(560, 28)
-	label.Position = UDim2.new(0.5, 0, 0, 66)
-	label.Text = text
-	label.TextColor3 = color or colors.text
-	label.TextTransparency = 0
-	local stroke = label:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Transparency = 0
-	end
-	task.delay(seconds or 2.6, function()
-		if version ~= noticeVersion then
-			return
-		end
-		local fade = TweenInfo.new(0.35)
-		TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
-		if stroke then
-			TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
-		end
+	button.MouseLeave:Connect(function()
+		hovered, pressed = false, false
+		refresh()
 	end)
+	button.SelectionGained:Connect(function()
+		selected = true
+		refresh()
+	end)
+	button.SelectionLost:Connect(function()
+		selected, pressed = false, false
+		refresh()
+	end)
+	button.MouseButton1Down:Connect(function()
+		pressed = true
+		refresh()
+	end)
+	button.MouseButton1Up:Connect(function()
+		pressed = false
+		refresh()
+	end)
+	button:GetPropertyChangedSignal("Interactable"):Connect(refresh)
+	button.Parent = parent
+	button.Activated:Connect(onClick)
+	return button
 end
 
 function Ui.pop(object: GuiObject)
-	if object:GetAttribute("Pop") == true then
-		return -- a designed shell that plays its own pop-in (Juice)
+	local scale = object:FindFirstChild("PopScale")
+	if scale then
+		return
 	end
-	-- Roblox honours one UIScale per object, so reuse one the object already
-	-- has (the hatch reveal's, or our own from a pop still playing).
-	local scale = object:FindFirstChildOfClass("UIScale")
-	local base = 1
-	if not scale then
-		local created = Instance.new("UIScale")
-		created.Name = "Pop"
-		created.Parent = object
-		scale = created
-	elseif scale.Name ~= "Pop" then
-		base = scale.Scale
-	end
-	local pop = scale :: UIScale
-	pop.Scale = base * 0.85
+	local bump = Instance.new("UIScale")
+	bump.Name = "PopScale"
+	bump.Scale = 0.91
+	bump.Parent = object
 	local tween =
-		TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = base })
-	tween.Completed:Once(function(state)
-		if state == Enum.PlaybackState.Completed and pop.Name == "Pop" then
-			pop:Destroy()
-		end
+		TweenService:Create(bump, TweenInfo.new(0.2, Enum.EasingStyle.Quart), { Scale = 1 })
+	tween.Completed:Once(function()
+		bump:Destroy()
 	end)
 	tween:Play()
+end
+
+local brickIcons: { [string]: boolean } = {
+	store = true,
+	spores = true,
+	infection = true,
+	coin = true,
+	coinBoost = true,
+	rebirth = true,
+	autoHatch = true,
+	teleport = true,
+	vip = true,
+	trainingBoost = true,
+	slotFill = true,
+	hatch3x = true,
+}
+
+local function blockIcon(
+	parent: Instance,
+	name: string,
+	pos: UDim2,
+	size: UDim2,
+	tint: Color3
+): Frame?
+	if not brickIcons[name] then
+		return nil
+	end
+	local icon = Theme.layer(parent, name, pos, size)
+	local function piece(
+		label: string,
+		x: number,
+		y: number,
+		w: number,
+		h: number,
+		fill: Color3,
+		radius: number,
+		outline: boolean?
+	)
+		local part = Theme.layer(icon, label, UDim2.fromScale(x, y), UDim2.fromScale(w, h))
+		part.BackgroundTransparency = 0
+		part.BackgroundColor3 = fill
+		Theme.corner(part, radius)
+		if outline ~= false then
+			Theme.stroke(part, colors.ink, 2)
+		end
+		return part
+	end
+	if name == "store" then
+		local terracotta = Color3.fromHex("D95849")
+		local cream = Color3.fromHex("FFF0BE")
+		piece("Shop", 0.15, 0.30, 0.7, 0.57, cream, 3)
+		piece("Door", 0.58, 0.52, 0.17, 0.35, Color3.fromHex("633947"), 1)
+		piece("Window", 0.26, 0.55, 0.22, 0.19, Color3.fromHex("65C6CE"), 1)
+		piece("Awning", 0.06, 0.17, 0.88, 0.27, terracotta, 3)
+		for i = 0, 1 do
+			piece("AwningStripe", 0.248 + i * 0.345, 0.18, 0.15, 0.25, cream, 1, false)
+		end
+		piece("Sill", 0.09, 0.85, 0.82, 0.08, Color3.fromHex("E69453"), 1)
+	elseif name == "spores" then
+		local cream = Color3.fromHex("FFF0BE")
+		piece("SmallStem", 0.69, 0.58, 0.13, 0.27, cream, 2)
+		piece("SmallCap", 0.58, 0.43, 0.36, 0.22, Color3.fromHex("C17AFF"), 4)
+		piece("Stem", 0.27, 0.44, 0.21, 0.44, cream, 3)
+		piece("Cap", 0.08, 0.25, 0.62, 0.29, Color3.fromHex("37A679"), 5)
+		piece("Crest", 0.17, 0.17, 0.43, 0.23, Color3.fromHex("37A679"), 4)
+		piece("Spore", 0.30, 0.26, 0.13, 0.11, Color3.fromHex("E7F78A"), 1, false)
+	elseif name == "infection" then
+		piece("Cluster", 0.14, 0.28, 0.65, 0.59, tint, 7)
+		piece("Stud", 0.27, 0.22, 0.19, 0.19, tint:Lerp(colors.text, 0.35), 4)
+		piece("Stud", 0.58, 0.49, 0.28, 0.25, tint:Lerp(colors.text, 0.19), 4)
+	elseif name == "vip" then
+		piece("Base", 0.14, 0.45, 0.72, 0.32, colors.gold, 5)
+		for i = 0, 2 do
+			local height = if i == 1 then 0.56 else 0.4
+			piece("Point", 0.15 + i * 0.25, 0.69 - height, 0.2, height, colors.yellow, 4)
+		end
+		piece("Gem", 0.43, 0.5, 0.14, 0.16, colors.blue, 3)
+	elseif name == "rebirth" then
+		local ice = Color3.fromHex("D7FFFC")
+		piece("Ring", 0.12, 0.15, 0.73, 0.72, Color3.fromHex("2369A7"), 99)
+		piece("Core", 0.29, 0.31, 0.41, 0.40, Color3.fromHex("214B78"), 99)
+		piece("ArrowStem", 0.43, 0.35, 0.14, 0.44, ice, 2, false)
+		piece("ArrowLeft", 0.33, 0.29, 0.13, 0.29, ice, 2, false).Rotation = 45
+		piece("ArrowRight", 0.54, 0.29, 0.13, 0.29, ice, 2, false).Rotation = -45
+		piece("Spark", 0.78, 0.15, 0.14, 0.13, colors.yellow, 1).Rotation = 45
+	elseif name == "teleport" then
+		piece("Arch", 0.20, 0.12, 0.62, 0.71, Color3.fromHex("633F90"), 10)
+		piece("Gate", 0.33, 0.24, 0.36, 0.53, Color3.fromHex("C38BFF"), 6)
+		piece("Step", 0.12, 0.75, 0.76, 0.13, Color3.fromHex("FFE3F3"), 2)
+	elseif name == "autoHatch" then
+		piece("Egg", 0.18, 0.12, 0.49, 0.73, Color3.fromHex("F6BBFF"), 15)
+		piece("Crack", 0.22, 0.45, 0.26, 0.06, colors.ink, 1, false).Rotation = 22
+		piece("Loop", 0.49, 0.50, 0.39, 0.36, colors.blue, 10)
+		piece("LoopCore", 0.59, 0.57, 0.17, 0.17, colors.ink, 10)
+		piece("Pointer", 0.67, 0.43, 0.19, 0.18, colors.yellow, 2).Rotation = 35
+	elseif name == "trainingBoost" then
+		piece("Bolt", 0.45, 0.11, 0.23, 0.54, colors.yellow, 4).Rotation = 31
+		piece("Bolt", 0.32, 0.45, 0.23, 0.44, colors.yellow, 4).Rotation = 31
+	elseif name == "slotFill" then
+		piece("Slot", 0.14, 0.16, 0.72, 0.67, colors.text, 8)
+		piece("Cross", 0.42, 0.29, 0.16, 0.4, colors.pink, 4)
+		piece("Cross", 0.28, 0.42, 0.44, 0.14, colors.pink, 4)
+	elseif name == "hatch3x" then
+		piece("Egg", 0.06, 0.32, 0.34, 0.42, colors.yellow, 14).Rotation = -11
+		piece("Egg", 0.6, 0.32, 0.34, 0.42, colors.pink, 14).Rotation = 11
+		piece("Egg", 0.29, 0.13, 0.42, 0.66, colors.text, 14)
+	else
+		piece("Rim", 0.15, 0.1, 0.7, 0.8, colors.gold, 20)
+		piece("Face", 0.25, 0.19, 0.5, 0.57, colors.yellow, 20)
+		piece("Mark", 0.45, 0.34, 0.1, 0.27, colors.yellow:Lerp(colors.text, 0.6), 2)
+	end
+	return icon
+end
+
+-- A shipped icon can replace each prototype glyph under the same name.
+function Ui.icon(
+	parent: Instance,
+	name: string,
+	glyph: string,
+	pos: UDim2,
+	size: UDim2,
+	tint: Color3?,
+	maxSize: number?
+): GuiObject
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local category = assets and assets:FindFirstChild("ui")
+	local art = category and category:FindFirstChild("ui_icon_" .. name)
+	if art and art:IsA("ImageLabel") and art.Image ~= "" then
+		local icon = art:Clone()
+		icon.Name = name
+		icon.Position = pos
+		icon.Size = size
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Parent = parent
+		return icon
+	end
+	local geometry = blockIcon(parent, name, pos, size, tint or colors.text)
+	if geometry then
+		return geometry
+	end
+	local label = Ui.text(parent, name, glyph, pos, size, maxSize or 32)
+	label.TextColor3 = tint or colors.text
+	return label
 end
 
 function Ui.bar(parent: Instance, name: string, pos: UDim2, size: UDim2, color: Color3): Frame
@@ -470,9 +435,11 @@ function Ui.bar(parent: Instance, name: string, pos: UDim2, size: UDim2, color: 
 	bg.Name = name
 	bg.Position = pos
 	bg.Size = size
-	bg.BackgroundColor3 = colors.well
+	bg.BackgroundColor3 = colors.track
 	bg.BorderSizePixel = 0
-	Theme.corner(bg, 7)
+	Theme.corner(bg, 8)
+	Theme.stroke(bg, colors.ink, 2.5)
+	bg.ClipsDescendants = true
 	bg.Parent = parent
 
 	local fill = Instance.new("Frame")
@@ -481,7 +448,19 @@ function Ui.bar(parent: Instance, name: string, pos: UDim2, size: UDim2, color: 
 	fill.BackgroundColor3 = color
 	fill.BorderSizePixel = 0
 	Theme.corner(fill, 7)
+	local bevel = Instance.new("UIGradient")
+	bevel.Rotation = 90
+	bevel.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.74, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.76, Color3.fromRGB(178, 178, 178)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
+	})
+	bevel.Parent = fill
 	fill.Parent = bg
+	if name ~= "Bar" or size.Y.Offset >= 24 then
+		Theme.studs(fill)
+	end
 	return fill
 end
 
@@ -498,16 +477,9 @@ function Ui.list(parent: Instance, pos: UDim2, size: UDim2): ScrollingFrame
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 8)
+	layout.Padding = UDim.new(0, 6)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
-	-- Room for the cards' outlines: a ScrollingFrame clips at its edge.
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 4)
-	padding.PaddingBottom = UDim.new(0, 4)
-	padding.PaddingLeft = UDim.new(0, 4)
-	padding.PaddingRight = UDim.new(0, 8)
-	padding.Parent = list
 	list.Parent = parent
 	return list
 end
@@ -518,6 +490,20 @@ function Ui.clearList(list: ScrollingFrame)
 			child:Destroy()
 		end
 	end
+end
+
+function Ui.short(n: number): string
+	local units = { "", "K", "M", "B", "T", "Qa", "Qi" }
+	local i = 1
+	while math.abs(n) >= 1000 and i < #units do
+		n /= 1000
+		i += 1
+	end
+	return (
+		if i == 1 and n % 1 == 0
+			then string.format("%d", n)
+			else string.format("%.1f", n):gsub("%.0$", "")
+	) .. units[i]
 end
 
 function Ui.preview(parent: Instance, id: string, position: UDim2, size: UDim2): ViewportFrame
@@ -536,7 +522,7 @@ function Ui.preview(parent: Instance, id: string, position: UDim2, size: UDim2):
 		end
 	end
 	local center, bounds = model:GetBoundingBox()
-	local distance = math.max(bounds.X, bounds.Y, bounds.Z, 0.1) * 1.65
+	local distance = math.max(bounds.Magnitude, 0.1) * 1.45
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 43
 	camera.CFrame = CFrame.lookAt(

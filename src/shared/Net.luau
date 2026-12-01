@@ -1,7 +1,7 @@
 --!strict
 -- Net: every remote in the game, declared in one place.
 --
--- Plain RemoteEvents in ReplicatedStorage/MoldEvolutionNet, created by the
+-- Remotes in ReplicatedStorage/MoldEvolutionNet, created by the
 -- server, awaited by the client. A name not on this list is a bug.
 --
 -- Client -> server remotes carry INTENT only (CLAUDE.md rule 4). The server
@@ -26,23 +26,19 @@ export type EventName =
 	| "FuseSpore" -- (sporeId: string, variant: string)
 	| "Rebirth" -- ()
 	| "TrainingTap" -- () bonus rep on the current pad
-	| "EnterZone" -- (zone: number)
 	| "LeaveZone" -- ()
-	| "TeleportZone" -- (zone: number) pay coins to start a run at that zone
 	| "BuyProduct" -- (kind: string) "vip" | "hatch3x" | "autoHatch" | "slotFill" | "trainingBoost" | "coinBoost"
 	-- server -> client
 	| "State" -- (snapshot) everything the HUD shows
-	| "PortalOffer" -- (zone: number, atRisk: number, gate: Vector3)
-	| "FightStart" -- (info) zone, server start time, units
+	| "FightStart" -- (info) zone, server start time, units, initial snapshot
 	| "FightUpdate" -- (health, unitHealth[]) owner only
-	| "FightUnits" -- (snapshot: buffer) owner only, unreliable, every tick (Core/Chase.encode)
+	| "FightUnits" -- (snapshot: buffer) owner only, unreliable
 	| "FightEvent" -- (kind, data) infected / hit / disinfected / cleared
 	| "FightEnd" -- ()
-	| "Hatched" -- (results[], eggIndex)
+	| "Hatched" -- (results[])
 	| "AutoHatch" -- (eggIndex: number | nil) auto-hatch is running on that egg, or stopped
 	| "Notify" -- (text) short message for the player
 	| "Sfx" -- (soundId) a sound only this player hears (purchase, rebirth)
-	| "TrainingGain" -- (strength gained: number, bonus: boolean) display only
 
 local ALL: { EventName } = {
 	"EquipMold",
@@ -55,12 +51,9 @@ local ALL: { EventName } = {
 	"FuseSpore",
 	"Rebirth",
 	"TrainingTap",
-	"EnterZone",
 	"LeaveZone",
-	"TeleportZone",
 	"BuyProduct",
 	"State",
-	"PortalOffer",
 	"FightStart",
 	"FightUpdate",
 	"FightUnits",
@@ -70,7 +63,6 @@ local ALL: { EventName } = {
 	"AutoHatch",
 	"Notify",
 	"Sfx",
-	"TrainingGain",
 }
 
 -- Sent every tick and only the newest matters: a lost one is replaced by the

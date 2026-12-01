@@ -11,6 +11,10 @@ Read [CLAUDE.md](CLAUDE.md) and [TEAM_WORKFLOW.md](TEAM_WORKFLOW.md) first.
 Tunables not in the sheet yet: `src/shared/Config/GameConfig.luau` (aura, health, layout,
 patterns). Robux prices and product IDs: `src/shared/Config/Monetization.luau`.
 
+## Playtest the combined place
+
+Open the [combined handoff place](playtest/MoldEvolution-Combined-Handoff.rbxl) in Roblox Studio and press **Play**. See the [playtest checklist](PLAYTEST.md) for checks and Studio test commands.
+
 ## Run it
 
 ```
@@ -19,7 +23,7 @@ rojo build -o MoldEvolution.rbxl     # first time: open this file in Studio
 rojo serve                           # then connect the Rojo plugin
 ```
 
-Output should show `[Mold Evolution] Server started - BUILD m3`. If it does not, Rojo is not syncing.
+Output should show `[Mold Evolution] Server started - BUILD combined-handoff`. If it does not, Rojo is not syncing.
 
 ## Friend: drop in art
 

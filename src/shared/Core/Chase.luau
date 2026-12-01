@@ -89,14 +89,14 @@ for i, m in Chase.MODES do
 end
 
 --- The unit area of an arena, in studs from its centre. Sides and the far
---- wall leave `wallMargin`; the entrance side (+z) stops where the patrol
---- patterns stop, `(half - unitMargin) x patternLimit`, so the entrance strip
---- stays out of aura range.
+--- wall leave `wallMargin`; the entrance side (+z) keeps enough clearance
+--- for the largest aura, the widest unit and the lunge allowance.
 function Chase.arenaBounds(
 	arenaSize: number,
 	unitMargin: number,
 	wallMargin: number,
-	patternLimit: number
+	patternLimit: number,
+	entranceClearance: number
 ): Bounds
 	local half = arenaSize / 2
 	local side = half - wallMargin
@@ -104,7 +104,8 @@ function Chase.arenaBounds(
 		minX = -side,
 		maxX = side,
 		minZ = -side,
-		maxZ = (half - unitMargin) * patternLimit,
+		-- Keep the enemy body out of reach even with the largest aura.
+		maxZ = math.min((half - unitMargin) * patternLimit, half - entranceClearance - 1),
 	}
 end
 
