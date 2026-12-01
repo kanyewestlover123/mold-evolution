@@ -6,16 +6,14 @@ local Balance = require("../src/shared/Config/Balance")
 local params = Balance.params
 
 return {
-	["matches the sheet's Simulator example (3,780,000)"] = function()
-		-- Simulator tab: Trained 1000, mold 5 (x100), spore power 20, level 50,
-		-- 10 rebirths, no VIP -> 3,780,000.
-		local is = Strength.infectionStrength(1000, Balance.molds[5].multiplier, 20, 50, 10, 1)
-		assert(math.abs(is - 3780000) < 1e-6, `got {is}`)
+	["Trained 1000, mold 5 (x100), spore power 20, 10 rebirths, no VIP = 2,520,000"] = function()
+		local is = Strength.infectionStrength(1000, Balance.molds[5].multiplier, 20, 10, 1)
+		assert(math.abs(is - 2520000) < 1e-6, `got {is}`)
 	end,
 
 	["VIP multiplies the whole result by 1.25"] = function()
-		local base = Strength.infectionStrength(10, 1, 0, 0, 0, 1)
-		local vip = Strength.infectionStrength(10, 1, 0, 0, 0, params.vipMultiplier)
+		local base = Strength.infectionStrength(10, 1, 0, 0, 1)
+		local vip = Strength.infectionStrength(10, 1, 0, 0, params.vipMultiplier)
 		assert(math.abs(vip / base - 1.25) < 1e-9)
 	end,
 

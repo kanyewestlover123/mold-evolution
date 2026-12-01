@@ -152,3 +152,12 @@ Selim's `main` commit (b43b41d, "Combine Mold Evolution gameplay, art, and Studi
 - **Manifest:** removed the rows only the replaced UI and animation used (`ui_icon_*`, `fx_unit_windup`, `fx_egg_open`, `sfx_unit_windup`, `sfx_egg_shake`). `ui_teleport` stays because Selim's `Ui.luau` names it.
 
 All gates green (`python scripts/check.py`, 76 specs). Not played in Studio after the merge.
+
+### Lord's playtest fixes, 1 December
+
+- **Strength only grows from training.** Level no longer adds +1% strength (`Core/Strength`): XP from fights only counts toward rebirth, so clearing a zone never raises strength. CLAUDE.md and PLAYTEST 3.5 updated. **Lord:** the sheet's Simulator tab still has the level term.
+- **Level panel:** now small, under the boost buttons on the left, so the middle of the screen stays clear. The green "Petri Dish · +4/sec, Click for a bonus" line is gone; the hint panel hides while training.
+- **+N each second:** while training, the server sends the strength that second's training added (`TrainingGain` remote) and the client pops "+N" over the character once a second. Bonus clicks only bump the counter.
+- **Trainer signs:** show the tier multiplier ("x8"), not raw training per second. Six signs (Wet Sponge, Compost Heap, Rotten Log, Glowing Spore Pod, Crystal Cave Vent, Lava Vent) showed as empty boxes: a TextScaled label first laid out while out of range never got text. Pixel-sized signs (`sign` with `lineHeight`) now use a fixed text size and grow to fit their text.
+
+Checked in Studio Play: all 11 trainer signs render and fit, "+4" arrives once a second on the Petri Dish, Level 0 -> 100 leaves strength unchanged, no script errors.

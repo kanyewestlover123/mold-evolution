@@ -13,6 +13,7 @@ local Progression = require(Shared.Core.Progression)
 local Economy = require(Shared.Core.Economy)
 
 local DataService = require(script.Parent.DataService)
+local PlayerService = require(script.Parent.PlayerService)
 local WorldService = require(script.Parent.WorldService)
 
 local TrainingService = {}
@@ -71,13 +72,22 @@ local function update(player: Player, now: number, tapped: boolean)
 		session = { pad = key, character = character, nextGain = now + 1 }
 		sessions[player] = session
 	end
-	local gain = if tapped then rep else 0
+	local bonus = if tapped then rep else 0
+	local timed = 0
 	if now >= session.nextGain then
 		session.nextGain = math.max(session.nextGain + 1, now + 0.1)
-		gain += passive
+		timed = passive
 	end
-	if gain > 0 then
-		data.trainedIS += gain
+	if bonus + timed > 0 then
+		data.trainedIS += bonus
+		if timed > 0 then
+			-- Display only: the client pops "+N" over the character once a
+			-- second, N = the shown strength (IS) this second's training added.
+			local before = PlayerService.infectionStrength(player)
+			data.trainedIS += timed
+			local shown = PlayerService.infectionStrength(player) - before
+			Net.server("TrainingGain"):FireClient(player, shown)
+		end
 		player:SetAttribute("TrainingPulse", workspace:GetServerTimeNow())
 		DataService.changed(player)
 	end

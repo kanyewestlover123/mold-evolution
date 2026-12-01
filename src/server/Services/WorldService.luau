@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
@@ -86,6 +87,29 @@ end
 -- `width` should stay below the spacing between stands in that row.
 local SIGN_LINE_STUDS = 2
 local SIGN_NEAR_LIMIT_STUDS = 24
+-- Pixel-sized signs (`lineHeight` given): one line is this tall, with text this
+-- big. Their text is NOT TextScaled: a TextScaled label that is first laid out
+-- while its sign is beyond MaxDistance (size 0) keeps empty text bounds when it
+-- comes into range, so the sign shows as an empty box.
+local SIGN_LINE_PX = 28
+local SIGN_TEXT_PX = 22
+local SIGN_PAD_PX = 24
+local SIGN_FONT = Enum.Font.FredokaOne
+
+-- Widest line of `lines` in pixels at the sign's text size.
+local function textWidth(lines: string): number
+	local ok, size = pcall(function()
+		return TextService:GetTextSize(lines, SIGN_TEXT_PX, SIGN_FONT, Vector2.new(4000, 4000))
+	end)
+	if ok then
+		return size.X
+	end
+	local longest = 0
+	for _, line in lines:split("\n") do
+		longest = math.max(longest, #line)
+	end
+	return longest * SIGN_TEXT_PX * 0.55
+end
 
 local function sign(
 	model: Model,
@@ -105,7 +129,10 @@ local function sign(
 	gui.Name = "InfoSign"
 	local signHeight = (newlines + 1) * (lineHeight or SIGN_LINE_STUDS)
 	gui.Size = if lineHeight
-		then UDim2.fromOffset((width or 9) * 11, (newlines + 1) * 28)
+		then UDim2.fromOffset(
+			math.max((width or 9) * 11, textWidth(lines) + SIGN_PAD_PX),
+			(newlines + 1) * SIGN_LINE_PX
+		)
 		else UDim2.fromScale(width or 9, signHeight)
 	-- Bottom edge 2.2 studs above the top, clear of the placeholder ID label.
 	local bounds, extent = model:GetBoundingBox()
@@ -126,8 +153,13 @@ local function sign(
 	t.BorderSizePixel = 0
 	t.TextColor3 = Color3.fromHex("F4F7F2")
 	t.TextStrokeTransparency = 0
-	t.TextScaled = true
-	t.Font = Enum.Font.FredokaOne
+	if lineHeight then
+		t.TextScaled = false
+		t.TextSize = SIGN_TEXT_PX
+	else
+		t.TextScaled = true
+	end
+	t.Font = SIGN_FONT
 	if accent then
 		local rounding = Instance.new("UICorner")
 		rounding.CornerRadius = UDim.new(0.2, 0)
@@ -586,9 +618,6 @@ local function buildHub()
 	for i, tier in Balance.training do
 		local x = if i <= 5 then -37 else -60
 		local z = 13 - ((i - 1) % 5) * 16
-		local gain = tier.perRep
-			* Balance.params.baseGainPerRep
-			* GameConfig.training.passiveRepsPerSecond
 		local requirement = if tier.rebirthsNeeded == 0
 			then ""
 			else `\n{tier.rebirthsNeeded} rebirths`
@@ -596,7 +625,7 @@ local function buildHub()
 			tostring(i),
 			tier.id,
 			Vector3.new(x, y, z),
-			`{i}  ·  {tier.name}\n+{short(gain)}/sec{requirement}`,
+			`{i}  ·  {tier.name}\nx{short(tier.perRep)}{requirement}`,
 			Color3.fromHex(TRAINING_COLORS[i]),
 			i
 		)
@@ -606,7 +635,7 @@ local function buildHub()
 		"vip",
 		vip.id,
 		Vector3.new(57, y, -48),
-		`{vip.name}\nVIP only`,
+		`{vip.name}\nx{short(vip.perRep)}  ·  VIP only`,
 		GOLD,
 		#TRAINING_COLORS + 1
 	)

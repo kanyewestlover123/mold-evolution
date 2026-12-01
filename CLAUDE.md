@@ -50,13 +50,13 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 ## Strength, XP, rebirth
 
 ```
-IS = Trained x MoldMultiplier x (1 + SporePower) x (1 + 0.01 x Level) x (1 + 0.02 x Rebirths) x VIP
+IS = Trained x MoldMultiplier x (1 + SporePower) x (1 + 0.02 x Rebirths) x VIP
 ```
 
 - `Trained` grows while standing on an unlocked pad. Each second grants four training reps. Click or tap to add one rep at a time, up to two per second. A rep scales with pad tier and training boost. Total IS is shown to the player.
 - `MoldMultiplier` is the multiplier of the mold the player wears. Mold multipliers are visible in the shop and inventory.
 - `SporePower` is the sum of equipped spores' power, including Gold (x2) and Rainbow (x4) versions.
-- `Level` comes from XP earned by infecting units. +1% IS per level. The level cap is the current rebirth target: 100 before the first rebirth, then 125, 175, 225 (+50 per rebirth).
+- `Level` comes from XP earned by infecting units. Level adds **no** strength: it only gates rebirth, so clearing zones never raises IS. The level cap is the current rebirth target: 100 before the first rebirth, then 125, 175, 225 (+50 per rebirth).
 - `Rebirths` give +2% IS each. `VIP` is x1.25 for VIP owners, otherwise x1.
 - **Rebirth** needs the current rebirth target level only (100, then 125, then +50 each time; `Progression.rebirthLevel`). It resets `Trained` and level. It keeps coins, molds, spores, zone unlocks and the rebirth count. XP needed per rebirth rises slowly with rebirth count (see the `Rebirth` tab). Rebirths are meant to be frequent, about 5 to 10 minutes early on.
 - Rebirths gate training tiers. They do **not** add pet slots.

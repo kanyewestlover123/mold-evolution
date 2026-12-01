@@ -80,23 +80,17 @@ local function rebirthScreen(): (TextLabel, Frame, TextLabel, TextButton)
 end
 
 local function trainingGuide(root: Frame, player: Player)
-	local panel = View.panel(root, "HubGuide", at(0.5, -168, 0, 74), size(336, 36))
+	local panel = View.panel(root, "HubGuide", at(0.5, -168, 0, 10), size(336, 36))
 	local guide = View.label(panel, "Direction", "", size(10, 0), size(316, 36), 16)
 	local function renderGuide()
 		local status = player:GetAttribute("TrainingStatus")
-		local rate = player:GetAttribute("TrainingRate")
-		panel.Visible = player:GetAttribute("ActiveZone") == nil
-		if typeof(rate) == "number" then
-			local input = if Input.TouchEnabled then "Tap" else "Click"
-			local station = if typeof(status) == "string" then status else "Training"
-			guide.Text = `{station}   ·   +{Ui.short(rate)}/sec\n{input} for a bonus`
-			guide.TextColor3 = color.green
-		else
-			guide.Text = if typeof(status) == "string"
-				then status
-				else "Training ←    ·    Zone 1 straight ahead"
-			guide.TextColor3 = if status then color.yellow else color.text
-		end
+		local training = typeof(player:GetAttribute("TrainingRate")) == "number"
+		-- While training, the +N pop-ups over the character are the feedback.
+		panel.Visible = player:GetAttribute("ActiveZone") == nil and not training
+		guide.Text = if typeof(status) == "string"
+			then status
+			else "Training ←    ·    Zone 1 straight ahead"
+		guide.TextColor3 = if status then color.yellow else color.text
 	end
 	player:GetAttributeChangedSignal("TrainingRate"):Connect(renderGuide)
 	player:GetAttributeChangedSignal("TrainingStatus"):Connect(renderGuide)
@@ -162,12 +156,13 @@ function HudController.start()
 	local coins =
 		View.label(stats, "Coins", "—", size(97, 77), size(113, 23), 20, color.yellow, right)
 
-	local xpPanel = View.panel(root, "ui_xp_level", at(0.5, -168, 0, 10), size(336, 56))
+	-- Small, under the boosts on the left: the middle of the screen stays clear.
+	local xpPanel = View.panel(root, "ui_xp_level", size(12, 176), size(224, 42))
 	local level =
-		View.label(xpPanel, "Level", "Level —", size(13, 7), size(120, 24), 20, nil, left)
-	local xp = View.label(xpPanel, "XP", "", size(142, 8), size(180, 22), 15, color.muted, right)
-	local xpFill = View.bar(xpPanel, "Bar", size(13, 37), size(310, 8), color.blue)
-	local vip = View.label(xpPanel, "VIP", "VIP", size(121, 8), size(35, 22), 13, color.yellow)
+		View.label(xpPanel, "Level", "Level —", size(10, 4), size(96, 19), 15, nil, left)
+	local xp = View.label(xpPanel, "XP", "", size(104, 5), size(110, 17), 12, color.muted, right)
+	local xpFill = View.bar(xpPanel, "Bar", size(10, 28), size(204, 6), color.blue)
+	local vip = View.label(xpPanel, "VIP", "VIP", size(86, 5), size(30, 17), 11, color.yellow)
 	vip.Visible = false
 
 	local dock = Ui.layer(root, "Actions", at(1, -12, 0, 12), size(76, 286))
@@ -233,9 +228,7 @@ function HudController.start()
 	)
 	offline.Visible = false
 	local previousTrained: number?
-	local previousStrength = 0
 	local gainBillboard: BillboardGui?
-	local hubHandlesTrainingGain = script.Parent:FindFirstChild("HubController") ~= nil
 	local function gain(amount: number)
 		local character = player.Character
 		local part = character and character:FindFirstChild("HumanoidRootPart")
@@ -261,10 +254,18 @@ function HudController.start()
 			Ui.text(gainBillboard, "Gain", `+{Ui.short(amount)}`, size(0, 40), size(132, 35), 29)
 		label.Name = "FloatingGain"
 		label.TextColor3 = color.green
-		TweenService:Create(label, TweenInfo.new(0.46, Enum.EasingStyle.Quart), {
+		-- One pop a second: rise, hold, then fade before the next one lands.
+		TweenService:Create(label, TweenInfo.new(0.9, Enum.EasingStyle.Quart), {
 			Position = size(0, 0),
 		}):Play()
-		task.delay(0.46, function()
+		local fade =
+			TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.55)
+		TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
+		local outline = label:FindFirstChildOfClass("UIStroke")
+		if outline then
+			TweenService:Create(outline, fade, { Transparency = 1 }):Play()
+		end
+		task.delay(0.9, function()
 			label:Destroy()
 		end)
 		Ui.pop(strength)
@@ -299,18 +300,22 @@ function HudController.start()
 		accept.Text = if s.canRebirth then "REBIRTH!" else `REQUIRES LEVEL {requiredLevel}`
 		accept.Interactable = s.canRebirth
 		offline.Visible = s.offline == true
-		if
-			previousTrained
-			and s.trainedIS > previousTrained
-			and s.infectionStrength > previousStrength
-		then
-			if hubHandlesTrainingGain then
-				Ui.pop(strength)
-			else
-				gain(s.infectionStrength - previousStrength)
-			end
+		-- Bonus clicks only bump the counter; the "+N" pop comes once a second
+		-- from the server (TrainingGain below).
+		if previousTrained and s.trainedIS > previousTrained then
+			Ui.pop(strength)
 		end
-		previousTrained, previousStrength = s.trainedIS, s.infectionStrength
+		previousTrained = s.trainedIS
+	end)
+	task.spawn(function()
+		local remote = Net.client("TrainingGain")
+		if remote then
+			remote.OnClientEvent:Connect(function(amount: unknown)
+				if typeof(amount) == "number" and amount > 0 then
+					gain(amount)
+				end
+			end)
+		end
 	end)
 	local toastPanel = View.panel(root, "Notification", at(0.5, -213, 1, -94), size(426, 38))
 	toastPanel.ZIndex = 25

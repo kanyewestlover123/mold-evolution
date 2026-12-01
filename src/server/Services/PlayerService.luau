@@ -74,7 +74,6 @@ function PlayerService.infectionStrength(player: Player): number
 		d.trainedIS,
 		if mold then mold.multiplier else 1,
 		PlayerService.sporePower(d),
-		d.level,
 		d.rebirths,
 		vip
 	)
