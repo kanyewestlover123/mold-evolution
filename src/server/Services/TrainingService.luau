@@ -62,7 +62,12 @@ local function update(player: Player, now: number, tapped: boolean)
 	end
 
 	local boost = Economy.boostMultiplier(data.purchases.trainingBoostSteps)
-	local rep = Progression.gainPerRep(tier.perRep, Balance.params.baseGainPerRep, boost)
+	local rep = Progression.gainPerRep(
+		tier.perRep,
+		Balance.params.baseGainPerRep,
+		boost,
+		PlayerService.trainingMultiplier(data)
+	)
 	local passive = rep * config.passiveRepsPerSecond
 	player:SetAttribute("TrainingRate", passive)
 	player:SetAttribute("TrainingStatus", tier.name)
@@ -81,12 +86,9 @@ local function update(player: Player, now: number, tapped: boolean)
 	if bonus + timed > 0 then
 		data.trainedIS += bonus
 		if timed > 0 then
-			-- Display only: the client pops "+N" over the character once a
-			-- second, N = the shown strength (IS) this second's training added.
-			local before = PlayerService.infectionStrength(player)
+			-- Display only: the client pops "+N" over the character once a second.
 			data.trainedIS += timed
-			local shown = PlayerService.infectionStrength(player) - before
-			Net.server("TrainingGain"):FireClient(player, shown)
+			Net.server("TrainingGain"):FireClient(player, timed)
 		end
 		player:SetAttribute("TrainingPulse", workspace:GetServerTimeNow())
 		DataService.changed(player)

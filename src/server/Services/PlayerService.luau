@@ -63,19 +63,20 @@ function PlayerService.sporePower(data: DataService.Data): number
 	return Strength.sporePower(equipped, rarityPower, params)
 end
 
+--- Strength comes only from training: it is the trained total.
 function PlayerService.infectionStrength(player: Player): number
 	local d = DataService.get(player)
-	if not d then
-		return 0
-	end
+	return if d then d.trainedIS else 0
+end
+
+--- Mold, spores, rebirths and VIP multiply each training rep (not strength).
+function PlayerService.trainingMultiplier(d: DataService.Data): number
 	local mold = moldById[d.equippedMold]
-	local vip = if d.purchases.vip then params.vipMultiplier else 1
-	return Strength.infectionStrength(
-		d.trainedIS,
+	return Strength.trainingMultiplier(
 		if mold then mold.multiplier else 1,
 		PlayerService.sporePower(d),
 		d.rebirths,
-		vip
+		if d.purchases.vip then params.vipMultiplier else 1
 	)
 end
 
@@ -142,6 +143,7 @@ local function snapshot(player: Player): { [string]: any }?
 		trainedIS = d.trainedIS,
 		infectionStrength = PlayerService.infectionStrength(player),
 		moldMultiplier = if mold then mold.multiplier else 1,
+		trainingMultiplier = PlayerService.trainingMultiplier(d),
 		sporePower = PlayerService.sporePower(d),
 		xp = d.xp,
 		xpToMax = PlayerService.xpToMax(d),

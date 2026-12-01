@@ -141,8 +141,8 @@ local function render()
 	local vipPerks = Monetization.vip
 	local vipPower = if vipMultiplier == vipPerks.coinMultiplier
 			and vipMultiplier == vipPerks.xpMultiplier
-		then `×{vipMultiplier} strength, coins & XP`
-		else `×{vipMultiplier} strength · ×{vipPerks.coinMultiplier} coins · ×{vipPerks.xpMultiplier} XP`
+		then `×{vipMultiplier} training, coins & XP`
+		else `×{vipMultiplier} training · ×{vipPerks.coinMultiplier} coins · ×{vipPerks.xpMultiplier} XP`
 	featured({
 		kind = "vip",
 		title = "VIP",

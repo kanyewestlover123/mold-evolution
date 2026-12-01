@@ -54,10 +54,15 @@ function Progression.canRebirth(level: number, rebirths: number?): boolean
 	return level >= Progression.rebirthLevel(rebirths or 0)
 end
 
---- Training gain per rep = tier multiplier x base gain x training boost.
---- VIP is NOT applied here: it is already a factor of the IS formula.
-function Progression.gainPerRep(perRep: number, baseGain: number, trainingBoost: number): number
-	return perRep * baseGain * trainingBoost
+--- Training gain per rep = tier multiplier x base gain x training boost
+--- x the player's multiplier (mold, spores, rebirths, VIP; Strength.trainingMultiplier).
+function Progression.gainPerRep(
+	perRep: number,
+	baseGain: number,
+	trainingBoost: number,
+	multiplier: number
+): number
+	return perRep * baseGain * trainingBoost * multiplier
 end
 
 --- Can this player use this training object?

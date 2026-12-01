@@ -93,7 +93,7 @@ GameConfig.fight = {
 	recommendedContactFraction = 0.35, -- time inside aura while kiting and switching targets
 	recommendedBossContactSeconds = 8,
 	zonesPerMoldStep = 2,
-	underTierBossSeconds = 30,
+	underTierDamageFactor = 0.5, -- aura damage x this per missing mold tier (never a cap)
 	clientStateRate = 10, -- unit health updates sent to the owner per second
 	-- The client draws units this far in the past so it always has two
 	-- snapshots to blend. The server checks hits against the same moment

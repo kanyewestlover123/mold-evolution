@@ -28,8 +28,8 @@ function ExpeditionController.start()
 			local tier = gate:GetAttribute("RecommendedMoldTier") or 1
 			status.Text = if open
 				then (if tier > 1
-					then `{strength} IS  ·  TIER {tier}+ MOLD`
-					else `{strength} IS SUGGESTED`)
+					then `{strength} STRENGTH  ·  TIER {tier}+ MOLD`
+					else `{strength} STRENGTH SUGGESTED`)
 				else "INFECT ALL ENEMIES TO PASS"
 			status.TextColor3 = if open then Color3.fromHex("BCEAFF") else Color3.fromHex("FFBCB4")
 		end

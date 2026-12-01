@@ -34,8 +34,7 @@ return {
 		local previous = 0
 		for zone, definition in Balance.zones do
 			local strength = Aura.recommendedStrength(zone)
-			local dps =
-				Aura.damage(strength, Aura.recommendedTier(zone), zone, definition.bossHealth)
+			local dps = Aura.damage(strength, Aura.recommendedTier(zone), zone)
 			assert(strength > previous and strength > definition.recommendedIS, definition.name)
 			assert(
 				definition.bossHealth / dps <= config.recommendedBossContactSeconds,
@@ -131,10 +130,12 @@ return {
 				assert(Aura.radius(i) > Aura.radius(i - 1))
 			end
 		end
-		local zone = Balance.zones[15]
-		local damage = Aura.damage(1e12, 2, 15, zone.bossHealth)
-		assert(zone.bossHealth / damage >= 180)
-		assert(Aura.damage(1e12, 8, 15, zone.bossHealth) > damage)
+		-- Under tier: less damage per point of strength, but never a cap.
+		local factor = GameConfig.fight.underTierDamageFactor
+		local low = Aura.damage(1e6, 2, 15)
+		assert(math.abs(low - Aura.damage(1e6, 8, 15) * factor ^ 6) < 1e-6)
+		assert(Aura.damage(2e6, 2, 15) == 2 * low)
+		assert(Aura.damage(1e6, 20, 15) == Aura.damage(1e6, 8, 15))
 	end,
 
 	["training tiers unlock in rising rebirth order"] = function()

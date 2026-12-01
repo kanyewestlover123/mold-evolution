@@ -148,9 +148,7 @@ function InventoryController.start()
 		end,
 		color.pink
 	)
-	Ui.button(sporePage, "GoFuse", "FUSE", size(504, 219), size(154, 47), function()
-		HudController.open("ui_fuse")
-	end, color.orange)
+	-- Fusing happens only at the Fuse Station in the hub (no button here).
 	local equipBest = Ui.button(
 		sporePage,
 		"EquipBest",

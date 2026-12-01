@@ -14,6 +14,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
@@ -23,6 +24,7 @@ local Chase = require(Shared.Core.Chase)
 
 local Effects = require(script.Parent.Parent.MoldEffects)
 local Ui = require(script.Parent.Parent.Ui)
+local Theme = require(script.Parent.Parent.Theme)
 local HudView = require(script.Parent.Parent.HudView)
 local FightUi = require(script.Parent.Parent.FightUi)
 
@@ -66,6 +68,7 @@ local healthPanel: GuiObject
 local healthFill: Frame
 local healthPercent: TextLabel
 local objectivePanel: Frame
+local shownHealth: number? = nil -- last health drawn, to spot hits
 local objective: TextLabel
 local zoneTitle: TextLabel
 
@@ -101,6 +104,48 @@ local function clear()
 		current = nil
 	end
 	healthPanel.Visible = false
+	shownHealth = nil
+end
+
+-- Green when full, yellow at half, red when nearly disinfected.
+local function healthColor(fraction: number): Color3
+	if fraction > 0.5 then
+		return color.yellow:Lerp(color.green, (fraction - 0.5) / 0.5)
+	end
+	return color.red:Lerp(color.yellow, fraction / 0.5)
+end
+
+local function drawHealth(health: number, maxHealth: number)
+	local fraction = math.clamp(health / maxHealth, 0, 1)
+	healthFill.Size = UDim2.fromScale(fraction, 1)
+	healthFill.BackgroundColor3 = healthColor(fraction)
+	healthPercent.Text = `{math.ceil(health)} / {maxHealth} HP`
+	local previous = shownHealth
+	shownHealth = health
+	if previous and health < previous - 0.01 then
+		-- A hit: the panel flashes red and "-N" drops off the bar.
+		healthPanel.BackgroundColor3 = color.red
+		TweenService:Create(healthPanel, TweenInfo.new(0.45), {
+			BackgroundColor3 = Color3.fromHex("26332D"),
+		}):Play()
+		local pop = Ui.text(
+			healthPanel,
+			"Damage",
+			`-{math.ceil(previous - health)}`,
+			at(fraction, -6, 0, -26),
+			size(60, 26),
+			24
+		)
+		pop.Name = "DamagePop"
+		pop.TextColor3 = color.red
+		TweenService:Create(pop, TweenInfo.new(0.7, Enum.EasingStyle.Quad), {
+			Position = at(fraction, -6, 0, -44),
+			TextTransparency = 1,
+		}):Play()
+		task.delay(0.7, function()
+			pop:Destroy()
+		end)
+	end
 end
 
 local function enemyBar(model: Model): Frame
@@ -149,9 +194,7 @@ local function makeHighlight(model: Model): Highlight
 end
 
 local function showObjective(view: View)
-	local risk = if view.info.stake > 0
-		then `  ·  {Ui.short(view.info.stake)} coins at risk`
-		else ""
+	local risk = if view.info.stake > 0 then `\n{Ui.short(view.info.stake)} coins at risk` else ""
 	local target = if view.remaining == 1 then "enemy" else "enemies"
 	objective.Text = `{view.remaining} {target} left{risk}`
 	objective.TextColor3 = color.text
@@ -225,8 +268,7 @@ local function onStart(info: any)
 	showObjective(view)
 	objectivePanel.Visible = true
 	healthPanel.Visible = true
-	healthFill.Size = UDim2.fromScale(1, 1)
-	healthPercent.Text = "100%"
+	drawHealth(info.maxHealth, info.maxHealth)
 	zoneTitle.Text = `Zone {info.zone}  ·  {info.name}`
 	Assets.playMusic(musicFor(info.zone))
 end
@@ -236,9 +278,7 @@ local function onUpdate(health: number, unitHealth: { number })
 	if not v then
 		return
 	end
-	local fraction = math.clamp(health / v.info.maxHealth, 0, 1)
-	healthFill.Size = UDim2.fromScale(fraction, 1)
-	healthPercent.Text = `{math.round(fraction * 100)}%`
+	drawHealth(health, v.info.maxHealth)
 	for i, hp in unitHealth do
 		local u = v.units[i]
 		if u and not u.infected then
@@ -332,7 +372,7 @@ local function onEvent(kind: string, arg: any)
 		end
 		objective.Text = if v.info.finalZone
 			then `Cash out to bank {payout} coins`
-			else `Bank {payout} coins or enter the next zone`
+			else `Cash out {payout} coins\nor enter the next zone`
 		objective.TextColor3 = color.yellow
 	end
 end
@@ -490,33 +530,25 @@ function FightController.start()
 	local rootGui = Ui.root()
 	local left = Enum.TextXAlignment.Left
 	local right = Enum.TextXAlignment.Right
-	objectivePanel = HudView.panel(rootGui, "FightObjective", at(0.5, -168, 0, 74), size(336, 36))
+	-- Left column, in the boosts' slot (the boosts hide during a run), so the
+	-- middle of the arena stays clear.
+	objectivePanel = HudView.panel(rootGui, "FightObjective", size(12, 124), size(224, 70))
 	objectivePanel.Visible = false
-	objective = HudView.label(objectivePanel, "Goal", "", size(10, 0), size(316, 36), 16)
+	zoneTitle =
+		HudView.label(objectivePanel, "Zone", "", size(10, 5), size(204, 16), 13, color.muted)
+	objective = HudView.label(objectivePanel, "Goal", "", size(10, 22), size(204, 44), 17)
+	objective.TextWrapped = true
+
+	-- YOUR health only: green when full, yellow at half, red when nearly
+	-- disinfected, so it never reads like the red enemy bars over the units.
 	healthPanel = HudView.panel(rootGui, "ui_health_bar", at(0.5, -168, 1, -73), size(336, 61))
 	healthPanel.Visible = false
-	zoneTitle = HudView.label(healthPanel, "Zone", "", size(14, 6), size(229, 20), 15, nil, left)
-	HudView.label(
-		healthPanel,
-		"Health",
-		"HEALTH",
-		size(14, 28),
-		size(58, 15),
-		11,
-		color.muted,
-		left
-	)
-	healthPercent = HudView.label(
-		healthPanel,
-		"Percent",
-		"",
-		size(162, 27),
-		size(78, 16),
-		14,
-		color.text,
-		right
-	)
-	healthFill = HudView.bar(healthPanel, "Bar", size(14, 45), size(226, 7), color.red)
+	HudView.label(healthPanel, "Health", "YOUR HEALTH", size(14, 6), size(130, 18), 15, nil, left)
+	healthPercent =
+		HudView.label(healthPanel, "Percent", "", size(150, 6), size(90, 18), 15, color.text, right)
+	healthFill = HudView.bar(healthPanel, "Bar", size(14, 30), size(226, 18), color.green)
+	local bar = healthFill.Parent :: Frame
+	Theme.stroke(bar, color.ink, 2)
 	HudView.button(healthPanel, "Leave", "Leave", size(252, 8), size(75, 45), function()
 		Net.send("LeaveZone")
 	end, color.red)

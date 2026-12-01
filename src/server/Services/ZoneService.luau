@@ -173,6 +173,14 @@ local function enter(player: Player, zone: number, stake: number)
 	sendStart(player, a)
 end
 
+-- Studio QA only (DevService): start a fresh run in any zone at its entrance.
+function ZoneService.devEnter(player: Player, zone: number)
+	ZoneService.leave(player, false)
+	enter(player, zone, 0)
+	previousPosition[player] = nil
+	WorldService.teleport(player, WorldService.arenaEntrance(zone))
+end
+
 local function rewardXp(player: Player, a: Active, unitIndex: number)
 	local d = DataService.get(player)
 	if not d then
@@ -256,12 +264,7 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 
 	local tier = Aura.tier(data.equippedMold)
 	rules.auraRadius = Aura.radius(tier)
-	local damage = Aura.damage(
-		PlayerService.infectionStrength(player),
-		tier,
-		a.zone,
-		Balance.zones[a.zone].bossHealth
-	)
+	local damage = Aura.damage(PlayerService.infectionStrength(player), tier, a.zone)
 	local events = Fight.step(a.state, t, dt, px, pz, xs, zs, damage, rules)
 	local fightEvent = Net.server("FightEvent")
 	for _, e in events do

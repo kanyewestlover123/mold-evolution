@@ -6,15 +6,21 @@ local Balance = require("../src/shared/Config/Balance")
 local params = Balance.params
 
 return {
-	["Trained 1000, mold 5 (x100), spore power 20, 10 rebirths, no VIP = 2,520,000"] = function()
-		local is = Strength.infectionStrength(1000, Balance.molds[5].multiplier, 20, 10, 1)
-		assert(math.abs(is - 2520000) < 1e-6, `got {is}`)
+	["mold 5 (x100), spore power 20, 10 rebirths, no VIP = training multiplier 2,520"] = function()
+		local m = Strength.trainingMultiplier(Balance.molds[5].multiplier, 20, 10, 1)
+		assert(math.abs(m - 2520) < 1e-6, `got {m}`)
 	end,
 
-	["VIP multiplies the whole result by 1.25"] = function()
-		local base = Strength.infectionStrength(10, 1, 0, 0, 1)
-		local vip = Strength.infectionStrength(10, 1, 0, 0, params.vipMultiplier)
+	["VIP multiplies the training multiplier by 1.25"] = function()
+		local base = Strength.trainingMultiplier(1, 0, 0, 1)
+		local vip = Strength.trainingMultiplier(1, 0, 0, params.vipMultiplier)
 		assert(math.abs(vip / base - 1.25) < 1e-9)
+	end,
+
+	["strength only grows by training: the multiplier scales a rep, not strength"] = function()
+		local m = Strength.trainingMultiplier(Balance.molds[2].multiplier, 0, 0, 1)
+		assert(Progression.gainPerRep(1, 1, 1, m) == 10)
+		assert(Progression.gainPerRep(1, 1, 1, 1) == 1)
 	end,
 
 	["gold is x2 and rainbow is x4 of the spore's base power"] = function()
@@ -61,8 +67,9 @@ return {
 		assert(Progression.canRebirth(100))
 	end,
 
-	["training boost multiplies gain, VIP does not (it is in the IS formula)"] = function()
-		assert(Progression.gainPerRep(4, 1, 3) == 12)
+	["training boost and the multiplier both scale a rep"] = function()
+		assert(Progression.gainPerRep(4, 1, 3, 1) == 12)
+		assert(Progression.gainPerRep(4, 1, 3, 2.5) == 30)
 	end,
 
 	["Wet Sponge needs 2 rebirths; VIP altar needs VIP, not rebirths"] = function()

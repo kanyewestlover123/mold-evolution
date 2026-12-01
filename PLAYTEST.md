@@ -63,7 +63,7 @@ In either test, confirm the server and client build stamps and check that the mo
 | 3.2 | Bonus input | Clicking or tapping the world on a pad adds 1 Trained per accepted input. The server accepts at most two bonus inputs per second. |
 | 3.3 | Leaving or opening a menu | Stepping off immediately stops gains. Clicking or tapping an open menu does not count as bonus input. |
 | 3.4 | Locked tier | Wet Sponge at 0 rebirths shows the 2-rebirth requirement and grants no gains. The VIP altar requires VIP. |
-| 3.5 | IS shown | HUD IS = Trained x mold x (1+spores) x (1+0.02 Rebirths) x VIP. Level adds nothing, so clearing a zone never raises IS. |
+| 3.5 | Strength shown | HUD strength = Trained. Buying or wearing a mold, equipping spores, rebirthing and VIP leave strength unchanged and raise the "Training multiplier" line; training then gains rep x multiplier. Level adds nothing. |
 
 ## 4. Zones and fights
 

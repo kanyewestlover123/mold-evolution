@@ -36,7 +36,10 @@ local function rebirth(player: Player)
 	end
 	PlayerService.playSound(player, "sfx_rebirth")
 	local bonus = math.round(d.rebirths * Strength.REBIRTH_BONUS * 100)
-	PlayerService.notify(player, `Rebirth {d.rebirths}! You now have +{bonus}% strength.`)
+	PlayerService.notify(
+		player,
+		`Rebirth {d.rebirths}! Training now gives +{bonus}% more strength.`
+	)
 	DataService.changed(player)
 end
 

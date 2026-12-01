@@ -48,7 +48,7 @@ local function rebirthScreen(): (TextLabel, Frame, TextLabel, TextButton)
 	local title = Ui.heading(panel, "REBIRTH", function()
 		panel.Visible = false
 	end)
-	Ui.text(panel, "Benefit", "+2% STRENGTH PER REBIRTH", size(301, 9), size(255, 34), 18).TextColor3 =
+	Ui.text(panel, "Benefit", "+2% TRAINING MULTIPLIER", size(301, 9), size(255, 34), 18).TextColor3 =
 		color.yellow
 	local progress = Ui.bar(panel, "Progress", size(22, 74), size(576, 34), color.green)
 	local status = Ui.text(panel, "Status", "", size(22, 74), size(576, 31), 18)
@@ -63,7 +63,7 @@ local function rebirthScreen(): (TextLabel, Frame, TextLabel, TextButton)
 		local body = Ui.text(well, "Details", text, size(14, 43), size(252, 46), 18, true)
 		body.TextXAlignment = Enum.TextXAlignment.Left
 	end
-	summary("RESETS", "Trained strength\nLevel and XP", 22, color.red)
+	summary("RESETS", "Strength\nLevel and XP", 22, color.red)
 	summary("KEEPS", "Coins, molds, spores\nZone progress and rebirths", 318, color.green)
 	local accept = Ui.button(panel, "Confirm", "REBIRTH!", size(162, 248), size(296, 56), function()
 		local state = ClientState.data
@@ -80,17 +80,17 @@ local function rebirthScreen(): (TextLabel, Frame, TextLabel, TextButton)
 end
 
 local function trainingGuide(root: Frame, player: Player)
+	-- No standing text in the middle of the screen. The line only appears while
+	-- the player stands on a pad they cannot use yet ("Requires 2 rebirths").
 	local panel = View.panel(root, "HubGuide", at(0.5, -168, 0, 10), size(336, 36))
-	local guide = View.label(panel, "Direction", "", size(10, 0), size(316, 36), 16)
+	local guide = View.label(panel, "Direction", "", size(10, 0), size(316, 36), 16, color.yellow)
 	local function renderGuide()
 		local status = player:GetAttribute("TrainingStatus")
 		local training = typeof(player:GetAttribute("TrainingRate")) == "number"
-		-- While training, the +N pop-ups over the character are the feedback.
-		panel.Visible = player:GetAttribute("ActiveZone") == nil and not training
-		guide.Text = if typeof(status) == "string"
-			then status
-			else "Training ←    ·    Zone 1 straight ahead"
-		guide.TextColor3 = if status then color.yellow else color.text
+		panel.Visible = player:GetAttribute("ActiveZone") == nil
+			and not training
+			and typeof(status) == "string"
+		guide.Text = if typeof(status) == "string" then status else ""
 	end
 	player:GetAttributeChangedSignal("TrainingRate"):Connect(renderGuide)
 	player:GetAttributeChangedSignal("TrainingStatus"):Connect(renderGuide)
@@ -129,7 +129,7 @@ function HudController.start()
 	View.label(
 		stats,
 		"StrengthLabel",
-		"INFECTION STRENGTH",
+		"STRENGTH",
 		size(48, 9),
 		size(164, 15),
 		12,
@@ -212,6 +212,9 @@ function HudController.start()
 	local function updateActions()
 		local inZone = player:GetAttribute("ActiveZone") ~= nil
 		boosts.Visible = not inZone
+		-- In a run the zone/enemies box (FightController) takes the boosts' slot
+		-- and is taller, so the level panel moves down under it.
+		xpPanel.Position = if inZone then size(12, 200) else size(12, 176)
 		teleport.Visible = not inZone and screens.teleport ~= nil
 	end
 	player:GetAttributeChangedSignal("ActiveZone"):Connect(updateActions)
@@ -276,7 +279,7 @@ function HudController.start()
 		xpFill.Size =
 			UDim2.fromScale(if s.xpToMax > 0 then math.clamp(s.xp / s.xpToMax, 0, 1) else 0, 1)
 		strength.Text = Ui.short(s.infectionStrength)
-		detail.Text = `Mold ×{Ui.short(s.moldMultiplier)}  ·  Spores +{Ui.short(s.sporePower)}`
+		detail.Text = `Training multiplier ×{Ui.short(s.trainingMultiplier)}`
 		coins.Text = Ui.short(s.coins)
 		vip.Visible = s.vip
 		if s.canRebirth and not ready.Visible then

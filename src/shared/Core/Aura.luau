@@ -46,15 +46,13 @@ function Aura.recommendedStrength(zone: number): number
 	return math.ceil(strength / step) * step
 end
 
--- Higher zones resist undersized molds. The cap applies even to boosted strength.
-function Aura.damage(strength: number, tier: number, zone: number, bossHealth: number): number
+-- Higher zones resist undersized molds: each missing mold tier multiplies the
+-- aura damage by underTierDamageFactor. It is a penalty, never a cap, so more
+-- strength always clears faster.
+function Aura.damage(strength: number, tier: number, zone: number): number
 	local config = GameConfig.fight
-	local damage = strength * config.auraDamageMultiplier
-	local missing = Aura.recommendedTier(zone) - tier
-	if missing > 0 then
-		return math.min(damage, bossHealth / (config.underTierBossSeconds * missing))
-	end
-	return damage
+	local missing = math.max(0, Aura.recommendedTier(zone) - tier)
+	return strength * config.auraDamageMultiplier * config.underTierDamageFactor ^ missing
 end
 
 return Aura

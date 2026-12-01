@@ -10,6 +10,8 @@
 --   game.ServerStorage.DevCommand:Invoke("xp", 99999)     -- jumps to Level 100
 --   game.ServerStorage.DevCommand:Invoke("trained", 5000)
 --   game.ServerStorage.DevCommand:Invoke("clear", 5)      -- zonesCleared = 5
+--   game.ServerStorage.DevCommand:Invoke("zone", 5)       -- start a run in Zone 5
+--   game.ServerStorage.DevCommand:Invoke("mold", 3)       -- own and wear mold 3
 --   game.ServerStorage.DevCommand:Invoke("dump")          -- returns a summary
 --
 -- Applies to the first player in the server (Studio solo testing).
@@ -23,6 +25,7 @@ local Balance = require(ReplicatedStorage:WaitForChild("Shared").Config.Balance)
 
 local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
+local ZoneService = require(script.Parent.ZoneService)
 
 local DevService = {}
 
@@ -41,6 +44,13 @@ local function handle(cmd: string, amount: number?): any
 		d.trainedIS += n
 	elseif cmd == "clear" then
 		d.zonesCleared = math.clamp(math.floor(n), 0, #Balance.zones)
+	elseif cmd == "zone" then
+		ZoneService.devEnter(player, math.clamp(math.floor(n), 1, #Balance.zones))
+	elseif cmd == "mold" then
+		local mold = Balance.molds[math.clamp(math.floor(n), 1, #Balance.molds)]
+		d.ownedMolds[mold.id] = true
+		d.equippedMold = mold.id
+		PlayerService.refreshAppearance(player)
 	elseif cmd ~= "dump" then
 		return `unknown command {cmd}`
 	end

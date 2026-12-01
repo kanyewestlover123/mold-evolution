@@ -1,10 +1,12 @@
 --!strict
--- Strength: the Infection Strength (IS) formula from CLAUDE.md.
+-- Strength: the training multiplier formula from CLAUDE.md.
 --
---   IS = Trained x MoldMultiplier x (1 + SporePower) x (1 + 0.02 x Rebirths) x VIP
+--   Strength (IS) = Trained                     (only training raises it)
+--   Multiplier    = MoldMultiplier x (1 + SporePower) x (1 + 0.02 x Rebirths) x VIP
+--   Gain per rep  = tier x base gain x training boost x Multiplier
 --
--- Level gives no strength: XP from fights only counts toward rebirth, so
--- strength rises only from training (and the mold, spores, rebirths and VIP).
+-- The mold, spores, rebirths and VIP never add strength directly: they make
+-- each training rep worth more. Level gives nothing (XP only gates rebirth).
 -- Pure: numbers in, numbers out. The 0.02 is part of the design formula, not
 -- a tunable.
 
@@ -48,18 +50,14 @@ function Strength.sporePower(
 	return total
 end
 
-function Strength.infectionStrength(
-	trained: number,
+--- The multiplier on every training rep. It never changes strength by itself.
+function Strength.trainingMultiplier(
 	moldMultiplier: number,
 	sporePower: number,
 	rebirths: number,
 	vipMultiplier: number
 ): number
-	return trained
-		* moldMultiplier
-		* (1 + sporePower)
-		* (1 + REBIRTH_BONUS * rebirths)
-		* vipMultiplier
+	return moldMultiplier * (1 + sporePower) * (1 + REBIRTH_BONUS * rebirths) * vipMultiplier
 end
 
 return Strength

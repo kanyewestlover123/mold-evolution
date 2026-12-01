@@ -161,3 +161,15 @@ All gates green (`python scripts/check.py`, 76 specs). Not played in Studio afte
 - **Trainer signs:** show the tier multiplier ("x8"), not raw training per second. Six signs (Wet Sponge, Compost Heap, Rotten Log, Glowing Spore Pod, Crystal Cave Vent, Lava Vent) showed as empty boxes: a TextScaled label first laid out while out of range never got text. Pixel-sized signs (`sign` with `lineHeight`) now use a fixed text size and grow to fit their text.
 
 Checked in Studio Play: all 11 trainer signs render and fit, "+4" arrives once a second on the Petri Dish, Level 0 -> 100 leaves strength unchanged, no script errors.
+
+### Lord's playtest fixes, 1 December (second pass)
+
+- **No standing text mid-screen.** The "Training ← · Zone 1 straight ahead" line is gone. That spot only shows a short line while you stand on a pad you cannot use yet ("Requires 2 rebirths").
+- **Enemies left moved to the left column**, into the boost buttons' slot (hidden during a run). The box shows the zone name over "7 enemies left" (or the coins at risk, or the cash-out line). The level panel moves down under it during a run.
+- **No fuse button in the Spores menu.** Fusing is only at the hub's Fuse Station, which still opens the fuse screen.
+- **Only training raises strength.** Strength is now the trained total. The mold, spores, rebirths and VIP make up a **training multiplier** that scales every rep (`Strength.trainingMultiplier`, `Progression.gainPerRep`). The HUD shows "Training multiplier ×N" under strength. The rebirth screen says "+2% training multiplier". **Lord:** old saves keep their trained number, so a player who wore a high mold sees lower strength after this update. The sheet's Simulator tab still uses the old formula.
+- **Health bar:** it was the same red as the enemy bars and carried the zone name, so it read like an enemy's. Now it says YOUR HEALTH with "65 / 100 HP", has a thicker bar that goes green → yellow → red, and flashes with a red "-14" on each hit.
+- **Zone 5 was nearly impossible with a low mold.** Zone 5 recommends mold tier 3. On mold 2 the old rule capped aura damage so the boss needed 30 s inside the aura however strong you were (~64 s of contact for the whole zone). The cap is now a penalty: aura damage × `GameConfig.fight.underTierDamageFactor` (placeholder 0.5) per missing tier, so more strength always wins. Gate screens say "STRENGTH" instead of "IS".
+- **Dev commands (Studio only):** `DevCommand:Invoke("zone", 5)` starts a run in any zone, `DevCommand:Invoke("mold", 3)` owns and wears a mold.
+
+Checked in Studio Play: no middle text in the hub; Zone 1 and 3 show the left box; wearing mold 2 kept strength at 10 and training then gave 40/s; a hit showed "-14" and the bar went yellow; Zone 5 on mold 2 with 2M strength cleared in about 6 s; no script errors. Not checked on a phone layout.

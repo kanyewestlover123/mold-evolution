@@ -107,7 +107,7 @@ return {
 		local starterRules = table.clone(rules)
 		starterRules.auraRadius = Aura.radius(1)
 		local reach = starterRules.auraRadius + radii.boss
-		local damage = Aura.damage(5000, 1, 1, zone.bossHealth)
+		local damage = Aura.damage(5000, 1, 1)
 		local xs, zs = layout({ [7] = reach + 0.01 })
 		Fight.step(s, 0, 0.1, 0, 0, xs, zs, damage, starterRules)
 		assert(s.units[7].health == zone.bossHealth)
@@ -121,7 +121,7 @@ return {
 	["40 IS takes almost fourteen seconds of aura contact to infect the first boss"] = function()
 		local s = Fight.new(zone, counts, radii, 100)
 		local xs, zs = layout({ [7] = 9 })
-		local damage = Aura.damage(40, 1, 1, zone.bossHealth)
+		local damage = Aura.damage(40, 1, 1)
 		Fight.step(s, 0, 13, 0, 0, xs, zs, damage, rules)
 		assert(s.units[7].health == 46)
 		Fight.step(s, 13, 1, 0, 0, xs, zs, damage, rules)

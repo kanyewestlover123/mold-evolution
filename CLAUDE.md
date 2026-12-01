@@ -39,7 +39,7 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 - **Touching a unit is collision damage** to the player's **health bar**. Damage is a % of the bar, set per unit. Short invulnerability window after each touch.
 - Everyone has the **same health bar** and the **same movement speed**. Neither is upgradable.
 - **Aura size grows with the mold you wear**: smallest on mold 1, largest on mold 20, evenly spaced (`GameConfig.player.minAuraRadius` to `auraRadius`, `Core/Aura`).
-- **Zones resist undersized molds.** Each zone has a recommended mold tier (one step per `GameConfig.fight.zonesPerMoldStep` zones). Below it, aura damage is capped so the boss takes at least `underTierBossSeconds` × missing tiers, however high IS is.
+- **Zones resist undersized molds.** Each zone has a recommended mold tier (one step per `GameConfig.fight.zonesPerMoldStep` zones). Below it, aura damage is multiplied by `underTierDamageFactor` (placeholder 0.5) for each missing tier. It is a penalty, never a cap: more strength always clears faster.
 - **No regeneration during a zone.** Health refills only when the zone is cleared or the player respawns after being disinfected. Units never heal during an attempt.
 - When health empties the player is **disinfected**. In Zone 1 they retry from the entrance with infected units still gone and the other units reset. After continuing from a clear, disinfection ends the run and forfeits unbanked coins.
 - Infecting every unit clears the zone. Each run starts in Zone 1. The far side of each arena has a gold cash-out pad and, except in Zone 20, the next gate.
@@ -50,14 +50,16 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 ## Strength, XP, rebirth
 
 ```
-IS = Trained x MoldMultiplier x (1 + SporePower) x (1 + 0.02 x Rebirths) x VIP
+Strength (IS) = Trained
+Multiplier    = MoldMultiplier x (1 + SporePower) x (1 + 0.02 x Rebirths) x VIP
+Gain per rep  = pad tier x training boost x Multiplier
 ```
 
-- `Trained` grows while standing on an unlocked pad. Each second grants four training reps. Click or tap to add one rep at a time, up to two per second. A rep scales with pad tier and training boost. Total IS is shown to the player.
+- `Trained` grows while standing on an unlocked pad. Each second grants four training reps. Click or tap to add one rep at a time, up to two per second. A rep scales with pad tier, training boost and the multiplier. **Only training raises strength.** Molds, spores, rebirths and VIP never add strength directly; they raise the multiplier, so each rep is worth more. Strength and the multiplier are shown to the player.
 - `MoldMultiplier` is the multiplier of the mold the player wears. Mold multipliers are visible in the shop and inventory.
 - `SporePower` is the sum of equipped spores' power, including Gold (x2) and Rainbow (x4) versions.
 - `Level` comes from XP earned by infecting units. Level adds **no** strength: it only gates rebirth, so clearing zones never raises IS. The level cap is the current rebirth target: 100 before the first rebirth, then 125, 175, 225 (+50 per rebirth).
-- `Rebirths` give +2% IS each. `VIP` is x1.25 for VIP owners, otherwise x1.
+- `Rebirths` give +2% multiplier each. `VIP` is x1.25 for VIP owners, otherwise x1.
 - **Rebirth** needs the current rebirth target level only (100, then 125, then +50 each time; `Progression.rebirthLevel`). It resets `Trained` and level. It keeps coins, molds, spores, zone unlocks and the rebirth count. XP needed per rebirth rises slowly with rebirth count (see the `Rebirth` tab). Rebirths are meant to be frequent, about 5 to 10 minutes early on.
 - Rebirths gate training tiers. They do **not** add pet slots.
 
@@ -90,7 +92,7 @@ IS = Trained x MoldMultiplier x (1 + SporePower) x (1 + 0.02 x Rebirths) x VIP
 | Egg 3 | Rare to Secret | 50 / 28 / 14 / 7 / 1 % |
 
 - **Spores:** 23, listed in the manifest. The player starts with **3 equip slots**, and the cap is **always 6**. Duplicates stack freely. Rolls happen on the server only.
-- **Fusing** is free: 5 identical spores become 1 Gold (x2 power), and 5 Golds become 1 Rainbow (x4 power).
+- **Fusing** is free: 5 identical spores become 1 Gold (x2 power), and 5 Golds become 1 Rainbow (x4 power). Fusing happens only at the hub's Fuse Station; the Spores menu has no fuse button.
 - **Hatching:** 1x is free. 3x hatch and auto-hatch are paid gamepasses. Legendary and above get a reveal animation.
 
 ## Monetization (Robux)
