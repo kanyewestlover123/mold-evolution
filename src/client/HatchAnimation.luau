@@ -9,6 +9,8 @@ local Balance = require(Shared.Config.Balance)
 local Assets = require(Shared.Assets)
 local HatchStage = require(script.Parent.HatchStage)
 local Ui = require(script.Parent.Ui)
+local Theme = require(script.Parent.Theme)
+local StudMotion = require(script.Parent.StudMotion)
 
 local HatchAnimation = {}
 local at, size = UDim2.new, UDim2.fromOffset
@@ -55,6 +57,19 @@ local function flood(parent: Frame, tint: Color3, secret: boolean)
 			end)
 		end
 	end
+end
+
+-- Reveal letters hop in a wave (FigCraft "06 Reveals": letters jump).
+local function hop(letter: TextLabel, delay: number)
+	local home = letter.Position
+	task.delay(delay, function()
+		while letter.Parent do
+			tween(letter, 0.16, { Position = home + UDim2.fromOffset(0, -14) })
+			task.wait(0.16)
+			tween(letter, 0.22, { Position = home })
+			task.wait(1.4)
+		end
+	end)
 end
 
 local function crackRays(stage: Frame, x: number, tint: Color3, rare: boolean)
@@ -115,7 +130,7 @@ local function play(batch: Batch)
 	local lead = if rare then 1.48 elseif fast then 0.58 else 0.92
 	local hold = if rare then 3.1 elseif fast then 0.62 else 1.38
 	local stage = Ui.layer(
-		Ui.root(),
+		Ui.menuRoot(),
 		if secret then "ui_reveal_secret" elseif rare then "ui_reveal_legendary" else "HatchSequence",
 		UDim2.new(),
 		UDim2.fromScale(1, 1)
@@ -272,24 +287,35 @@ local function play(batch: Batch)
 	header.Text = if rare then string.upper(best.rarity) .. "!" else "HATCHED!"
 	header.TextColor3 = if rare then tint else color.text
 	header.Size = size(600, 64)
-	if secret then
+	if rare then
+		-- Rarity banner plate with spinning rays behind it, then the word letter by letter.
+		local word = string.upper(best.rarity) .. "!"
+		local letters = utf8.len(word) or #word
+		local width = letters * 39 + 48
+		StudMotion.rays(stage, at(0.5, 0, 0, 56), 520, tint:Lerp(color.text, 0.5), 0.45, 3)
+		local banner = Ui.layer(stage, "RarityBanner", at(0.5, -width / 2, 0, 16), size(width, 80))
+		banner.ZIndex = 4
+		banner.Rotation = -3
+		Ui.plate(banner, if secret then "Rainbow" else Theme.rarityVariant(best.rarity), true, 14)
+		StudMotion.pop(banner, 0.4)
 		header.Text = ""
-		for i, codepoint in utf8.codes("SECRET!") do
+		for i, codepoint in utf8.codes(word) do
 			local letter = Ui.text(
 				stage,
-				"SecretLetter" .. i,
+				"RevealLetter" .. i,
 				utf8.char(codepoint),
-				at(0.5, (i - 4) * 39 - 19, 0, 22),
+				at(0.5, (i - 1) * 39 - (letters * 39) / 2, 0, 22),
 				size(39, 69),
 				59
 			)
 			letter.ZIndex = 5
-			letter.TextColor3 = Ui.rainbow[(i - 1) % #Ui.rainbow + 1]
+			letter.TextColor3 = if secret then Ui.rainbow[(i - 1) % #Ui.rainbow + 1] else color.text
 			letter.Visible = false
 			task.delay((i - 1) * 0.04, function()
 				if letter.Parent then
 					letter.Visible = true
 					Ui.pop(letter)
+					hop(letter, 0.3 + i * 0.05)
 				end
 			end)
 		end
@@ -318,16 +344,18 @@ local function play(batch: Batch)
 		)
 		plaque.BackgroundTransparency = 0
 		plaque.ZIndex = 6
-		Ui.block(plaque, Ui.rarity(result.rarity), true)
-		if result.rarity == "Secret" then
-			Ui.stripes(plaque)
-		end
+		Ui.plate(
+			plaque,
+			if result.rarity == "Secret" then "Rainbow" else Theme.rarityVariant(result.rarity),
+			true,
+			12
+		)
 		Ui.text(plaque, "Name", string.upper(result.name), size(6, 5), UDim2.new(1, -12, 0, 27), 22)
 		local rarity = Balance.rarities[rarityIndex[result.rarity] or 1]
 		Ui.text(
 			plaque,
 			"Details",
-			`{result.rarity}  ·  +{Ui.short(rarity.power)} POWER`,
+			`{result.rarity} - +{Ui.short(rarity.power)} POWER`,
 			size(6, 33),
 			UDim2.new(1, -12, 0, 22),
 			17
@@ -357,6 +385,7 @@ local function play(batch: Batch)
 		end
 	end
 	hint.Text = "TAP TO CONTINUE"
+	StudMotion.blink(hint)
 	start = os.clock()
 	while advance == lastTap and os.clock() - start < hold do
 		local elapsed = os.clock() - start
@@ -411,7 +440,7 @@ function HatchAnimation.enqueue(egg: number, results: { Result }, stopAuto: (() 
 				end
 				warn("[HatchAnimation]", problem)
 				for _, name in { "HatchSequence", "ui_reveal_legendary", "ui_reveal_secret" } do
-					local stale = Ui.root():FindFirstChild(name)
+					local stale = Ui.menuRoot():FindFirstChild(name)
 					if stale then
 						stale:Destroy()
 					end

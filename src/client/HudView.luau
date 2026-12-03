@@ -1,26 +1,45 @@
 --!strict
+-- HUD helpers. Since the UI remake (2026-12-02): dark studded plates with a black outline,
+-- Press Start 2P labels, stud buttons in the variant nearest to their tint, studded bars.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StudStyle = require(ReplicatedStorage:WaitForChild("Shared").StudStyle)
+local StudMotion = require(script.Parent.StudMotion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 
 local HudView = {}
 local size = UDim2.fromOffset
 local color = Ui.colors
-local shell = Color3.fromHex("26332D")
-local edge = Color3.fromHex("53665A")
-local track = Color3.fromHex("15251E")
 
 function HudView.surface(object: GuiObject)
-	object.BackgroundColor3 = shell
-	object.BackgroundTransparency = 0.06
+	object.BackgroundColor3 = Color3.fromHex("2B2B2B")
+	object.BackgroundTransparency = 0.04
 	object.BorderSizePixel = 0
-	Theme.corner(object, 10)
-	Theme.stroke(object, edge, 1)
+	Theme.corner(object, 8)
+	local outline = object:FindFirstChild("Outline")
+	if not outline then
+		StudStyle.stroke(object, color.ink, 3).Name = "Outline"
+	end
 end
 
 function HudView.panel(parent: Instance, name: string, position: UDim2, dimensions: UDim2): Frame
 	local panel = Ui.layer(parent, name, position, dimensions)
 	HudView.surface(panel)
+	StudStyle.studs(panel, 0.88)
 	return panel
+end
+
+-- A coloured HUD plate (strength Mold plate, coins Gold plate, objective Purple plate).
+function HudView.plate(
+	parent: Instance,
+	name: string,
+	variant: string,
+	position: UDim2,
+	dimensions: UDim2
+): Frame
+	local plate = Ui.layer(parent, name, position, dimensions)
+	StudStyle.plate(plate, variant, { radius = 10 })
+	return plate
 end
 
 function HudView.label(
@@ -33,7 +52,7 @@ function HudView.label(
 	tint: Color3?,
 	alignment: Enum.TextXAlignment?
 ): TextLabel
-	local label = Ui.text(parent, name, value, position, dimensions, maxSize, true)
+	local label = Ui.text(parent, name, value, position, dimensions, maxSize)
 	label.TextColor3 = tint or color.text
 	label.TextXAlignment = alignment or Enum.TextXAlignment.Center
 	return label
@@ -54,18 +73,25 @@ function HudView.button(
 	button.Size = dimensions
 	button.Text = value
 	button.TextTransparency = 1
+	button.AutoButtonColor = false
 	button.Selectable = true
-	HudView.surface(button)
+	local variant = StudStyle.variantForColor(tint)
+	StudStyle.plate(button, variant, { radius = 10 })
 	button.Parent = parent
-	local label =
-		HudView.label(button, "Caption", value, size(4, 0), UDim2.new(1, -8, 1, 0), 16, tint)
-	button.Activated:Connect(action)
+	local label = HudView.label(button, "Caption", value, size(4, 0), UDim2.new(1, -8, 1, -5), 16)
+	StudMotion.smooth(button)
+	button.Activated:Connect(function()
+		if button.Interactable then
+			StudMotion.burst(button)
+		end
+		action()
+	end)
 	button:GetPropertyChangedSignal("Text"):Connect(function()
 		label.Text = button.Text
 	end)
 	button:GetPropertyChangedSignal("Interactable"):Connect(function()
-		label.TextColor3 = if button.Interactable then tint else color.muted
-		button.BackgroundTransparency = if button.Interactable then 0.06 else 0.28
+		StudStyle.setVariant(button, if button.Interactable then variant else "Disabled")
+		label.TextColor3 = if button.Interactable then color.text else Color3.fromHex("D0D0D0")
 	end)
 	return button, label
 end
@@ -77,16 +103,7 @@ function HudView.bar(
 	dimensions: UDim2,
 	tint: Color3
 ): Frame
-	local background = Ui.layer(parent, name, position, dimensions)
-	background.BackgroundTransparency = 0
-	background.BackgroundColor3 = track
-	background.ClipsDescendants = true
-	Theme.corner(background, 3)
-	local fill = Ui.layer(background, "Fill", UDim2.new(), UDim2.fromScale(0, 1))
-	fill.BackgroundColor3 = tint
-	fill.BackgroundTransparency = 0
-	Theme.corner(fill, 3)
-	return fill
+	return StudStyle.bar(parent, name, position, dimensions, StudStyle.variantForColor(tint))
 end
 
 return HudView

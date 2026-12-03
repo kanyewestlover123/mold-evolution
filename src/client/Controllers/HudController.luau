@@ -2,15 +2,17 @@
 local Players = game:GetService("Players")
 local Input = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
 local Progression = require(Shared.Core.Progression)
+local Strength = require(Shared.Core.Strength)
 local Monetization = require(Shared.Config.Monetization)
 local Ui = require(script.Parent.Parent.Ui)
 local View = require(script.Parent.Parent.HudView)
 local ClientState = require(script.Parent.Parent.ClientState)
+local StudMotion = require(script.Parent.Parent.StudMotion)
+local Theme = require(script.Parent.Parent.Theme)
 
 local HudController = {}
 local screens: { [string]: { open: () -> (), panel: GuiObject } } = {}
@@ -43,35 +45,59 @@ function HudController.open(name: string)
 	screen.open()
 end
 
+-- Rebirth (FigCraft "09 Rebirth"): 640 x 330 panel, a purple reward strip with spinning rays,
+-- the level bar, RESETS (Red) and KEEPS (Lime) plates with tilted art, REBIRTH! button.
 local function rebirthScreen(): (TextLabel, Frame, TextLabel, TextButton)
-	local panel = Ui.screen("ui_rebirth", at(0.5, -310, 0.5, -162), size(620, 324))
+	local panel = Ui.screen("ui_rebirth", at(0.5, -320, 0.5, -165), size(640, 330))
 	local title = Ui.heading(panel, "REBIRTH", function()
 		panel.Visible = false
 	end)
-	Ui.text(panel, "Benefit", "+2% TRAINING MULTIPLIER", size(301, 9), size(255, 34), 18).TextColor3 =
-		color.yellow
-	local progress = Ui.bar(panel, "Progress", size(22, 74), size(576, 34), color.green)
-	local status = Ui.text(panel, "Status", "", size(22, 74), size(576, 31), 18)
-	local function summary(name: string, text: string, x: number, tint: Color3)
-		local well = Ui.layer(panel, name, size(x, 126), size(280, 104))
-		well.BackgroundTransparency = 0
-		Ui.block(well, color.well, false)
-		local chip = Ui.layer(well, "Chip", size(12, 10), size(90, 28))
-		chip.BackgroundTransparency = 0
-		Ui.block(chip, tint, true, 8)
-		Ui.text(chip, "Title", name, size(2, 0), size(86, 23), 15)
-		local body = Ui.text(well, "Details", text, size(14, 43), size(252, 46), 18, true)
+	title.Position, title.Size = size(0, 20), size(568, 26)
+	local badge = Ui.preview(panel, "hub_rebirth_station", size(-52, -43), size(96, 96))
+	badge.Rotation, badge.ZIndex = 8, 4
+	StudMotion.wiggle(badge, 6)
+
+	local reward = Ui.layer(panel, "Reward", size(12, 76), size(616, 66))
+	Theme.plate(reward, "Purple", true, 10)
+	local rays = Ui.layer(reward, "RaysClip", size(3, 3), at(1, -6, 1, -8))
+	rays.ClipsDescendants = true
+	StudMotion.rays(rays, UDim2.fromOffset(57, 30), 160, Color3.new(1, 1, 1), 0.6, 1)
+	StudMotion.rays(rays, UDim2.fromOffset(553, 30), 160, Color3.new(1, 1, 1), 0.6, 1)
+	local bonus = math.floor(Strength.REBIRTH_BONUS * 100 + 0.5)
+	local rewardText =
+		Ui.text(reward, "Benefit", `+{bonus}% MULTIPLIER`, size(0, 14), size(616, 26), 46)
+	rewardText.ZIndex = 3
+	StudMotion.gleam(rewardText)
+	local sub = Ui.text(reward, "Sub", "EVERY REP IS WORTH MORE", size(0, 46), size(616, 10), 14)
+	sub.TextColor3 = Color3.fromHex("FFD23A")
+	sub.ZIndex = 3
+
+	local progress = Ui.bar(panel, "Progress", size(14, 156), size(612, 34), color.green)
+	local status = Ui.text(panel, "Status", "", size(14, 156), size(612, 31), 23)
+	local function summary(name: string, variant: string, text: string, x: number): Frame
+		local plate = Ui.layer(panel, name, size(x, 202), size(300, 70))
+		Theme.plate(plate, variant, true, 12)
+		local heading = Ui.text(plate, "Title", name, size(14, 10), size(200, 16), 25)
+		heading.TextXAlignment = Enum.TextXAlignment.Left
+		local body = Ui.text(plate, "Details", text, size(14, 30), size(230, 36), 18)
 		body.TextXAlignment = Enum.TextXAlignment.Left
+		body.LineHeight = 0.95
+		return plate
 	end
-	summary("RESETS", "Strength\nLevel and XP", 22, color.red)
-	summary("KEEPS", "Coins, molds, spores\nZone progress and rebirths", 318, color.green)
-	local accept = Ui.button(panel, "Confirm", "REBIRTH!", size(162, 248), size(296, 56), function()
+	local resets = summary("RESETS", "Red", "STRENGTH\nLEVEL AND XP", 12)
+	local strengthArt = Ui.icon(resets, "infection", "", size(225, -6), size(76, 76))
+	strengthArt.Rotation, strengthArt.ZIndex = 8, 4
+	local keeps = summary("KEEPS", "Lime", "COINS, MOLDS, SPORES\nZONES AND REBIRTHS", 328)
+	local coinArt = Ui.icon(keeps, "coin", "", size(243, -6), size(66, 66))
+	coinArt.Rotation, coinArt.ZIndex = -8, 4
+	local accept = Ui.button(panel, "Confirm", "REBIRTH!", size(170, 280), size(300, 44), function()
 		local state = ClientState.data
 		if state and state.canRebirth then
 			Net.send("Rebirth")
 			panel.Visible = false
 		end
-	end, color.green, 27)
+	end, color.green, 39)
+	StudMotion.gleam(accept:FindFirstChild("Caption") :: TextLabel)
 	HudController.registerScreen("rebirth", function()
 		panel.Visible = true
 		Ui.pop(panel)
@@ -82,8 +108,8 @@ end
 local function trainingGuide(root: Frame, player: Player)
 	-- No standing text in the middle of the screen. The line only appears while
 	-- the player stands on a pad they cannot use yet ("Requires 2 rebirths").
-	local panel = View.panel(root, "HubGuide", at(0.5, -168, 0, 10), size(336, 36))
-	local guide = View.label(panel, "Direction", "", size(10, 0), size(316, 36), 16, color.yellow)
+	local panel = View.plate(root, "HubGuide", "Red", at(0.5, -168, 0, 10), size(336, 36))
+	local guide = View.label(panel, "Direction", "", size(10, 0), size(316, 31), 20)
 	local function renderGuide()
 		local status = player:GetAttribute("TrainingStatus")
 		local training = typeof(player:GetAttribute("TrainingRate")) == "number"
@@ -123,98 +149,108 @@ function HudController.start()
 	local player = Players.LocalPlayer
 	trainingGuide(root, player)
 	local left = Enum.TextXAlignment.Left
-	local right = Enum.TextXAlignment.Right
-	local stats = View.panel(root, "Stats", size(12, 10), size(224, 106))
-	Ui.icon(stats, "infection", "✦", size(8, 14), size(40, 40), color.green, 30)
-	View.label(
-		stats,
-		"StrengthLabel",
-		"STRENGTH",
-		size(48, 9),
-		size(164, 15),
-		12,
-		color.muted,
-		left
-	)
+	-- Layout and font sizes follow the FigCraft frame "HUD hub (remake)" (844x390, the
+	-- canvas size), so positions here are that frame's numbers.
+	-- Strength on a Mold plate with a rainbow multiplier chip, coins on a Gold plate.
+	local stats = View.plate(root, "Stats", "Mold", size(12, 10), size(224, 56))
+	Ui.icon(stats, "infection", "", size(-10, -10), size(64, 64), color.green)
+	View.label(stats, "StrengthLabel", "STRENGTH", size(58, 5), size(150, 12), 14, nil, left)
 	local strength = View.label(
 		stats,
 		"InfectionStrength",
-		"—",
-		size(48, 25),
-		size(162, 26),
-		25,
-		color.green,
+		"-",
+		size(58, 20),
+		size(158, 22),
+		39,
+		color.text,
 		left
 	)
-	local detail =
-		View.label(stats, "StrengthDetail", "", size(13, 52), size(198, 17), 13, color.muted, left)
-	local rule = Ui.layer(stats, "Divider", size(12, 74), size(200, 1))
-	rule.BackgroundColor3 = color.muted
-	rule.BackgroundTransparency = 0.75
-	Ui.icon(stats, "coin", "●", size(10, 77), size(25, 24), color.yellow, 20)
-	View.label(stats, "CoinsLabel", "COINS", size(40, 79), size(59, 20), 12, color.muted, left)
-	local coins =
-		View.label(stats, "Coins", "—", size(97, 77), size(113, 23), 20, color.yellow, right)
+	local chip = Ui.layer(stats, "MultiplierChip", size(107, 46), size(112, 22))
+	chip.Rotation = 4
+	chip.ZIndex = 3
+	Theme.plate(chip, "Rainbow", false, 5)
+	local detail = View.label(chip, "StrengthDetail", "", size(4, 0), size(104, 18), 14, nil)
+	detail.ZIndex = 4
+	StudMotion.gleam(chip)
+	local purse = View.plate(root, "CoinsPlate", "Gold", size(12, 84), size(224, 46))
+	Ui.icon(purse, "coin", "", size(-8, -4), size(54, 54), color.yellow)
+	local coins = View.label(purse, "Coins", "-", size(54, 10), size(162, 22), 39, color.text, left)
 
-	-- Small, under the boosts on the left: the middle of the screen stays clear.
-	local xpPanel = View.panel(root, "ui_xp_level", size(12, 176), size(224, 42))
-	local level =
-		View.label(xpPanel, "Level", "Level —", size(10, 4), size(96, 19), 15, nil, left)
-	local xp = View.label(xpPanel, "XP", "", size(104, 5), size(110, 17), 12, color.muted, right)
-	local xpFill = View.bar(xpPanel, "Bar", size(10, 28), size(204, 6), color.blue)
-	local vip = View.label(xpPanel, "VIP", "VIP", size(86, 5), size(30, 17), 11, color.yellow)
+	-- Level: a Blue LV badge on the left end of a studded XP bar, VIP chip under its right end.
+	local xpPanel = Ui.layer(root, "LevelBar", size(6, 186), size(230, 50))
+	local track = View.panel(xpPanel, "ui_xp_level", size(24, 10), size(206, 30))
+	local xpFill = View.bar(track, "Bar", size(3, 3), size(200, 24), color.blue)
+	local xp = View.label(track, "XP", "", size(24, 6), size(176, 18), 18, nil)
+	xp.ZIndex = 4
+	local badge = View.plate(xpPanel, "LevelBadge", "Blue", size(0, 0), size(48, 48))
+	badge.ZIndex = 3
+	View.label(badge, "LV", "LV", size(5, 2), size(20, 8), 11, nil, left).ZIndex = 4
+	local level = View.label(badge, "Level", "-", size(2, 12), size(44, 26), 25, nil)
+	level.ZIndex = 4
+	local vipChip = Ui.layer(xpPanel, "VIPChip", size(185, 38), size(52, 22))
+	vipChip.Rotation = 8
+	vipChip.ZIndex = 5
+	Theme.plate(vipChip, "Rainbow", false, 5)
+	local vip = View.label(vipChip, "VIP", "VIP", size(2, 0), size(48, 18), 18)
+	vip.ZIndex = 6
+	StudMotion.wiggle(vipChip, 6)
 	vip.Visible = false
 
-	local dock = Ui.layer(root, "Actions", at(1, -12, 0, 12), size(76, 286))
+	local dock = Ui.layer(root, "Actions", at(1, -12, 0, 12), size(76, 312))
 	dock.AnchorPoint = Vector2.new(1, 0)
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Vertical
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 7)
+	layout.Padding = UDim.new(0, 8)
 	layout.Parent = dock
 	local function action(name: string, tint: Color3, screen: string, order: number)
-		local button = Ui.button(dock, name, name, UDim2.new(), size(76, 65), function()
+		local caption = string.upper(name)
+		local button = Ui.button(dock, name, caption, UDim2.new(), size(76, 70), function()
 			HudController.open(screen)
-		end, tint, 15, false)
+		end, tint, if #caption > 7 then 13 else 14, false)
 		button.LayoutOrder = order
-		local caption = button:FindFirstChild("Caption")
-		if caption and caption:IsA("TextLabel") then
-			caption.Position = size(2, 43)
-			caption.Size = size(72, 17)
+		local label = button:FindFirstChild("Caption")
+		if label and label:IsA("TextLabel") then
+			label.Position = size(0, 47)
+			label.Size = size(76, 14)
+			label.ZIndex = 4
 		end
-		Ui.icon(button, string.lower(name), "", size(16, 0), size(44, 44))
+		Ui.icon(button, string.lower(name), "", size(12, -4), size(52, 52))
 		return button
 	end
 	action("Store", Color3.fromHex("F5AA56"), "store", 1)
 	action("Spores", Color3.fromHex("70C355"), "inventory", 2)
 	local rebirth = action("Rebirth", Color3.fromHex("52AFEC"), "rebirth", 3)
 	local teleport = action("Teleport", Color3.fromHex("C98BFF"), "teleport", 4)
-	local ready = Ui.layer(rebirth, "ReadyBadge", size(56, -3), size(22, 22))
+	local ready = Ui.layer(rebirth, "ReadyBadge", size(56, -8), size(26, 26))
 	ready.BackgroundTransparency = 0
-	Ui.block(ready, color.red, false, 11)
-	Ui.text(ready, "Ready", "!", UDim2.new(), size(22, 20), 14)
+	ready.ZIndex = 5
+	Ui.block(ready, color.red, false, 13)
+	Ui.text(ready, "Ready", "!", UDim2.new(), size(26, 23), 23).ZIndex = 6
 	ready.Visible = false
+	StudMotion.wiggle(ready)
 
-	local boosts = Ui.layer(root, "Boosts", size(12, 124), size(224, 46))
+	local boosts = Ui.layer(root, "Boosts", size(12, 140), size(224, 44))
 	local function boost(kind: string, name: string, x: number, tint: Color3)
-		local button, label = View.button(boosts, kind, name, size(x, 0), size(109, 44), function()
+		local button, label = View.button(boosts, kind, name, size(x, 0), size(108, 44), function()
 			Net.send("BuyProduct", kind)
 		end, tint)
-		Ui.icon(button, kind, "", size(3, 7), size(29, 29), tint)
-		label.Position = size(35, 1)
-		label.Size = size(70, 41)
+		Ui.icon(button, kind, "", size(2, 5), size(32, 32), tint)
+		label.Position = size(34, 2)
+		label.Size = size(70, 36)
 		label.TextXAlignment = left
+		label.LineHeight = 1.15
 		button.Interactable = false
 		return button
 	end
-	local trainingBuy = boost("trainingBoost", "Training", 0, color.blue)
-	local coinsBuy = boost("coinBoost", "Coins", 115, color.yellow)
+	local trainingBuy = boost("trainingBoost", "TRAIN", 0, color.blue)
+	local coinsBuy = boost("coinBoost", "COINS", 116, color.yellow)
 	local function updateActions()
 		local inZone = player:GetAttribute("ActiveZone") ~= nil
 		boosts.Visible = not inZone
 		-- In a run the zone/enemies box (FightController) takes the boosts' slot
 		-- and is taller, so the level panel moves down under it.
-		xpPanel.Position = if inZone then size(12, 200) else size(12, 176)
+		xpPanel.Position = if inZone then size(6, 218) else size(6, 186)
 		teleport.Visible = not inZone and screens.teleport ~= nil
 	end
 	player:GetAttributeChangedSignal("ActiveZone"):Connect(updateActions)
@@ -224,10 +260,10 @@ function HudController.start()
 	local offline = Ui.text(
 		root,
 		"OfflineWarning",
-		"Studio data is not saved",
-		at(1, -186, 1, -13),
-		size(176, 12),
-		11
+		"STUDIO DATA IS NOT SAVED",
+		at(1, -204, 1, -14),
+		size(194, 10),
+		12
 	)
 	offline.Visible = false
 	local previousTrained: number?
@@ -253,34 +289,29 @@ function HudController.start()
 			height = math.max(height, bounds.Y + extent.Y / 2 - part.Position.Y + 1.1)
 		end
 		gainBillboard.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
-		local label =
-			Ui.text(gainBillboard, "Gain", `+{Ui.short(amount)}`, size(0, 40), size(132, 35), 29)
-		label.Name = "FloatingGain"
-		label.TextColor3 = color.green
-		-- One pop a second: rise, hold, then fade before the next one lands.
-		TweenService:Create(label, TweenInfo.new(0.9, Enum.EasingStyle.Quart), {
-			Position = size(0, 0),
-		}):Play()
-		local fade =
-			TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.55)
-		TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
-		local outline = label:FindFirstChildOfClass("UIStroke")
-		if outline then
-			TweenService:Create(outline, fade, { Transparency = 1 }):Play()
-		end
-		task.delay(0.9, function()
-			label:Destroy()
-		end)
+		-- One pop a second: pop in lime, rise, fade before the next one lands.
+		StudMotion.floatText(
+			gainBillboard,
+			`+{Ui.short(amount)}`,
+			UDim2.new(0.5, 0, 0, 58),
+			size(132, 42),
+			Color3.fromHex("B6FF6E"),
+			function(label)
+				Theme.type(label, 42)
+			end
+		).Name =
+			"FloatingGain"
 		Ui.pop(strength)
 	end
 	ClientState.onChange(function(s)
-		level.Text = `Level {s.level}`
-		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)} XP`
+		level.Text = tostring(s.level)
+		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)}`
 		xpFill.Size =
 			UDim2.fromScale(if s.xpToMax > 0 then math.clamp(s.xp / s.xpToMax, 0, 1) else 0, 1)
 		strength.Text = Ui.short(s.infectionStrength)
-		detail.Text = `Training multiplier ×{Ui.short(s.trainingMultiplier)}`
+		detail.Text = `x{Ui.short(s.trainingMultiplier)} MULTI`
 		coins.Text = Ui.short(s.coins)
+		vipChip.Visible = s.vip
 		vip.Visible = s.vip
 		if s.canRebirth and not ready.Visible then
 			Ui.pop(ready)
@@ -288,19 +319,18 @@ function HudController.start()
 		ready.Visible = s.canRebirth
 		local trainingOffer = Monetization.trainingBoost[s.trainingBoostSteps + 1]
 		local coinOffer = Monetization.coinBoost[s.coinBoostSteps + 1]
-		trainingBuy.Text = `Training ×{s.trainingBoost}\n{if trainingOffer
-			then `+1× · R$ {trainingOffer.price}`
+		trainingBuy.Text = `TRAIN x{s.trainingBoost}\n{if trainingOffer
+			then `+1 R${trainingOffer.price}`
 			else "MAXED"}`
 		coinsBuy.Text =
-			`Coins ×{s.coinBoost}\n{if coinOffer then `+1× · R$ {coinOffer.price}` else "MAXED"}`
+			`COINS x{s.coinBoost}\n{if coinOffer then `+1 R${coinOffer.price}` else "MAXED"}`
 		trainingBuy.Interactable = trainingOffer ~= nil
 		coinsBuy.Interactable = coinOffer ~= nil
 		local requiredLevel = Progression.rebirthLevel(s.rebirths)
 		title.Text = `REBIRTH #{s.rebirths + 1}`
-		status.Text =
-			`LEVEL {s.level} / {requiredLevel}{if s.canRebirth then "  ·  READY!" else ""}`
+		status.Text = `LEVEL {s.level} / {requiredLevel}`
 		progress.Size = UDim2.fromScale(math.clamp(s.level / requiredLevel, 0, 1), 1)
-		accept.Text = if s.canRebirth then "REBIRTH!" else `REQUIRES LEVEL {requiredLevel}`
+		accept.Text = if s.canRebirth then "REBIRTH!" else `NEED LEVEL {requiredLevel}`
 		accept.Interactable = s.canRebirth
 		offline.Visible = s.offline == true
 		-- Bonus clicks only bump the counter; the "+N" pop comes once a second
@@ -320,18 +350,20 @@ function HudController.start()
 			end)
 		end
 	end)
-	local toastPanel = View.panel(root, "Notification", at(0.5, -213, 1, -94), size(426, 38))
+	local toastPanel =
+		View.plate(root, "Notification", "Purple", at(0.5, -213, 1, -54), size(426, 42))
 	toastPanel.ZIndex = 25
 	toastPanel.Visible = false
-	local toast = View.label(toastPanel, "Toast", "", size(12, 0), size(402, 38), 17)
+	local toast = View.label(toastPanel, "Toast", "", size(12, 0), size(402, 37), 23)
 	local sequence = 0
 	local notify = Net.client("Notify")
 	if notify then
 		notify.OnClientEvent:Connect(function(message: string)
 			sequence += 1
 			local version = sequence
-			toast.Text = message
+			toast.Text = string.upper(message)
 			toastPanel.Visible = true
+			StudMotion.pop(toastPanel, 0.7)
 			task.delay(3, function()
 				if sequence == version then
 					toastPanel.Visible = false

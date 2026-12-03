@@ -5,7 +5,7 @@ local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
 local Monetization = require(Shared.Config.Monetization)
-local Theme = require(script.Parent.Parent.Theme)
+local StudStyle = require(Shared.StudStyle)
 local Ui = require(script.Parent.Parent.Ui)
 local View = require(script.Parent.Parent.HudView)
 local ClientState = require(script.Parent.Parent.ClientState)
@@ -19,105 +19,128 @@ local rendered: string?
 local color = Ui.colors
 local size = UDim2.fromOffset
 local left = Enum.TextXAlignment.Left
-local cream = Color3.fromHex("FFF3DE")
-local gold = Color3.fromHex("FFD57D")
-local peach = Color3.fromHex("F5AD6A")
-local plum = Color3.fromHex("332740")
-local rowColor = Color3.fromHex("493752")
-local rowBorder = Color3.fromHex("715773")
-local detail = Color3.fromHex("E2CBDD")
+-- Stud kit colours (UI remake 2026-12-02, FigCraft "10 Store").
+local cream = color.text
+local detail = Color3.fromHex("D0D0D0")
 
 type Product = {
 	kind: string,
 	title: string,
 	description: string,
-	tint: Color3,
+	variant: string,
 	price: number,
 	unavailable: string?,
 }
 
+-- Layout follows the FigCraft frame "Robux store (remake)": a Sunset VIP card on the left and
+-- five coloured product rows on the right. Positions are panel pixels. Cards sit GAP apart so
+-- the grey panel shows between their black outlines (4 px each, drawn outside the card).
+local TOP, ROW, GAP = 78, 40, 14
 local function slab(
 	parent: Instance,
 	name: string,
 	position: UDim2,
 	dimensions: UDim2,
-	fill: Color3,
-	outline: Color3,
+	variant: string,
 	radius: number
 ): Frame
 	local frame = Ui.layer(parent, name, position, dimensions)
-	frame.BackgroundColor3 = fill
-	frame.BackgroundTransparency = 0
-	Theme.corner(frame, radius)
-	Theme.stroke(frame, outline, 1.5)
+	StudStyle.plate(
+		frame,
+		variant,
+		{ radius = radius, studs = variant ~= "Dark", shine = variant ~= "Dark" }
+	)
 	return frame
 end
 
-local function purchase(parent: Frame, product: Product, position: UDim2, dimensions: UDim2)
+local function purchase(
+	parent: Frame,
+	product: Product,
+	position: UDim2,
+	dimensions: UDim2,
+	textSize: number
+)
 	if product.unavailable then
-		local status = slab(parent, "Status", position, dimensions, plum, rowBorder, 8)
+		local status = slab(parent, "Status", position, dimensions, "Disabled", 10)
 		View.label(
 			status,
 			"Label",
-			product.unavailable,
-			size(5, 0),
-			UDim2.new(1, -10, 1, 0),
-			14,
+			string.upper(product.unavailable),
+			size(4, 0),
+			UDim2.new(1, -8, 1, -5),
+			textSize,
 			detail
 		)
 		return
 	end
-
-	local caption = if product.price > 0 then `R$ {product.price}` else "Get pass"
+	local caption = if product.price > 0 then `R$ {product.price}` else "GET PASS"
 	Ui.button(parent, "Buy", caption, position, dimensions, function()
 		Net.send("BuyProduct", product.kind)
-	end, product.tint, 17, false)
+	end, color.green, textSize, true)
 end
 
 local function featured(vip: Product)
-	local card =
-		slab(products, "VIP", size(0, 0), size(210, 274), Color3.fromHex("56384D"), peach, 13)
-	local medallion =
-		slab(card, "Medallion", size(67, 10), size(76, 65), Color3.fromHex("704752"), peach, 13)
-	Ui.icon(medallion, "vip", "", size(8, 2), size(60, 62))
-	View.label(card, "Name", vip.title, size(8, 79), size(194, 32), 29, gold)
-	for i, text in
-		{
+	local card = slab(products, "VIP", size(12, TOP), size(228, 5 * ROW + 4 * GAP), "Sunset", 12)
+	for i, spot in { { 14, 10, 26 }, { 190, 60, 24 }, { 30, 120, 22 } } do
+		local coin = Ui.icon(card, "coin", "", size(spot[1], spot[2]), size(spot[3], spot[3]))
+		coin.Name = "MiniCoin" .. i
+		if coin:IsA("ImageLabel") then
+			coin.ImageTransparency = 0.55
+		end
+	end
+	local crown = Ui.icon(card, "vip", "", size(70, 4), size(88, 88))
+	crown.ZIndex = 3
+	Ui.motion.spring(crown)
+	local name = View.label(card, "Name", vip.title, size(0, 92), size(228, 30), 53, cream)
+	name.ZIndex = 4
+	Ui.motion.gleam(name, 2.4)
+	local benefits = View.label(
+		card,
+		"Benefits",
+		string.upper(table.concat({
 			vip.description,
 			`+{GameConfig.slots.vipBonus} spore slot`,
 			`{math.round(Balance.params.vipMoldDiscount * 100)}% off molds`,
-			"VIP training altar",
-		}
-	do
-		local y = 115 + (i - 1) * 23
-		local stud = Ui.layer(card, "BenefitStud", size(15, y + 8), size(5, 5))
-		stud.BackgroundColor3 = gold
-		stud.BackgroundTransparency = 0
-		View.label(card, "Benefit" .. i, text, size(28, y), size(169, 21), 14, cream, left)
-	end
-	purchase(card, vip, size(12, 222), size(186, 42))
+			"VIP spore altar",
+		}, "\n")),
+		size(14, 134),
+		size(200, 62),
+		13,
+		cream,
+		left
+	)
+	benefits.LineHeight = 0.95
+	benefits.ZIndex = 4
+	purchase(card, vip, size(12, 206), size(204, 40), 28)
 end
 
-local function productRow(product: Product, y: number)
-	local row = slab(products, product.kind, size(225, y), size(452, 42), rowColor, rowBorder, 9)
-	local iconBed = slab(row, "IconBed", size(5, 4), size(38, 34), plum, rowBorder, 6)
-	Ui.icon(iconBed, product.kind, "", size(2, 0), size(34, 34), product.tint)
-	View.label(row, "Name", product.title, size(52, 2), size(268, 20), 17, cream, left)
+local function productRow(product: Product, index: number)
+	local y = TOP + (index - 1) * (ROW + GAP)
+	local row = slab(products, product.kind, size(254, y), size(414, ROW), product.variant, 10)
+	Ui.icon(row, product.kind, "", size(6, 2), size(34, 34)).ZIndex = 3
+	View.label(
+		row,
+		"Name",
+		string.upper(product.title),
+		size(44, 3),
+		size(256, 17),
+		18,
+		cream,
+		left
+	).ZIndex =
+		3
 	View.label(
 		row,
 		"Description",
-		product.description,
-		size(52, 21),
-		size(268, 17),
-		14,
-		detail,
+		string.upper(product.description),
+		size(44, 22),
+		size(256, 11),
+		11,
+		cream,
 		left
-	)
-	purchase(row, product, size(328, 2), size(119, 38))
-end
-
-local function category(title: string, y: number)
-	View.label(products, title, title, size(227, y), size(442, 18), 13, gold, left)
+	).ZIndex =
+		3
+	purchase(row, product, size(308, 3), size(98, 30), 18)
 end
 
 local function render()
@@ -141,91 +164,80 @@ local function render()
 	local vipPerks = Monetization.vip
 	local vipPower = if vipMultiplier == vipPerks.coinMultiplier
 			and vipMultiplier == vipPerks.xpMultiplier
-		then `×{vipMultiplier} training, coins & XP`
-		else `×{vipMultiplier} training · ×{vipPerks.coinMultiplier} coins · ×{vipPerks.xpMultiplier} XP`
+		then `x{vipMultiplier} strength,\ncoins and XP`
+		else `x{vipMultiplier} strength\nx{vipPerks.coinMultiplier} coins, x{vipPerks.xpMultiplier} XP`
 	featured({
 		kind = "vip",
 		title = "VIP",
 		description = vipPower,
-		tint = peach,
+		variant = "Sunset",
 		price = Monetization.passes.vip.price,
 		unavailable = if state.vip then "Owned" else nil,
 	})
-	category("BOOSTS", 0)
 	productRow({
 		kind = "trainingBoost",
 		title = "Training boost",
 		description = if training
-			then `×{state.trainingBoost} → ×{state.trainingBoost + 1} training gain`
-			else `×{state.trainingBoost} training gain`,
-		tint = color.blue,
+			then `x{state.trainingBoost} now  +1x per buy`
+			else `x{state.trainingBoost} now  maxed`,
+		variant = "Blue",
 		price = if training then training.price else 0,
 		unavailable = if training then nil else "Maxed",
-	}, 19)
+	}, 1)
 	productRow({
 		kind = "coinBoost",
 		title = "Coin boost",
 		description = if coins
-			then `×{state.coinBoost} → ×{state.coinBoost + 1} coin gain`
-			else `×{state.coinBoost} coin gain`,
-		tint = peach,
+			then `x{state.coinBoost} now  +1x per buy`
+			else `x{state.coinBoost} now  maxed`,
+		variant = "Gold",
 		price = if coins then coins.price else 0,
 		unavailable = if coins then nil else "Maxed",
-	}, 66)
-
-	category("SPORES & HATCHING", 114)
+	}, 2)
 	productRow({
 		kind = "slotFill",
-		title = "Unlock spore slots",
-		description = `{state.slots} of {state.slotCap} equip slots unlocked`,
-		tint = color.pink,
+		title = "Fill spore slots",
+		description = if slots
+			then `{state.missingSlots} missing  up to {state.slotCap}`
+			else `all {state.slotCap} slots open`,
+		variant = "Lime",
 		price = if slots then slots.price else 0,
-		unavailable = if slots then nil else "All slots open",
-	}, 133)
+		unavailable = if slots then nil else "Full",
+	}, 3)
 	productRow({
 		kind = "hatch3x",
-		title = "Triple hatch",
-		description = "Open 3 eggs at once",
-		tint = color.green,
+		title = "3x hatch",
+		description = "Game pass  hatch 3 at once",
+		variant = "Magenta",
 		price = Monetization.passes.hatch3x.price,
 		unavailable = if state.hatch3x then "Owned" else nil,
-	}, 180)
+	}, 4)
 	productRow({
 		kind = "autoHatch",
 		title = "Auto hatch",
-		description = "Keep hatching while at an egg stand",
-		tint = color.blue,
+		description = "Game pass  hatch on repeat",
+		variant = "Purple",
 		price = Monetization.passes.autoHatch.price,
 		unavailable = if state.autoHatch then "Owned" else nil,
-	}, 227)
+	}, 5)
 end
 
 function StoreController.start()
-	panel = Ui.screen("ui_store", UDim2.new(0.5, -357, 0.5, -178), size(714, 356), false)
-	panel.BackgroundColor3 = plum
-	Theme.corner(panel, 16)
-	Theme.stroke(panel, peach, 2.5)
-	local header = slab(panel, "Header", size(8, 8), size(698, 52), peach, gold, 11)
-	local gradient = Instance.new("UIGradient")
-	gradient.Color = ColorSequence.new(gold, Color3.fromHex("EC9272"))
-	gradient.Parent = header
-	Ui.icon(header, "store", "", size(8, 0), size(52, 52))
-	View.label(
-		header,
-		"Title",
-		"Store",
-		size(70, 0),
-		size(465, 52),
-		33,
-		Color3.fromHex("492835"),
-		left
+	panel = Ui.screen(
+		"ui_store",
+		UDim2.new(0.5, -340, 0.5, -156),
+		size(680, TOP + 5 * ROW + 4 * GAP + 12)
 	)
-	Ui.button(header, "Close", "×", size(645, 4), size(44, 44), function()
+	Ui.heading(panel, "STORE", function()
 		panel.Visible = false
-	end, color.red, 28, false)
-	products = Ui.layer(panel, "Products", size(18, 70), size(678, 274))
+	end)
+	-- The basket hangs over the header's top-left corner, as in the FigCraft Store frame.
+	local basket = Ui.icon(panel, "store", "", size(-37, -58), size(96, 96))
+	basket.ZIndex = 4
+	Ui.motion.wiggle(basket, 10)
+	products = Ui.layer(panel, "Products", UDim2.new(), UDim2.fromScale(1, 1))
 	loading =
-		View.label(panel, "Loading", "Loading store…", size(18, 135), size(678, 55), 20, cream)
+		View.label(panel, "Loading", "LOADING STORE...", size(18, 160), size(644, 30), 20, cream)
 	HudController.registerScreen("store", function()
 		panel.Visible = true
 		render()
