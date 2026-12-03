@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop UI tutorial effects preview (Mold Evolution)</title>
+<!--
+  Browser stand-in for "Shop UI tutorial effects demo.client.luau".
+  The reference shop copied 1:1 in layout and motion, rewritten for +1 Mold Evolution:
+    Premium Lucky Block -> Exclusive Egg (springs; mini eggs fall behind the card)
+    lock odds tiles     -> the six spores the egg can hatch, with odds
+    lucky block packs   -> egg packs (10x / 3x / 1x) with gift buttons
+    +CASH packs         -> +COINS packs
+  Spore pictures are Selim's renders from assets/spore/previews. The Exclusive Egg picture is a
+  stand-in (Egg 3 render, gold hue) until the real egg is modelled. Every price and odd is a placeholder.
+  Same sizes and effect values as the Luau script. Not Roblox's own renderer.
+-->
+<style>
+  @font-face { font-family: "PS2P"; src: url("../../design/figcraft/assets/PressStart2P-Regular.ttf"); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #6aa7d6; font-family: system-ui, sans-serif; color: #111; }
+  header.bar { padding: 10px 16px; background: #fff; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  header.bar b { font-size: 15px; }
+  header.bar button { font: inherit; padding: 4px 10px; }
+  main { display: flex; gap: 24px; padding: 16px; align-items: flex-start; }
+  .col h2 { font-size: 13px; margin: 0 0 6px; background: #fff; display: inline-block; padding: 2px 6px; }
+  video { height: 760px; display: block; border: 2px solid #000; background: #000; }
+  .stage { position: relative; width: 900px; height: 760px; border: 2px solid #000; background: linear-gradient(#8ec5ea, #c9e6f7 62%, #b9b9b9 62%); overflow: hidden; }
+  .g { position: absolute; }
+  .px { font-family: "PS2P", monospace; color: #fff; -webkit-text-stroke: 6px #000; paint-order: stroke fill; white-space: nowrap; line-height: 1; }
+  .gleam { background-image: linear-gradient(110deg, #fff 0%, #fff calc(50% - var(--half)), #ffec78 50%, #fff calc(50% + var(--half)), #fff 100%);
+           background-size: 300% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0 !important; }
+  .b3 { border: 3px solid #000; } .b4 { border: 4px solid #000; } .b6 { border: 6px solid #000; }
+  /* Stud texture overlay, the same tile the button tutorial uses */
+  .studs::after { content: ""; position: absolute; inset: 0; background: url("../../design/figcraft/assets/stud_tile.png") 0 0 / 30px 30px; mix-blend-mode: overlay; opacity: .5; pointer-events: none; z-index: 1; }
+  .tile { overflow: hidden; }
+  .tag { font-size: 11px; font-style: italic; z-index: 6; }
+  #cursor { position: absolute; width: 14px; height: 14px; border: 2px solid #000; background: #fff; border-radius: 50%; pointer-events: none; z-index: 50; transform: translate(-50%, -50%); display: none; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <b>Shop UI effects: reference vs our Mold Evolution version</b>
+  <label><input type="checkbox" id="auto" checked> Auto demo (simulated cursor, hover and clicks)</label>
+  <button id="sync">Restart video</button>
+  <span>Values match <code>Shop UI tutorial effects demo.client.luau</code>. Prices and odds are placeholders.</span>
+</header>
+<main>
+  <div class="col">
+    <h2>REFERENCE: Ref - Animated Shop UI.mp4</h2>
+    <video id="ref" src="../References/Videos/Shop%20UI%20tutorials/Ref%20-%20Animated%20Shop%20UI.mp4" muted loop playsinline controls></video>
+  </div>
+  <div class="col">
+    <h2>OURS: same layout and motion, Mold Evolution content</h2>
+    <div class="stage" id="stage"><div id="cursor"></div></div>
+  </div>
+</main>
+<script>
+const V = { smoothHover:1.08, smoothPress:0.9, burstCount:12, burstTime:0.6, burstReach:0.6, burstMin:40, burstMax:66,
+  gleamSweepButton:1.8, gleamSweepTitle:3, gleamPause:2, gleamWidth:0.22, jumpHeight:8, spinDegPerSec:50,
+  springTilt:10, wiggleAngle:12, wiggleRest:2, fallCount:12, fallTime:6, fallTransparency:0.75 };
+
+// Shop content (all placeholders; real prices and odds belong in config once Lord sets them)
+const ART = '../../design/figcraft/assets/shop/';
+const SHOP = {
+  title: 'EXCLUSIVE SHOP',
+  egg: { name: 'EXCLUSIVE EGG', img: ART + 'exclusive_egg_standin.png', mini: ART + 'exclusive_egg_mini.png' },
+  odds: [ // the six spores the egg can hatch, small tiles first, best last (same 20/20/20/20/15/5 layout as the reference)
+    { id: 'spore_l16_frost_bloom', pct: 20 }, { id: 'spore_l17_lava_puff', pct: 20 }, { id: 'spore_l18_mycelian', pct: 20 },
+    { id: 'spore_m19_moon_dust', pct: 20 }, { id: 'spore_m20_starling', pct: 15 }, { id: 'spore_s23_void_sporeling', pct: 5 } ],
+  packs: [ { count: '10x', robux: 2999 }, { count: '3x', robux: 999 }, { count: '1x', robux: 350 } ],
+  coins: [ { amount: '+100,000 COINS', robux: 99 }, { amount: '+200,000 COINS', robux: 199 }, { amount: '+500,000 COINS', robux: 299 } ],
+};
+
+const ease = {
+  linear: t => t,
+  quadOut: t => 1 - (1 - t) * (1 - t),
+  quadIn: t => t * t,
+  sineInOut: t => -(Math.cos(Math.PI * t) - 1) / 2,
+  backOut: t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+  bounceOut: t => { const n = 7.5625, d = 2.75; if (t < 1/d) return n*t*t; if (t < 2/d) return n*(t-=1.5/d)*t+.75; if (t < 2.5/d) return n*(t-=2.25/d)*t+.9375; return n*(t-=2.625/d)*t+.984375; },
+};
+// Tween any numeric state object, call apply() each frame. Returns a promise.
+function tween(state, to, secs, e = ease.quadOut, apply = () => {}) {
+  const from = {}; for (const k in to) from[k] = state[k];
+  const start = performance.now();
+  if (state.__tw) state.__tw.cancelled = true;
+  const token = { cancelled: false }; state.__tw = token;
+  return new Promise(res => {
+    function step(now) {
+      if (token.cancelled) return res();
+      const t = Math.max(0, Math.min(1, (now - start) / (secs * 1000))), k = e(t);
+      for (const key in to) state[key] = from[key] + (to[key] - from[key]) * k;
+      apply(); if (t < 1) requestAnimationFrame(step); else res();
+    }
+    requestAnimationFrame(step);
+  });
+}
+const wait = s => new Promise(r => setTimeout(r, s * 1000));
+const stage = document.getElementById('stage');
+function el(parent, cls, css, html) { const d = document.createElement('div'); d.className = 'g ' + (cls || ''); Object.assign(d.style, css); if (html != null) d.innerHTML = html; parent.appendChild(d); return d; }
+function img(parent, src, css) { const i = document.createElement('img'); i.src = src; i.className = 'g'; i.draggable = false; Object.assign(i.style, css || {}); parent.appendChild(i); return i; }
+
+const RAINBOW = a => `linear-gradient(${a}deg,#ff2828 0%,#ff9600 17%,#ffeb00 33%,#3ce63c 50%,#00dcff 67%,#465aff 83%,#ff28dc 100%)`;
+const LIME = 'linear-gradient(90deg,#6dff2e,#d8ff1e 55%,#ffe600)';
+// Simple vector icons (stand-ins): Robux mark, gift box
+const ROBUX = s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" style="position:absolute;left:0;top:0"><path d="M12 2 21 7.2v9.6L12 22 3 16.8V7.2z" fill="none" stroke="#000" stroke-width="6" stroke-linejoin="round"/><path d="M12 2 21 7.2v9.6L12 22 3 16.8V7.2z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><rect x="9" y="9" width="6" height="6" fill="#fff" stroke="#000" stroke-width="1"/></svg>`;
+const GIFT = `<svg viewBox="0 0 24 24" width="100%" height="100%"><g stroke="#000" stroke-width="1.6" stroke-linejoin="round"><path d="M12 7C9 2 5 4 7.5 7M12 7c3-5 7-3 4.5 0" fill="none" stroke="#fff" stroke-width="2.2"/><rect x="3" y="7" width="18" height="5" fill="#fff"/><rect x="4.5" y="12" width="15" height="9" fill="#fff"/><rect x="10.5" y="7" width="3" height="14" fill="#ff00e6"/></g></svg>`;
+function textOn(parent, css, text, cls = '') { return el(parent, 'px ' + cls, Object.assign({ zIndex: 4 }, css), text); }
+// Gleam text = outline copy behind + gradient-filled copy on top (CSS can't stroke a background-clipped fill)
+function gleamText(parent, css, text) { textOn(parent, css, text); return textOn(parent, css, text, 'gleam'); }
+function gleam(node, sweep, pause, width) {
+  node.style.setProperty('--half', (width / 2 * 100) + '%');
+  const st = { o: -1 };
+  (async () => { for (;;) { st.o = -1; await tween(st, { o: 1 }, sweep, ease.linear, () => node.style.backgroundPosition = `${(1 - (st.o + 1) / 2) * 100}% 0`); await wait(pause); } })();
+}
+function smooth(node) {
+  const st = { s: 1 }; let hovered = false; const apply = () => node.style.transform = `scale(${st.s})`;
+  const api = {
+    enter() { hovered = true; tween(st, { s: V.smoothHover }, .12, ease.quadOut, apply); },
+    leave() { hovered = false; tween(st, { s: 1 }, .15, ease.backOut, apply); },
+    down() { tween(st, { s: V.smoothPress }, .08, ease.quadOut, apply); },
+    up() { tween(st, { s: hovered ? V.smoothHover : 1 }, .15, ease.backOut, apply); },
+  };
+  node.addEventListener('mouseenter', api.enter); node.addEventListener('mouseleave', api.leave);
+  node.addEventListener('mousedown', api.down); node.addEventListener('mouseup', api.up);
+  return api;
+}
+const overlay = el(stage, '', { left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 40 });
+
+// ---------- Panel 820x530 ----------
+const panel = el(stage, 'b6', { left: '40px', top: '60px', width: '820px', height: '530px', background: '#2b2b2b' });
+const PX = 40 + 6, PY = 60 + 6; // panel content origin in stage coords
+const header = el(panel, 'b4 studs', { left: '0px', top: '0px', width: '712px', height: '96px', background: RAINBOW(100), overflow: 'hidden' });
+textOn(header, { left: 0, top: '26px', width: '704px', fontSize: '40px', textAlign: 'center', webkitTextStroke: '8px #000' }, SHOP.title);
+const close = el(panel, 'b4 studs', { left: '712px', top: '0px', width: '96px', height: '96px', background: 'linear-gradient(135deg,#ff6cf5,#d400d4)', cursor: 'pointer' });
+textOn(close, { left: 0, top: '20px', width: '88px', fontSize: '48px', textAlign: 'center', webkitTextStroke: '9px #000' }, 'X');
+const closeSmooth = smooth(close);
+
+// Wiggle basket badge (121x121, overlaps the panel corner)
+const basket = img(panel, '../../design/figcraft/assets/basket_icon.png', { left: '-44px', top: '-50px', width: '121px', height: '121px', zIndex: 8, transformOrigin: '50% 50%', filter: 'drop-shadow(0 4px 0 rgba(0,0,0,.35))' });
+const wig = { r: 0 };
+(async function wiggle() { const a = V.wiggleAngle;
+  for (;;) { for (const deg of [a, -a * .8, a * .5, -a * .25, 0]) await tween(wig, { r: deg }, .1, ease.sineInOut, () => basket.style.transform = `rotate(${wig.r}deg)`); await wait(V.wiggleRest); } })();
+
+// ---------- Featured card: Exclusive Egg ----------
+const card = el(panel, 'b4 studs', { left: '8px', top: '106px', width: '792px', height: '222px', background: RAINBOW(120), overflow: 'hidden' });
+const CX = PX + 8 + 4, CY = PY + 106 + 4; // card content origin in stage coords
+// Falling mini eggs behind everything on the card (_fall: 12 copies, 6 s, transparency 0.75)
+const fallLayer = el(card, '', { left: 0, top: 0, width: '100%', height: '100%' }); // no z-index, so the card's stud overlay still blends with the card
+for (let i = 0; i < V.fallCount; i++) {
+  (async () => { await wait(i * V.fallTime / V.fallCount);
+    for (;;) { const size = 34 + Math.floor(Math.random() * 18), x = Math.random() * 784 - size / 2, rot0 = Math.random() * 40 - 20;
+      const b = img(fallLayer, SHOP.egg.mini, { left: x + 'px', top: -size + 'px', width: size + 'px', height: size + 'px', opacity: 1 - V.fallTransparency });
+      const st = { y: -size, r: rot0 };
+      await tween(st, { y: 214 + size, r: rot0 + 40 }, V.fallTime * (0.85 + Math.random() * 0.3), ease.linear, () => { b.style.top = st.y + 'px'; b.style.transform = `rotate(${st.r}deg)`; });
+      b.remove(); } })();
+}
+const title = gleamText(card, { left: '186px', top: '12px', fontSize: '28px', webkitTextStroke: '7px #000' }, SHOP.egg.name);
+gleam(title, V.gleamSweepTitle, V.gleamPause, V.gleamWidth);
+
+// Spring egg (163x164)
+const eggBox = el(card, '', { left: '10px', top: '34px', width: '163px', height: '164px', zIndex: 5 });
+img(eggBox, SHOP.egg.img, { left: 0, top: 0, width: '163px', height: '164px', objectFit: 'contain',
+  filter: 'drop-shadow(3px 0 0 #000) drop-shadow(-3px 0 0 #000) drop-shadow(0 3px 0 #000) drop-shadow(0 -3px 0 #000)' });
+const spr = { rot: 0, x: 0, y: 0, s: 1 };
+let mouse = { x: -9999, y: -9999 };
+stage.addEventListener('mousemove', e => { if (!autoOn()) { const r = stage.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; } });
+window.setPointer = (x, y) => { mouse = { x, y }; }; // stage coords, used by the capture script
+
+// Odds tiles: four small, one medium, one big with spinning rays (bottoms line up at y 150)
+const TILE = [ [186, 80, 70], [264, 80, 70], [342, 80, 70], [420, 80, 70], [508, 50, 100], [636, 24, 126] ];
+let rays;
+SHOP.odds.forEach((o, i) => {
+  const [x, y, s] = TILE[i], big = i === 5;
+  const t = el(card, 'b3 tile', { left: x + 'px', top: y + 'px', width: s + 'px', height: s + 'px', zIndex: 3,
+    background: big ? 'linear-gradient(135deg,#ff3b3b,#ffd400 30%,#3cff6e 55%,#38b6ff 78%,#c43bff)' : i === 4 ? 'rgba(30,40,120,.7)' : 'rgba(20,70,40,.6)' });
+  if (big) { // _spin rays behind the spore, clipped by the tile
+    rays = el(t, '', { left: '-27px', top: '-27px', width: '174px', height: '174px', zIndex: 1 });
+    for (let k = 0; k < 8; k++) el(rays, '', { left: '80px', top: 0, width: '14px', height: '174px', background: 'rgba(255,255,255,.55)', transform: `rotate(${k * 22.5}deg)` });
+  }
+  img(t, ART + o.id + '.png', { left: '6%', top: '10%', width: '88%', height: '88%', zIndex: 2 });
+  textOn(card, { left: (x + 2) + 'px', top: (y - 6) + 'px', fontSize: big ? '15px' : '11px', webkitTextStroke: (big ? 5 : 4) + 'px #000', zIndex: 6 }, o.pct + '%');
+});
+
+// Buy row: [gift][price] x3 (gift: _smooth on the button, _jump on the icon above clipping)
+const gifts = [];
+const BUY = [186, 392, 598];
+SHOP.packs.forEach((p, i) => {
+  const x = BUY[i], y = 164;
+  const g = el(card, 'b3', { left: x + 'px', top: y + 'px', width: '40px', height: '40px', background: '#ff00e6', overflow: 'hidden', cursor: 'pointer', zIndex: 5 });
+  const icon = el(g, '', { left: '4px', top: '4px', width: '26px', height: '26px' }, GIFT);
+  const sm = smooth(g); const item = { g, icon, sm, hopping: false }; gifts.push(item);
+  g.addEventListener('mouseenter', () => jump(item));
+  const price = el(card, 'b3 studs', { left: (x + 46) + 'px', top: y + 'px', width: '150px', height: '40px', background: LIME, cursor: 'pointer', zIndex: 5 });
+  el(price, '', { left: '10px', top: '5px', width: '24px', height: '24px', zIndex: 3 }, ROBUX(24));
+  textOn(price, { left: '40px', top: '10px', fontSize: '16px', webkitTextStroke: '5px #000' }, p.robux.toLocaleString('en-US'));
+  smooth(price);
+  textOn(card, { left: (x + 168) + 'px', top: (y - 10) + 'px', webkitTextStroke: '4px #000' }, p.count, 'tag');
+});
+async function jump(item) {
+  if (item.hopping) return; item.hopping = true;
+  const r = item.icon.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  const ghost = el(overlay, '', { left: (r.left - s.left) + 'px', top: (r.top - s.top) + 'px', width: r.width + 'px', height: r.height + 'px' }, GIFT);
+  item.icon.style.visibility = 'hidden';
+  const st = { y: 0 }, apply = () => ghost.style.transform = `translateY(${st.y}px)`;
+  await tween(st, { y: -V.jumpHeight }, .12, ease.quadOut, apply);
+  await tween(st, { y: 0 }, .2, ease.bounceOut, apply);
+  ghost.remove(); item.icon.style.visibility = ''; item.hopping = false;
+}
+
+// ---------- Coin packs ----------
+SHOP.coins.forEach((c, i) => {
+  const x = 8 + i * 266;
+  const k = el(panel, 'b4 studs', { left: x + 'px', top: '338px', width: '258px', height: '176px', background: RAINBOW([60, 200, 300][i]), overflow: 'hidden', cursor: 'pointer' });
+  textOn(k, { left: 0, top: '10px', width: '250px', fontSize: '17px', textAlign: 'center', webkitTextStroke: '5px #000' }, c.amount);
+  const pile = el(k, '', { left: '67px', top: '34px', width: '116px', height: '90px', zIndex: 3 }); // coin pile stand-in from the ui_coins art
+  [[0, 30, 62], [54, 30, 62], [27, 4, 64], [10, 44, 56], [50, 44, 56]].forEach(([px, py, s]) => img(pile, ART + 'coin.png', { left: px + 'px', top: py + 'px', width: s + 'px', height: s + 'px', filter: 'drop-shadow(0 3px 0 #000)' }));
+  const bar = el(k, 'b3', { left: '14px', top: '126px', width: '222px', height: '38px', background: LIME, zIndex: 3 });
+  el(bar, '', { left: '62px', top: '4px', width: '24px', height: '24px' }, ROBUX(24));
+  textOn(bar, { left: '94px', top: '9px', fontSize: '17px', webkitTextStroke: '5px #000' }, String(c.robux));
+  smooth(k);
+});
+
+// ---------- Stud SHOP button: smooth + burst + gleam ----------
+const shop = el(stage, '', { left: '300px', top: '628px', width: '300px', height: '100px', background: '#5a0408', borderRadius: '15px', outline: '4px solid #000', cursor: 'pointer', zIndex: 3 });
+const face = el(shop, 'studs', { left: 0, top: 0, width: '300px', height: '95px', borderRadius: '15px', background: 'linear-gradient(#ff1414,#ff9393)', boxShadow: 'inset 0 0 0 3px #ffc9c9, inset 0 0 7px 2px #fff', overflow: 'hidden' });
+const shopText = gleamText(face, { left: 0, top: '21px', width: '300px', fontSize: '48px', textAlign: 'center' }, 'SHOP');
+gleam(shopText, V.gleamSweepButton, V.gleamPause, 0.2);
+const shopSmooth = smooth(shop);
+function burst() {
+  const s = stage.getBoundingClientRect(), r = shop.getBoundingClientRect();
+  const cx = r.left - s.left + r.width / 2, cy = r.top - s.top + r.height / 2, reach = r.height * V.burstReach + r.width / 2;
+  for (let i = 0; i < V.burstCount; i++) {
+    const a = i * 2 * Math.PI / V.burstCount, size = V.burstMin + Math.random() * (V.burstMax - V.burstMin), rot = Math.random() * 90;
+    const p = el(stage, '', { left: cx + 'px', top: cy + 'px', width: size + 'px', height: size + 'px', background: '#eb2846', borderRadius: '6px', zIndex: 2 });
+    // Fly out fast (Quad Out) but shrink and fade late (Quad In), so cubes stay big and solid most of the way
+    const mv = { x: cx, y: cy, r: rot }, fade = { size, o: 1 };
+    const apply = () => Object.assign(p.style, { left: mv.x - fade.size / 2 + 'px', top: mv.y - fade.size / 2 + 'px', width: fade.size + 'px', height: fade.size + 'px', opacity: fade.o, transform: `rotate(${mv.r}deg)` });
+    tween(mv, { x: cx + Math.cos(a) * reach, y: cy + Math.sin(a) * reach, r: rot + 180 }, V.burstTime, ease.quadOut, apply);
+    tween(fade, { size: 0, o: 0 }, V.burstTime, ease.quadIn, apply).then(() => p.remove());
+  }
+}
+shop.addEventListener('click', burst);
+
+// ---------- Per frame: spin + spring ----------
+const cursorDot = document.getElementById('cursor');
+let last = performance.now(), spinR = 0, autoT = 0;
+const autoOn = () => document.getElementById('auto').checked;
+const EGG_C = { x: CX + 10 + 81.5, y: CY + 34 + 82 }; // egg centre in stage coords (layout is static)
+function frame(now) {
+  const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;
+  spinR = (spinR + dt * V.spinDegPerSec) % 360; rays.style.transform = `rotate(${spinR}deg)`;
+  if (autoOn()) { autoT += dt; // simulated cursor circling the egg
+    mouse = { x: EGG_C.x + Math.cos(autoT * 1.4) * 90, y: EGG_C.y + Math.sin(autoT * 1.4) * 60 };
+    cursorDot.style.display = 'block'; cursorDot.style.left = mouse.x + 'px'; cursorDot.style.top = mouse.y + 'px';
+  } else cursorDot.style.display = 'none';
+  const dx = mouse.x - EGG_C.x, dy = mouse.y - EGG_C.y, near = Math.abs(dx) < 150 && Math.abs(dy) < 150;
+  const tr = near ? Math.max(-1, Math.min(1, dx / 75)) * V.springTilt : 0;
+  const mag = Math.hypot(dx, dy) || 1, tx = near ? dx / mag * Math.min(mag, 6) : 0, ty = near ? dy / mag * Math.min(mag, 6) : 0;
+  const k = 1 - Math.exp(-12 * dt);
+  spr.rot += (tr - spr.rot) * k; spr.x += (tx - spr.x) * k; spr.y += (ty - spr.y) * k; spr.s += ((near ? 1.05 : 1) - spr.s) * k;
+  eggBox.style.transform = `translate(${spr.x}px,${spr.y}px) rotate(${spr.rot}deg) scale(${spr.s})`;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Auto demo: hover/press the buttons on a loop so every effect shows without a mouse
+(async () => { for (;;) { await wait(1.5); if (!autoOn()) continue;
+  for (const it of gifts) { it.sm.enter(); jump(it); await wait(.35); it.sm.leave(); }
+  await wait(.4); gifts[0].sm.down(); await wait(.15); gifts[0].sm.up(); await wait(.3); gifts[0].sm.leave();
+  await wait(.6); shopSmooth.enter(); await wait(.3); shopSmooth.down(); await wait(.12); shopSmooth.up(); burst(); await wait(.6); shopSmooth.leave(); } })();
+
+const ref = document.getElementById('ref');
+document.getElementById('sync').onclick = () => { ref.currentTime = 0; ref.play(); };
+ref.play().catch(() => {});
+</script>
+</body>
+</html>

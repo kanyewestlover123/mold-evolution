@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mold Evolution UI remake preview</title>
+<style>
+  @font-face { font-family: "PS2P"; src: url("../../design/figcraft/assets/PressStart2P-Regular.ttf"); }
+  :root { --ink:#000; --panel:#2b2b2b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1b1d22; color: #fff; font: 14px/1.5 system-ui, sans-serif; }
+  header { padding: 24px 32px 8px; }
+  h1, h2, .px { font-family: "PS2P", monospace; letter-spacing: 0; }
+  h1 { font-size: 20px; margin: 0 0 8px; text-shadow: 3px 3px 0 #000; }
+  h2 { font-size: 14px; margin: 40px 0 12px; text-shadow: 2px 2px 0 #000; }
+  p.note { color: #bdbdbd; max-width: 900px; margin: 4px 0; }
+  main { padding: 0 32px 64px; }
+  nav a { color: #bde7ff; margin-right: 14px; font-size: 13px; }
+
+  /* Plate: back (lip) + face with gradient, rim, studs, shine. */
+  .plate { position: relative; display: inline-block; border-radius: 12px; outline: 4px solid #000; outline-offset: 0; cursor: pointer;
+           transition: transform .15s cubic-bezier(.34,1.56,.64,1); user-select: none; vertical-align: top; }
+  .plate:hover { transform: scale(1.08); }
+  .plate:active { transform: scale(.9); transition-duration: .08s; }
+  .plate .face { position: absolute; left: 2px; top: 2px; right: 2px; bottom: 7px; border-radius: 10px; overflow: hidden; }
+  .plate .face::before { content: ""; position: absolute; inset: 0; background: url("../../design/figcraft/assets/stud_tile.png") 0 0 / 24px 24px; mix-blend-mode: overlay; opacity: .5; }
+  .plate .face::after { content: ""; position: absolute; top: -50%; bottom: -50%; left: 18%; width: 24px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+           transform: rotate(-20deg); box-shadow: 34px 0 0 14px rgba(255,255,255,.12); filter: blur(2px); }
+  .plate .label { position: absolute; inset: 0 0 5px; display: flex; align-items: center; justify-content: center; font-family: "PS2P"; color: #fff;
+           -webkit-text-stroke: 6px #000; paint-order: stroke fill; z-index: 2; white-space: nowrap; }
+  .ol { -webkit-text-stroke: 6px #000; paint-order: stroke fill; }
+  /* Gradient text with a black outline: a stroked copy behind, the gradient copy on top. */
+  .stk { position: relative; display: inline-block; -webkit-text-stroke: 0; }
+  .stk::before { content: attr(data-t); position: absolute; left: 0; top: 0; color: #000; -webkit-text-stroke: var(--sw, 6px) #000; }
+  .stk > span { position: relative; -webkit-text-stroke: 0; }
+  .plate .stk { --sw: 4px; }
+  .ol4 { -webkit-text-stroke: 8px #000; paint-order: stroke fill; }
+  .gleam { background: linear-gradient(110deg, #fff 0%, #fff 39%, #ffec78 50%, #fff 61%, #fff 100%); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text;
+           color: transparent !important; animation: gleam 3.8s linear infinite; }
+  .gleam.title { animation-duration: 5s; }
+  @keyframes gleam { 0% { background-position: 100% 0; } 47% { background-position: 0 0; } 100% { background-position: 0 0; } }
+
+  .v-Lime { background: #1f5a04; } .v-Lime .face { background: linear-gradient(#3fd10f, #b6ff6e); box-shadow: inset 0 0 0 3px #b6f58a, inset 0 0 7px 2px #fff; }
+  .v-Magenta { background: #4a004a; } .v-Magenta .face { background: linear-gradient(#c400c4, #ff8cf7); box-shadow: inset 0 0 0 3px #f2a8ee, inset 0 0 7px 2px #fff; }
+  .v-Red { background: #5a0408; } .v-Red .face { background: linear-gradient(#ff1414, #ff9393); box-shadow: inset 0 0 0 3px #ffc9c9, inset 0 0 7px 2px #fff; }
+  .v-Blue { background: #062a66; } .v-Blue .face { background: linear-gradient(#1a6bff, #8fc8ff); box-shadow: inset 0 0 0 3px #a8d6ff, inset 0 0 7px 2px #fff; }
+  .v-Gold { background: #6a3c00; } .v-Gold .face { background: linear-gradient(#ff9f00, #ffe27a); box-shadow: inset 0 0 0 3px #ffe9a8, inset 0 0 7px 2px #fff; }
+  .v-Purple { background: #2e0866; } .v-Purple .face { background: linear-gradient(#7a22f0, #cfa6ff); box-shadow: inset 0 0 0 3px #dcc2ff, inset 0 0 7px 2px #fff; }
+  .v-Disabled { background: #262626; cursor: default; } .v-Disabled .face { background: linear-gradient(#5e5e5e, #a9a9a9); box-shadow: inset 0 0 0 3px #b4b4b4; }
+  .v-Disabled .label { color: #d0d0d0; } .v-Disabled:hover, .v-Disabled:active { transform: none; }
+  .v-Mold { background: #0b3d12; } .v-Mold .face { background: linear-gradient(#169a3a, #7bea8e); box-shadow: inset 0 0 0 3px #a4f2b2, inset 0 0 7px 2px #fff; }
+  .v-Rainbow { background: #2a0a3a; } .v-Rainbow .face { background: linear-gradient(90deg,#ff2828,#ff9600,#ffeb00,#3ce63c,#00dcff,#465aff,#ff28dc); box-shadow: inset 0 0 0 3px #fff, inset 0 0 7px 2px #fff; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin: 10px 0 18px; }
+  .demo { position: relative; background: var(--panel); outline: 6px solid #000; border-radius: 6px; padding: 18px; }
+  .demo::before { content: ""; position: absolute; inset: 0; background: url("../../design/figcraft/assets/stud_tile.png") 0 0 / 24px 24px; mix-blend-mode: overlay; opacity: .14; pointer-events: none; border-radius: 6px; }
+  .cap { font-size: 12px; color: #bdbdbd; margin-top: 8px; }
+  .cube { position: fixed; pointer-events: none; border-radius: 6px; z-index: 99; }
+
+  .rays { position: absolute; width: 220px; height: 220px; left: 50%; top: 50%; margin: -110px 0 0 -110px; animation: spin 7.2s linear infinite; opacity: .55;
+          background: repeating-conic-gradient(rgba(255,242,160,.9) 0 8deg, transparent 8deg 20deg); border-radius: 50%;
+          -webkit-mask: radial-gradient(circle, #000 18%, transparent 70%); mask: radial-gradient(circle, #000 18%, transparent 70%); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .wiggle { animation: wiggle 2.5s ease-in-out infinite; transform-origin: 50% 50%; }
+  @keyframes wiggle { 0% { transform: rotate(0); } 4% { transform: rotate(12deg); } 8% { transform: rotate(-9.6deg); } 12% { transform: rotate(6deg); } 16% { transform: rotate(-3deg); } 20%,100% { transform: rotate(0); } }
+  .blink { animation: blink 1.2s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .bar { position: relative; height: 22px; background: #151515; outline: 4px solid #000; border-radius: 7px; overflow: hidden; }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 7px; transition: width .3s; }
+  .bar .fill::before { content: ""; position: absolute; inset: 0; background: url("../../design/figcraft/assets/stud_tile.png") 0 0 / 20px 20px; mix-blend-mode: overlay; opacity: .55; }
+  .bar .txt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 10px "PS2P"; z-index: 2;
+          -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+  .shake { animation: shake .35s linear; }
+  @keyframes shake { 10% { transform: translate(-6px,2px); } 30% { transform: translate(5px,-2px); } 50% { transform: translate(-4px,1px); } 70% { transform: translate(3px,-1px); } 90% { transform: translate(-1px,0); } }
+  .float { position: absolute; font: 22px "PS2P"; color: #b6ff6e; pointer-events: none; -webkit-text-stroke: 6px #000; paint-order: stroke fill;
+          animation: floatup .9s cubic-bezier(.17,.84,.44,1) forwards; }
+  @keyframes floatup { 0% { transform: translate(-50%, 0) scale(.4); opacity: 1; } 20% { transform: translate(-50%, -10px) scale(1.15); } 60% { opacity: 1; } 100% { transform: translate(-50%, -40px) scale(1); opacity: 0; } }
+  .pop { animation: pop .35s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes pop { from { transform: scale(.6); } to { transform: scale(1); } }
+  .fallcard { position: relative; width: 260px; height: 150px; border-radius: 10px; overflow: hidden; outline: 4px solid #000;
+          background: linear-gradient(90deg,#ff2828,#ff9600,#ffeb00,#3ce63c,#00dcff,#465aff,#ff28dc); }
+  .fallcard img.drop { position: absolute; width: 36px; opacity: .25; animation: drop 6s linear infinite; }
+  @keyframes drop { from { transform: translateY(-50px) rotate(-20deg); } to { transform: translateY(200px) rotate(20deg); } }
+  .springy { transition: transform .12s; }
+
+  /* Live reveal */
+  .reveal { position: relative; width: 844px; height: 390px; overflow: hidden; outline: 6px solid #000; border-radius: 6px;
+          background: radial-gradient(circle at 50% 48%, #ff9a3c 0%, #e0141e 45%, #3a0006 100%); }
+  .reveal::before { content: ""; position: absolute; inset: 0; background: url("../../design/figcraft/assets/stud_tile.png") 0 0 / 34px 34px; mix-blend-mode: overlay; opacity: .55; }
+  .reveal .rays { width: 620px; height: 620px; margin: -320px 0 0 -310px; opacity: .45; }
+  .reveal .spore { position: absolute; left: 332px; top: 92px; width: 180px; filter: drop-shadow(0 8px 6px rgba(0,0,0,.4)); animation: sporepop .6s .4s cubic-bezier(.34,1.56,.64,1) both, bob 2.4s 1s ease-in-out infinite; }
+  @keyframes sporepop { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes bob { 50% { translate: 0 -8px; } }
+  .reveal .title { position: absolute; top: 18px; left: 0; right: 0; text-align: center; font: 52px/1 "PS2P"; }
+  .reveal .title .stk { --sw: 12px; animation: letter .45s cubic-bezier(.34,1.56,.64,1) both; filter: drop-shadow(0 6px 0 #5a0408); }
+  .reveal .title .stk > span { background: linear-gradient(#ffe27a, #ff3b2f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  @keyframes letter { from { transform: translateY(-60px) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+  .reveal .rail { position: absolute; left: 0; right: 0; top: 282px; height: 70px; background: rgba(43,43,43,.93); outline: 5px solid #000; }
+  .reveal .rail::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg,#ff1414,#ff9f00,#ff1414); }
+  .chip { position: absolute; font: 14px "PS2P"; -webkit-text-stroke: 0; padding: 8px 10px; border-radius: 8px; outline: 4px solid #000; }
+  img.px { image-rendering: auto; }
+  .shot { display: block; max-width: 100%; width: 844px; outline: 6px solid #000; border-radius: 6px; margin: 8px 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 24px; }
+  figure { margin: 0; }
+  figcaption { color: #bdbdbd; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MOLD EVOLUTION UI REMAKE</h1>
+  <p class="note">Browser preview of the stud UI kit and every remade screen (2026-12-02). Designs come from
+    <code>design/figcraft/Mold Evolution UI remake.figcraft</code>; the game builds the same look in
+    <code>src/shared/StudStyle.luau</code> and the same motion in <code>src/client/StudMotion.luau</code>.
+    All prices and odds shown are placeholders from config.</p>
+  <nav><a href="#kit">Kit and motion</a><a href="#live-reveal">Live reveal</a><a href="#screens">Screens</a></nav>
+</header>
+<main>
+  <h2 id="kit">PLATES (HOVER = SMOOTH, CLICK = BURST)</h2>
+  <div class="demo">
+    <div class="row" id="plates"></div>
+    <div class="cap">Back plate in the lip colour with a 4 px black outline, face 5 px shorter with a dark-to-light gradient, light rim, 50% stud overlay and two shine strips. Labels gleam.</div>
+  </div>
+
+  <h2>MOTION KIT</h2>
+  <div class="demo">
+    <div class="row">
+      <div style="position:relative;width:220px;height:200px">
+        <div class="rays"></div>
+        <img src="../../design/figcraft/assets/remake/spore_l16_frost_bloom_gold.png" style="position:absolute;left:50px;top:40px;width:120px" alt="">
+        <div class="cap" style="position:absolute;bottom:-6px;width:100%;text-align:center">SPIN 50°/S</div>
+      </div>
+      <div style="text-align:center">
+        <div class="plate v-Gold wiggle" style="width:110px;height:40px"><div class="face"></div><div class="label" style="font-size:14px">NEW!</div></div>
+        <div class="cap">WIGGLE 12° / REST 2 S</div>
+      </div>
+      <div style="text-align:center">
+        <img id="springEgg" class="springy" src="../../design/figcraft/assets/remake/egg_02.png" style="width:120px" alt="">
+        <div class="cap">SPRING (POINT AT IT)</div>
+      </div>
+      <div style="text-align:center">
+        <div class="fallcard" id="fall"></div>
+        <div class="cap">FALL 12 COPIES / 6 S</div>
+      </div>
+    </div>
+    <div class="row">
+      <div style="width:330px">
+        <div class="plate v-Gold" style="width:260px;height:40px" id="coinPlate"><div class="face"></div>
+          <div class="label" style="font-size:16px;justify-content:flex-start;padding-left:44px" id="coins">1.2M</div>
+          <img src="../../design/figcraft/assets/remake/coin.png" style="position:absolute;left:8px;top:5px;width:26px;z-index:3" alt=""></div>
+        <div class="cap">COUNT-UP ON COIN CHANGE (CLICK)</div>
+      </div>
+      <div style="width:300px;position:relative" id="trainBox">
+        <div class="plate v-Mold" style="width:260px;height:70px" id="strengthPlate"><div class="face"></div>
+          <div class="label" style="font-size:18px">12.4M</div></div>
+        <div class="cap">FLOATING "+N" EVERY TRAINING TICK (CLICK)</div>
+      </div>
+      <div style="width:300px">
+        <div class="demo" style="padding:10px" id="healthPanel">
+          <div class="px" style="font-size:10px;margin-bottom:8px">YOUR HEALTH</div>
+          <div class="bar"><div class="fill" id="hp" style="width:72%;background:linear-gradient(#3fd10f,#b6ff6e)"></div><div class="txt" id="hpt">72 / 100 HP</div></div>
+        </div>
+        <div class="cap">SHAKE + BAR COLOUR ON HIT (CLICK)</div>
+      </div>
+      <div style="text-align:center">
+        <div class="px blink" style="font-size:12px;text-shadow:2px 2px 0 #000">TAP TO CONTINUE</div>
+        <div class="cap">BLINK</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="live-reveal">LIVE REVEAL (MYTHIC) - CLICK TO REPLAY</h2>
+  <div class="reveal" id="reveal">
+    <div class="rays"></div>
+    <img class="spore" src="../../design/figcraft/assets/remake/spore_m20_starling.png" alt="">
+    <div class="title" id="revealTitle"></div>
+    <div class="chip wiggle" style="left:168px;top:118px;background:linear-gradient(#ff9f00,#ffe27a);transform:rotate(12deg)">NEW!</div>
+    <div class="chip" style="left:572px;top:116px;background:#fff;color:#e0141e">1 IN 50</div>
+    <div class="rail"></div>
+    <div class="px" style="position:absolute;left:170px;top:305px;font-size:28px;-webkit-text-stroke:8px #000;paint-order:stroke fill">STARLING</div>
+    <div class="plate v-Red" style="position:absolute;left:450px;top:293px;width:230px;height:48px"><div class="face"></div><div class="label" style="font-size:13px">MYTHIC +150%</div></div>
+    <div class="plate v-Magenta" style="position:absolute;left:704px;top:12px;width:128px;height:40px"><div class="face"></div><div class="label" style="font-size:10px">STOP AUTO</div></div>
+    <div class="px blink" style="position:absolute;left:0;right:0;top:366px;text-align:center;font-size:10px;-webkit-text-stroke:4px #000;paint-order:stroke fill">TAP TO CONTINUE</div>
+  </div>
+
+  <h2 id="screens">REMADE SCREENS (FIGCRAFT EXPORTS)</h2>
+  <div class="grid2" id="shots"></div>
+</main>
+<script>
+const VARIANTS = ["Lime","Magenta","Red","Blue","Gold","Purple","Disabled","Rainbow","Mold"];
+const LABELS = { Lime:"HATCH 1", Magenta:"AUTO", Red:"LEAVE", Blue:"HATCH 3", Gold:"60K", Purple:"TELEPORT", Disabled:"OWNED", Rainbow:"VIP", Mold:"x100" };
+function plate(variant, text, w, h, fs) {
+  const p = document.createElement("div");
+  p.className = "plate v-" + variant;
+  p.style.width = w + "px"; p.style.height = h + "px";
+  p.innerHTML = `<div class="face"></div><div class="label" style="font-size:${fs}px"><span class="stk" data-t="${text}"><span class="gleam">${text}</span></span></div>`;
+  if (variant !== "Disabled") p.addEventListener("click", () => burst(p, variant));
+  return p;
+}
+const BURST = { Lime:"#b6ff6e", Magenta:"#ff8cf7", Red:"#ff9393", Blue:"#8fc8ff", Gold:"#ffe27a", Purple:"#cfa6ff", Rainbow:"#ffeb00", Mold:"#7bea8e" };
+function burst(el, variant) {
+  const r = el.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const reach = r.height * 0.6 + r.width / 2;
+  for (let i = 0; i < 12; i++) {
+    const a = (i * 30 + (Math.random() * 16 - 8)) * Math.PI / 180;
+    const s = (40 + Math.random() * 26) * 0.5;
+    const c = document.createElement("div");
+    c.className = "cube";
+    c.style.cssText = `left:${cx - s / 2}px;top:${cy - s / 2}px;width:${s}px;height:${s}px;background:${i % 3 === 0 ? "#fff" : BURST[variant] || "#ffe27a"};outline:2px solid #000`;
+    document.body.appendChild(c);
+    c.animate([
+      { transform: `translate(0,0) rotate(${Math.random() * 90}deg) scale(1)`, opacity: 1 },
+      { transform: `translate(${Math.cos(a) * reach}px,${Math.sin(a) * reach}px) rotate(270deg) scale(0)`, opacity: 0 }
+    ], { duration: 600, easing: "cubic-bezier(.25,.46,.45,.94)" }).onfinish = () => c.remove();
+  }
+}
+const plates = document.getElementById("plates");
+for (const v of VARIANTS) plates.appendChild(plate(v, LABELS[v], 160, 56, 17));
+plates.appendChild(plate("Magenta", "X", 72, 66, 30));
+
+// Spring
+const egg = document.getElementById("springEgg");
+document.addEventListener("mousemove", e => {
+  const r = egg.getBoundingClientRect();
+  const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const near = Math.abs(dx) < r.width && Math.abs(dy) < r.height;
+  const tilt = near ? Math.max(-1, Math.min(1, dx / (r.width / 2))) * 10 : 0;
+  egg.style.transform = near ? `rotate(${tilt}deg) scale(1.05) translate(${Math.sign(dx) * Math.min(Math.abs(dx), 6)}px,${Math.sign(dy) * Math.min(Math.abs(dy), 6)}px)` : "none";
+});
+// Fall
+const fall = document.getElementById("fall");
+for (let i = 0; i < 12; i++) {
+  const img = document.createElement("img");
+  img.className = "drop"; img.src = "../../design/figcraft/assets/remake/egg_02.png";
+  img.style.left = (Math.random() * 230) + "px"; img.style.animationDelay = (-i * 0.5) + "s";
+  img.style.animationDuration = (6 * (0.85 + Math.random() * 0.3)) + "s";
+  fall.appendChild(img);
+}
+// Count-up
+function short(n) { const u = ["", "K", "M", "B", "T"]; let i = 0; while (Math.abs(n) >= 1000 && i < u.length - 1) { n /= 1000; i++; }
+  return (i === 0 ? Math.round(n).toString() : n.toFixed(1).replace(/\.0$/, "")) + u[i]; }
+let coins = 1200000;
+document.getElementById("coinPlate").addEventListener("click", () => {
+  const from = coins, to = coins + 240000 + Math.round(Math.random() * 100000), t0 = performance.now();
+  coins = to;
+  const label = document.getElementById("coins");
+  (function step(t) { const k = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - k, 3);
+    label.textContent = short(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); })(t0);
+});
+// Floating +N
+document.getElementById("strengthPlate").addEventListener("click", () => {
+  const box = document.getElementById("trainBox");
+  const f = document.createElement("div");
+  f.className = "float"; f.textContent = "+" + short(2000 + Math.random() * 900);
+  f.style.left = "130px"; f.style.top = "-10px";
+  box.appendChild(f); setTimeout(() => f.remove(), 900);
+});
+// Health hit
+let hp = 72;
+document.getElementById("healthPanel").addEventListener("click", () => {
+  hp = hp <= 12 ? 100 : hp - 12;
+  const panel = document.getElementById("healthPanel");
+  panel.classList.remove("shake"); void panel.offsetWidth; panel.classList.add("shake");
+  const fill = document.getElementById("hp");
+  fill.style.width = hp + "%";
+  fill.style.background = hp > 50 ? "linear-gradient(#3fd10f,#b6ff6e)" : hp > 25 ? "linear-gradient(#ff9f00,#ffe27a)" : "linear-gradient(#ff1414,#ff9393)";
+  document.getElementById("hpt").textContent = hp + " / 100 HP";
+});
+// Reveal title letters
+function playReveal() {
+  const t = document.getElementById("revealTitle");
+  t.innerHTML = [..."MYTHIC!"].map((c, i) => `<span class="stk" data-t="${c}" style="animation-delay:${0.08 * i}s"><span>${c}</span></span>`).join("");
+  const spore = document.querySelector("#reveal .spore");
+  spore.style.animation = "none"; void spore.offsetWidth; spore.style.animation = "";
+}
+document.getElementById("reveal").addEventListener("click", playReveal);
+playReveal();
+// Screens
+const SHOTS = [
+  ["01 Kit plates", "Plate component: 9 variants"],
+  ["02 HUD hub", "Hub HUD: Mold strength plate, Gold coins, boosts, level, dock, toast, floating +N"],
+  ["03 HUD fight", "Fight HUD: Purple objective, enemy bars, studded health bar, damage pop, LEAVE"],
+  ["05 Egg Hatch", "Egg hatch: featured egg card, odds tiles, HATCH 1 / 3 / AUTO"],
+  ["06a Reveal Legendary", "Legendary reveal"],
+  ["06b Reveal Mythic", "Mythic reveal"],
+  ["06c Reveal Secret", "Secret reveal with glitch copies"],
+  ["07a Spores tab", "Spores menu: slots, power, owned well"],
+  ["07b Molds tab", "Molds menu: wearing card, owned and unowned molds"],
+  ["08 Fuse", "Fuse station: gold and rainbow lanes"],
+  ["09 Rebirth", "Rebirth: reward card, level bar, resets / keeps"],
+  ["10 Store", "Robux store: VIP card and product rows"],
+  ["11a Disinfected", "Disinfected screen"],
+  ["11b Zone Cleared", "Zone cleared screen"],
+  ["11c Portal popup", "Portal Recommended IS popup"],
+  ["11d Teleport", "Teleport menu (view only: needs a server mechanic and Lord's OK)"],
+  ["12 World signs", "World BillboardGui signs"],
+];
+const shots = document.getElementById("shots");
+for (const [file, cap] of SHOTS) {
+  const f = document.createElement("figure");
+  f.innerHTML = `<img class="shot" src="../../design/figcraft/remake/export/${encodeURIComponent(file)}.png" alt="${cap}"><figcaption>${cap}</figcaption>`;
+  shots.appendChild(f);
+}
+</script>
+</body>
+</html>
