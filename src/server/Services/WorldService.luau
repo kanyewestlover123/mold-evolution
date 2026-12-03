@@ -9,6 +9,7 @@ local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
+local StudStyle = require(Shared.StudStyle)
 local Aura = require(Shared.Core.Aura)
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
@@ -111,6 +112,29 @@ local function textWidth(lines: string): number
 	return longest * SIGN_TEXT_PX * 0.55
 end
 
+-- Plate colour per sign, matching the world signs page of the UI remake.
+local SIGN_VARIANTS: { [string]: string } = {
+	["MOLD SHOP"] = "Rainbow",
+	["TRAIN HERE"] = "Lime",
+	["HATCH SPORES"] = "Magenta",
+	["EXIT RUN"] = "Red",
+	["FUSE SPORES"] = "Purple",
+	["REBIRTH"] = "Blue",
+	["VIP"] = "Rainbow",
+}
+
+local function signVariant(lines: string, accent: Color3?): string
+	local first = string.upper(string.match(lines, "^[^\n]*") or lines)
+	if SIGN_VARIANTS[first] then
+		return SIGN_VARIANTS[first]
+	elseif string.sub(first, 1, 3) == "EGG" then
+		return "Gold"
+	elseif accent then
+		return StudStyle.variantForColor(accent)
+	end
+	return "Dark"
+end
+
 local function sign(
 	model: Model,
 	lines: string,
@@ -146,37 +170,27 @@ local function sign(
 	gui.MaxDistance = maxDistance or 115
 	-- Up close, stop growing: standing at a stand must not fill the screen.
 	gui.DistanceLowerLimit = SIGN_NEAR_LIMIT_STUDS
+	-- Stud plate sign (UI remake 2026-12-02): plate variant by sign, Press Start 2P text.
+	local plate = Instance.new("Frame")
+	plate.Name = "Plate"
+	plate.Size = UDim2.fromScale(1, 1)
+	StudStyle.plate(plate, signVariant(lines, accent), { radius = 10, stroke = 3 })
+	plate.Parent = gui
 	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = if accent then 0 else 1
-	t.BackgroundColor3 = accent or Color3.fromHex("3C4249")
-	t.BorderSizePixel = 0
-	t.TextColor3 = Color3.fromHex("F4F7F2")
-	t.TextStrokeTransparency = 0
+	t.Name = "Text"
+	t.BackgroundTransparency = 1
+	t.Position = UDim2.fromOffset(6, 2)
+	t.Size = UDim2.new(1, -12, 1, -9)
+	StudStyle.scaledText(t, SIGN_TEXT_PX * 2, 3)
 	if lineHeight then
 		t.TextScaled = false
-		t.TextSize = SIGN_TEXT_PX
-	else
-		t.TextScaled = true
+		t.TextSize = math.floor(SIGN_TEXT_PX * 0.62)
 	end
-	t.Font = SIGN_FONT
-	if accent then
-		local rounding = Instance.new("UICorner")
-		rounding.CornerRadius = UDim.new(0.2, 0)
-		rounding.Parent = t
-		local border = Instance.new("UIStroke")
-		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		border.Color = Color3.fromHex("14181B")
-		border.Thickness = 2
-		border.Parent = t
-		local gradient = Instance.new("UIGradient")
-		gradient.Rotation = 90
-		gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(162, 162, 162))
-		gradient.Parent = t
-	end
-	t.Text = lines
-	t.Parent = gui
+	t.Text = string.upper(lines)
+	t.Parent = plate
 	gui.Parent = part
+	-- Clients bob tagged signs gently (StudMotion.bob); the server never moves them.
+	CollectionService:AddTag(gui, "StudSign")
 end
 
 local function onTouch(trigger: BasePart, cb: (Player) -> ())
@@ -439,23 +453,33 @@ local function gate(parent: Instance, z: number, zone: number)
 	gui.MaxDistance = 105
 	gui.Parent = barrier
 
+	-- Stud sign (UI remake 2026-12-02): dark studded board, rainbow header, Press Start 2P.
+	local board = Instance.new("Frame")
+	board.Name = "Board"
+	board.Size = UDim2.fromScale(0.84, 0.29)
+	board.Position = UDim2.fromScale(0.08, 0.565)
+	StudStyle.panel(board, 8)
+	board.Parent = gui
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.fromScale(1, 0.5)
+	StudStyle.plate(header, "Rainbow", { radius = 8, stroke = 3 })
+	header.Parent = board
+
 	local title = Instance.new("TextLabel")
 	title.Name = "Title"
 	title.BackgroundTransparency = 1
-	title.Size = UDim2.fromScale(0.78, 0.135)
+	title.Size = UDim2.fromScale(0.78, 0.1)
 	title.Position = UDim2.fromScale(0.11, 0.59)
-	title.Text = `ZONE {zone} · {string.upper(definition.name)}`
-	title.TextScaled = true
-	title.Font = Enum.Font.FredokaOne
-	title.TextColor3 = Color3.fromHex("FFF4DD")
-	title.TextStrokeColor3 = Color3.fromHex("181B20")
-	title.TextStrokeTransparency = 0
+	title.Text = `ZONE {zone} - {string.upper(definition.name)}`
+	StudStyle.scaledText(title, 60, 3)
+	title.ZIndex = 2
 	title.Parent = gui
 
 	local status = title:Clone()
 	status.Name = "Status"
-	status.Position = UDim2.fromScale(0.13, 0.735)
-	status.Size = UDim2.fromScale(0.74, 0.09)
+	status.Position = UDim2.fromScale(0.13, 0.73)
+	status.Size = UDim2.fromScale(0.74, 0.08)
 	status.Parent = gui
 	CollectionService:AddTag(barrier, "ExpeditionGate")
 	WorldService.gates[zone] = barrier
@@ -559,21 +583,26 @@ local function buildHub()
 	crossing(Vector3.new(0, y, -hz - depth / 2), depth, hub)
 	gate(hub, -hz - depth / 2, 1)
 
+	-- Layout (Selim, 3 December): from spawn facing the gate, the mold shop is on
+	-- the left deck, training on the right deck, the hatch garden behind spawn,
+	-- Fuse + VIP in the back-left corner and Rebirth + the VIP altar in the
+	-- back-right corner beside the first training pads.
 	local shop = Instance.new("Folder")
 	shop.Name = "MoldShop"
 	shop.Parent = hub
-	surface("MoldDeck", Vector3.new(0, y + 0.11, 43), Vector3.new(53, 0.1, 33), PATH, shop)
-	marker("Molds", Vector3.new(0, y + 9, 43), "MOLD SHOP", 23, WALL, shop)
+	surface("MoldDeck", Vector3.new(-49, y + 0.1, -19), Vector3.new(44, 0.12, 78), PATH, shop)
+	marker("Molds", Vector3.new(-49, y + 9, 22), "MOLD SHOP", 23, WALL, shop)
+	-- 5 rows of 4, cheapest nearest spawn; each row reads outward from the main walk.
 	for i, m in Balance.molds do
-		local row = math.floor((i - 1) / 5)
-		local column = (i - 1) % 5 - 2
-		local x = column * 9.6 * (if row % 2 == 0 then 1 else -1)
-		local z = 31 + row * 8
+		local row = math.floor((i - 1) / 4)
+		local column = (i - 1) % 4
+		local x = -34 - column * 9.6
+		local z = 12 - row * 15
 		local stand = place(m.id, Vector3.new(x, y, z), shop)
 		surface("MoldPlinth", Vector3.new(x, y + 0.22, z), Vector3.new(8, 0.35, 7), WALL, shop)
 		sign(
 			stand,
-			`{m.name}\n×{short(m.multiplier)}  ·  {if m.price == 0 then "FREE" else short(m.price)}`,
+			`{m.name}\nx{short(m.multiplier)} - {if m.price == 0 then "FREE" else short(m.price)}`,
 			nil,
 			8.6,
 			TRAIN,
@@ -589,12 +618,12 @@ local function buildHub()
 	training.Parent = hub
 	surface(
 		"TrainingDeck",
-		Vector3.new(-49, y + 0.1, -19),
+		Vector3.new(49, y + 0.1, -19),
 		Vector3.new(44, 0.12, 78),
 		TRAIN,
 		training
 	)
-	marker("TrainingSign", Vector3.new(-48, y + 9, 21), "TRAIN HERE", 15, TRAIN, training)
+	marker("TrainingSign", Vector3.new(48, y + 9, 21), "TRAIN HERE", 15, TRAIN, training)
 	local padSize = GameConfig.training.padSize
 	local function trainingPad(
 		key: string,
@@ -616,7 +645,7 @@ local function buildHub()
 		sign(display, lines, nil, 15, tint:Lerp(WALL, 0.67), 36, 2.2)
 	end
 	for i, tier in Balance.training do
-		local x = if i <= 5 then -37 else -60
+		local x = if i <= 5 then 37 else 60
 		local z = 13 - ((i - 1) % 5) * 16
 		local requirement = if tier.rebirthsNeeded == 0
 			then ""
@@ -625,7 +654,7 @@ local function buildHub()
 			tostring(i),
 			tier.id,
 			Vector3.new(x, y, z),
-			`{i}  ·  {tier.name}\nx{short(tier.perRep)}{requirement}`,
+			`{i} - {tier.name}\nx{short(tier.perRep)}{requirement}`,
 			Color3.fromHex(TRAINING_COLORS[i]),
 			i
 		)
@@ -634,13 +663,13 @@ local function buildHub()
 	trainingPad(
 		"vip",
 		vip.id,
-		Vector3.new(57, y, -48),
-		`{vip.name}\nx{short(vip.perRep)}  ·  VIP only`,
+		Vector3.new(60, y, 44),
+		`{vip.name}\nx{short(vip.perRep)} - VIP only`,
 		GOLD,
 		#TRAINING_COLORS + 1
 	)
 
-	local gardenCenter = Vector3.new(44, y + 0.18, 9)
+	local gardenCenter = Vector3.new(0, y + 0.18, 43)
 	surface("HatchDeck", gardenCenter, Vector3.new(54, 0.3, 29), GROUND, hub)
 	for _, side in { -1, 1 } do
 		surface(
@@ -652,8 +681,8 @@ local function buildHub()
 		)
 	end
 	for i = 1, 12 do
-		local x = 20 + (i - 1) * 4.35
-		local z = if i % 2 == 0 then -2.1 else 21.5
+		local x = gardenCenter.X - 24 + (i - 1) * 4.35
+		local z = gardenCenter.Z + (if i % 2 == 0 then -12.6 else 12.6)
 		local flower = Vector3.new(x, y + 0.35, z)
 		surface(
 			"GardenStem",
@@ -671,16 +700,16 @@ local function buildHub()
 			hub
 		)
 	end
-	marker("HatchSign", Vector3.new(44, y + 7, -4), "HATCH SPORES", 22, WALL, hub)
+	marker("HatchSign", Vector3.new(0, y + 11, 56), "HATCH SPORES", 22, WALL, hub)
 	for i, e in Balance.eggs do
-		local stand = place(e.id, Vector3.new(26 + (i - 1) * 18, y + 0.3, 12), hub)
+		local stand = place(e.id, Vector3.new(18 - (i - 1) * 18, y + 0.3, 45), hub)
 		sign(stand, `Egg {i}\n{short(e.price)} coins`, nil, 12)
 		WorldService.eggStands[i] = stand
 	end
 
-	WorldService.stations.fuse = place("hub_fuse_station", Vector3.new(28, y, -24), hub)
-	WorldService.stations.rebirth = place("hub_rebirth_station", Vector3.new(56, y, -24), hub)
-	WorldService.stations.vip = place("hub_vip_area", Vector3.new(32, y, -48), hub)
+	WorldService.stations.fuse = place("hub_fuse_station", Vector3.new(-40, y, 44), hub)
+	WorldService.stations.vip = place("hub_vip_area", Vector3.new(-61, y, 44), hub)
+	WorldService.stations.rebirth = place("hub_rebirth_station", Vector3.new(40, y, 44), hub)
 	sign(WorldService.stations.fuse, "Fuse spores", nil, 13, WALL)
 	sign(WorldService.stations.rebirth, "REBIRTH", nil, 14, WALL)
 	sign(WorldService.stations.vip, "VIP", nil, 8, WALL)
@@ -694,14 +723,56 @@ local function buildArena(i: number)
 
 	local c = WorldService.arenaCenter(i)
 	local floor = Assets.get(z.id)
-	-- Keep the themed floor art. The old isolated arena rims crossed into the next stage.
+	-- Keep the themed floor art and its glow and glass (lava cracks, puddles, ice).
+	-- The arena art is a bigger diorama than one zone's slot, so pieces that would
+	-- reach into the next zone (rims, volcanoes, back walls) are dropped. Pieces
+	-- under the floor (a lava sea, water) stay: neighbours' floors cover the overlap.
+	local pivot = floor:GetPivot()
+	local reachZ = W.zoneSpacing / 2 + 4
+	local reachX = W.arenaSize * 1.2
 	for _, child in floor:GetChildren() do
 		if child:IsA("BasePart") then
 			if child.Name == "Body" and Assets.isReal(z.id) then
 				child.CanCollide = false
 				child.CanQuery = false
 			elseif child ~= floor.PrimaryPart then
-				child:Destroy()
+				local keep = false
+				if Assets.isReal(z.id) and child.Name ~= "Floor" then
+					local rel = pivot:ToObjectSpace(child.CFrame)
+					local r = rel.Rotation
+					local s = child.Size
+					local extent = Vector3.new(
+						math.abs(r.XVector.X) * s.X
+							+ math.abs(r.YVector.X) * s.Y
+							+ math.abs(r.ZVector.X) * s.Z,
+						math.abs(r.XVector.Y) * s.X
+							+ math.abs(r.YVector.Y) * s.Y
+							+ math.abs(r.ZVector.Y) * s.Z,
+						math.abs(r.XVector.Z) * s.X
+							+ math.abs(r.YVector.Z) * s.Y
+							+ math.abs(r.ZVector.Z) * s.Z
+					) / 2
+					local underFloor = rel.Position.Y + extent.Y <= 0
+					-- Within this zone's slot, reaching into the walled arena, and not
+					-- floating above the cliff tops (those read as ghosts in the sky).
+					local fits = math.abs(rel.Position.Z) + extent.Z <= reachZ
+						and math.abs(rel.Position.X) + extent.X <= reachX
+						and math.abs(rel.Position.X) - extent.X < W.arenaSize / 2
+						and rel.Position.Y - extent.Y < W.wallHeight
+					keep = underFloor or fits
+					if underFloor and not fits then
+						-- Neighbouring seas overlap: stagger them so they never z-fight.
+						child.CFrame -= Vector3.yAxis * (0.03 * i)
+					end
+				end
+				if keep then
+					child.CanCollide = false
+					child.CanQuery = false
+					child.CanTouch = false
+					child.CastShadow = false
+				else
+					child:Destroy()
+				end
 			end
 		end
 	end

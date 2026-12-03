@@ -201,6 +201,9 @@ function Assets.get(id: string): Model
 			out.PrimaryPart = first
 		end
 	end
+	-- Callers rename clones (MoldBody, unit_18_small_3); this keeps the manifest ID
+	-- readable for client-side dressing such as SparkleController.
+	out:SetAttribute("AssetId", id)
 	return out
 end
 

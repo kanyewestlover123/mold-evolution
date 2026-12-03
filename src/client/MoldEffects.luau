@@ -2,6 +2,8 @@
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 
+local MoldThemes = require(script.Parent.MoldThemes)
+
 local MoldEffects = {}
 MoldEffects.auraContact = false
 local colors = {
@@ -29,6 +31,18 @@ local colors = {
 
 function MoldEffects.color(tier: number): Color3
 	return Color3.fromHex(colors[math.clamp(tier, 1, #colors)])
+end
+
+--- The worn mold's theme (MoldThemes), read from the MoldBody the server mounts.
+function MoldEffects.theme(character: Model?): MoldThemes.Theme
+	local body = character and character:FindFirstChild("MoldBody")
+	local id = body and body:GetAttribute("MoldId")
+	return MoldThemes.get(if typeof(id) == "string" then id else nil)
+end
+
+--- The colour that fits the worn mold (aura fill, infection coating, bursts).
+function MoldEffects.tint(character: Model?): Color3
+	return MoldEffects.theme(character).main
 end
 
 function MoldEffects.part(name: string, color: Color3, parent: Instance): Part
