@@ -42,7 +42,7 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 - **Zones resist undersized molds.** Each zone has a recommended mold tier (one step per `GameConfig.fight.zonesPerMoldStep` zones). Below it, aura damage is multiplied by `underTierDamageFactor` (placeholder 0.5) for each missing tier. It is a penalty, never a cap: more strength always clears faster.
 - **No regeneration during a zone.** Health refills only when the zone is cleared or the player respawns after being disinfected. Units never heal during an attempt.
 - When health empties the player is **disinfected**. In Zone 1 they retry from the entrance with infected units still gone and the other units reset. After continuing from a clear, disinfection ends the run and forfeits unbanked coins.
-- Infecting every unit clears the zone. Each run starts in Zone 1. The far side of each arena has a gold cash-out pad and, except in Zone 20, the next gate.
+- Infecting every unit clears the zone. Each run starts in Zone 1, or at a later zone through the hub's **Teleport Station**: it costs coins (`GameConfig.teleport`) and a zone opens once the zone before it has been cleared in any run. The far side of each arena has a gold cash-out pad and, except in Zone 20, the next gate.
 - Each portal shows **Recommended IS** and the **recommended mold tier** (`Core/Aura`). Training is recommended, never required.
 - Boss collision damage is a bigger share of the bar than normal units.
 - **Decided:** players in the same zone can **see each other**, but every player has **their own NPC units**. Units, their health bars and their attack patterns are per player (spawned and simulated per player on the server, shown only to that player). Other players are visible but never interact with your units or damage you.
@@ -81,7 +81,7 @@ Gain per rep  = pad tier x training boost x Multiplier
 
 ## Coins, molds, eggs, spores
 
-- **Coins** are banked by stepping on the gold cash-out pad after clearing a zone. Continuing puts the current payout at risk and a deeper clear replaces that offer with the deeper zone payout. Cashing out returns the player to the hub. Coins are spent **only on molds and spore eggs**.
+- **Coins** are banked by stepping on the gold cash-out pad after clearing a zone. Continuing puts the current payout at risk and a deeper clear replaces that offer with the deeper zone payout. Cashing out returns the player to the hub. Coins are spent **only on molds, spore eggs and Teleport Station runs**.
 - **Molds:** 20, laid out in the hub in order with price and multiplier visible. Nothing is locked, so any mold can be bought if affordable. The player wears one at a time and can switch freely among owned molds. Mold 1 (Bread) is free. VIP gives a small discount (placeholder 10%). Exact numbers are in the `Molds` tab.
 - **Eggs:** 3, all in the hub, none locked. They hatch **spores** (not molds). Spore rarities: Common, Uncommon, Rare, Epic, Legendary, Mythic, Secret.
 

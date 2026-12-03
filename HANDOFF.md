@@ -173,3 +173,10 @@ Checked in Studio Play: all 11 trainer signs render and fit, "+4" arrives once a
 - **Dev commands (Studio only):** `DevCommand:Invoke("zone", 5)` starts a run in any zone, `DevCommand:Invoke("mold", 3)` owns and wears a mold.
 
 Checked in Studio Play: no middle text in the hub; Zone 1 and 3 show the left box; wearing mold 2 kept strength at 10 and training then gave 40/s; a hit showed "-14" and the bar went yellow; Zone 5 on mold 2 with 2M strength cleared in about 6 s; no script errors. Not checked on a phone layout.
+
+### Selim's layout pass and Teleport Station, 3 December
+
+- **Hub layout:** mold shop on the left deck, training on the right deck, eggs in the back garden, Fuse + VIP in the back-left corner, Rebirth + VIP altar in the back-right corner.
+- **Auras:** solid shaded disc per mold (`src/client/MoldThemes.luau`) with per-mold particles. **Moving sparkles:** `SparkleController` animates the floating bits baked into the voxel models (list in `SparkleParts`, re-measure with `scripts/measure_sparkles.luau`).
+- **Teleport Station is back (Selim asked for it).** It is your 30 November teleport, restored and given a place in the hub: `hub_teleport_station` stands beside the walk just before the Zone 1 gate (placeholder, new manifest row), and the HUD TELEPORT tile opens the same menu. Zones 2-20; a zone opens once the zone before it was cleared in any run; paying starts a fresh run there with nothing at stake (a disinfect retries from the entrance, like Zone 1). Server: `TeleportZone` remote in `ZoneService`, rules in `Economy.teleportPrice` / `Economy.canTeleport` (specs back in `tests/Economy.spec.luau`). Price = `GameConfig.teleport.priceFactor` (placeholder 1) x the zone before's base clear payout. CLAUDE.md now says runs can start at a later zone through the station and coins also pay for it. **Lord:** please confirm the rule and tune the price, and move it into the sheet when the Params tab gets a row for it.
+- Checked in Studio: station prompt and HUD tile open the menu, locked zones show "CLEAR ZONE N TO UNLOCK", buying Zone 3 took 467 coins and started the Zone 3 run at its entrance, and the tile hides during the run.

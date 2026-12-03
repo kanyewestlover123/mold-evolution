@@ -378,9 +378,47 @@ local function walkGates(player: Player)
 	previousPosition[player] = pos
 end
 
+-- Teleport Station: pay coins to start a fresh run at a later zone. Only from
+-- outside a run, and only to a zone whose previous zone was cleared before.
+-- The run starts with nothing at stake, so a disinfect there retries from the
+-- entrance, the same as in Zone 1.
+local function teleportZone(player: Player, zone: unknown)
+	if typeof(zone) ~= "number" or zone ~= zone or fights[player] then
+		return
+	end
+	local d = DataService.get(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not d or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	local factor = GameConfig.teleport.priceFactor
+	local ok, why = Economy.canTeleport(zone, d.zonesCleared, d.coins, Balance.zones, factor)
+	if not ok then
+		if why == "locked" then
+			PlayerService.notify(player, `Clear Zone {zone - 1} first to unlock this teleport.`)
+		elseif why == "coins" then
+			local price = Economy.teleportPrice(zone, Balance.zones, factor) :: number
+			PlayerService.notify(
+				player,
+				`You need {Format.short(price)} coins to teleport to Zone {zone}.`
+			)
+		end
+		return
+	end
+	local price = Economy.teleportPrice(zone, Balance.zones, factor) :: number
+	d.coins -= price
+	DataService.changed(player)
+	enter(player, zone, 0)
+	previousPosition[player] = nil
+	WorldService.teleport(player, WorldService.arenaEntrance(zone))
+end
+
 function ZoneService.start()
 	WorldService.onExit(exitRun)
 	Net.onServer("LeaveZone", 0.5, exitRun)
+	Net.onServer("TeleportZone", 1, teleportZone)
+	WorldService.prompt(WorldService.stations.teleport, "Open", "Teleport Station", "ui_teleport")
 
 	local function watch(player: Player)
 		player.CharacterAdded:Connect(function(character)

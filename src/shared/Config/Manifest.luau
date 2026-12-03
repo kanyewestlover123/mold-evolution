@@ -1380,6 +1380,12 @@ return {
 		status = "in_progress",
 	},
 	{
+		id = "hub_teleport_station",
+		type = "hub",
+		name = "Hub Teleport Station",
+		status = "placeholder",
+	},
+	{
 		id = "ui_health_bar",
 		type = "ui",
 		name = "Ui Health Bar",

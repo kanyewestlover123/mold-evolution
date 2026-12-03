@@ -19,8 +19,14 @@ local screens: { [string]: { open: () -> (), panel: GuiObject } } = {}
 local at, size = UDim2.new, UDim2.fromOffset
 local color = Ui.colors
 
+local refreshActions: (() -> ())? = nil
+
 function HudController.registerScreen(name: string, open: () -> (), panel: GuiObject)
 	screens[name] = { open = open, panel = panel }
+	-- A screen registered after the HUD started (Teleport) shows its tile now.
+	if refreshActions then
+		refreshActions()
+	end
 end
 
 function HudController.isScreenOpen(): boolean
@@ -254,6 +260,7 @@ function HudController.start()
 		teleport.Visible = not inZone and screens.teleport ~= nil
 	end
 	player:GetAttributeChangedSignal("ActiveZone"):Connect(updateActions)
+	refreshActions = updateActions
 	updateActions()
 	task.defer(updateActions)
 	local title, progress, status, accept = rebirthScreen()

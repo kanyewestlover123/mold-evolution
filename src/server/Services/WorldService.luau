@@ -23,7 +23,7 @@ WorldService.moldStands = {} :: { [string]: Model }
 WorldService.eggStands = {} :: { [number]: Model }
 WorldService.trainingPads = {} :: { [string]: BasePart }
 WorldService.cashPads = {} :: { [number]: BasePart }
-WorldService.stations = {} :: { [string]: Model } -- fuse, rebirth, vip
+WorldService.stations = {} :: { [string]: Model } -- fuse, rebirth, vip, teleport
 
 WorldService.gates = {} :: { [number]: BasePart }
 local exitCallbacks: { (Player) -> () } = {}
@@ -536,6 +536,8 @@ local function crossing(pos: Vector3, depth: number, parent: Instance)
 	end
 end
 
+local TELEPORT_X, TELEPORT_Z = 17, -46
+
 local function buildHub()
 	local hub = Instance.new("Folder")
 	hub.Name = "Hub"
@@ -586,7 +588,8 @@ local function buildHub()
 	-- Layout (Selim, 3 December): from spawn facing the gate, the mold shop is on
 	-- the left deck, training on the right deck, the hatch garden behind spawn,
 	-- Fuse + VIP in the back-left corner and Rebirth + the VIP altar in the
-	-- back-right corner beside the first training pads.
+	-- back-right corner beside the first training pads. The Teleport Station
+	-- stands beside the walk, just before the Zone 1 gate.
 	local shop = Instance.new("Folder")
 	shop.Name = "MoldShop"
 	shop.Parent = hub
@@ -713,6 +716,10 @@ local function buildHub()
 	sign(WorldService.stations.fuse, "Fuse spores", nil, 13, WALL)
 	sign(WorldService.stations.rebirth, "REBIRTH", nil, 14, WALL)
 	sign(WorldService.stations.vip, "VIP", nil, 8, WALL)
+	-- Teleport Station beside the walk to the Zone 1 gate: the way out to the zones.
+	WorldService.stations.teleport =
+		place("hub_teleport_station", Vector3.new(TELEPORT_X, y, TELEPORT_Z), hub, math.rad(90))
+	sign(WorldService.stations.teleport, "TELEPORT", nil, 14, WALL)
 end
 
 local function buildArena(i: number)

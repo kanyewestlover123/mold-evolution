@@ -6,6 +6,33 @@ local GameConfig = require("../src/shared/Config/GameConfig")
 local slots = GameConfig.slots
 
 return {
+	["teleport price is factor x the previous zone's clear payout; zone 1 has none"] = function()
+		local zones = Balance.zones
+		assert(Economy.teleportPrice(1, zones, 1) == nil, "zone 1 is walked into, not teleported")
+		assert(Economy.teleportPrice(#zones + 1, zones, 1) == nil)
+		assert(Economy.teleportPrice(2.5, zones, 1) == nil)
+		assert(Economy.teleportPrice(2, zones, 1) == math.floor(zones[1].coinsPerClear))
+		assert(Economy.teleportPrice(5, zones, 2) == math.floor(zones[4].coinsPerClear * 2))
+		local last = 0
+		for i = 2, #zones do
+			local price = Economy.teleportPrice(i, zones, GameConfig.teleport.priceFactor)
+			assert(price and price > last, `teleport prices rise zone by zone (zone {i})`)
+			last = price
+		end
+	end,
+
+	["teleport needs the previous zone cleared and enough coins"] = function()
+		local zones = Balance.zones
+		local price = Economy.teleportPrice(4, zones, 1) :: number
+		assert(Economy.canTeleport(4, 3, price, zones, 1))
+		local ok, why = Economy.canTeleport(4, 2, price, zones, 1)
+		assert(not ok and why == "locked", "zone 3 not cleared yet")
+		ok, why = Economy.canTeleport(4, 3, price - 1, zones, 1)
+		assert(not ok and why == "coins")
+		ok, why = Economy.canTeleport(1, 20, 1e12, zones, 1)
+		assert(not ok and why == "unknown")
+	end,
+
 	["zone payouts apply coin boost and VIP once, then round down"] = function()
 		assert(Economy.zonePayout(170, 1, 1) == 170)
 		assert(Economy.zonePayout(170, 1, 1.25) == 212)

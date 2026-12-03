@@ -112,6 +112,13 @@ GameConfig.training = {
 -- Interaction distance for hub stands (mold shop, eggs, fuse, rebirth)
 GameConfig.interactDistance = 14
 
+-- Teleport Station: pay coins to start a run at a later zone. Only zones whose
+-- previous zone the player has cleared before are open. Price of zone N =
+-- priceFactor x the base clear payout of zone N-1 (see Economy.teleportPrice).
+GameConfig.teleport = {
+	priceFactor = 1, -- placeholder, Lord to tune
+}
+
 -- Spore slots (design contract: start 3, VIP +1, cap 6)
 GameConfig.slots = {
 	start = 3,
