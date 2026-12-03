@@ -132,7 +132,17 @@ Across these references: bold white outlined headings, generous item previews, s
 - **Ground:** small checker tiles (about 8 studs) everywhere. Cliff faces have two-tone dirt and a grass top with a stepped, toothed lower edge.
 - **Forest (first zone)** is a wide open valley with single walls; the stepped canyon starts after it. Small props sit all over the channel floor, not only at the edges.
 
+## Shop UI tutorials (Selim, 2026-12-02)
+
+Two YouTube Shorts by phoxik, downloaded with their auto-captions into `References/Videos/Shop UI tutorials/`. Key frames are in `References/Images/Shop UI tutorials/`. Full notes and recipes: [[Stud Shop Button tutorial]] and [[Animated Shop UI tutorial]]. Approved finished versions are in `Design/UI library/`: [[UI library]]. The whole game UI was remade from them on 2026-12-02: [[Stud UI kit (Mold Evolution)]], [[HUD counters (Mold Evolution)]], [[Hatch reveals (Mold Evolution)]], [[Zone screens (Mold Evolution)]], [[World signs (Mold Evolution)]] and the rest in [[UI library]]. Reference only: copy the techniques, not the design. Plugin promotion in the videos isn't an instruction to install anything.
+
+- ![[Ref - Stud Shop Tutorial.mp4]] Layered stud SHOP button in Figma (lip, gradient rim, stud overlay, blurred shine, icon, inner glow) plus smooth, burst and gleam effects. 58.5 s.
+- ![[Ref - Animated Shop UI.mp4]] Rainbow "EXCLUSIVE SHOP" panel with seven looping effects (smooth, jump, spin, gleam, spring, wiggle, fall). 59.8 s.
+- ![[Ref - Stud Shop Tutorial 10 finished in game.png|200]] ![[Ref - Animated Shop UI 1 finished layout.png|200]]
+
 ## Animation and effects direction — Selim, 2026-11-15
+
+UI animation recipes (hover, hop, spin, gleam, spring, wiggle, falling pictures) with native TweenService builds: [[Animated Shop UI tutorial]].
 
 Selim supplied the five original MP4s below as quality and motion references.
 Copied from Downloads into `References/Videos/`; copies verified with SHA-256.

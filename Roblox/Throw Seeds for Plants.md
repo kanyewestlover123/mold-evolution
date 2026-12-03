@@ -4,6 +4,8 @@ aliases: [Launch a Seed]
 ---
 # Launch a Seed
 
+**UI tutorials (2026-12-02):** two shop-UI tutorial Shorts studied frame by frame, for the Mold Evolution UI remake: [[Stud Shop Button tutorial]] and [[Animated Shop UI tutorial]]. Approved finished versions: [[UI library]]. The full Mold Evolution UI remake (approved 2026-12-02) starts at [[Stud UI kit (Mold Evolution)]], with one note per screen in [[UI library]] and a live [[Mold Evolution UI remake preview.html]]. #ui
+
 **Shorts (2026-11-18):** [[Shorts plan]] has the research, 10 player-POV short scripts with subtitles, and how to film and post. [[Shorts maker]] turns a clip into a finished vertical short with burned-in subtitles. First two shorts made from Studio recordings on 2026-11-19 (9,989X luck, Galaxy plant); re-cut the same day with no game name (so people comment "game name?") and ending on the plant. The reveal camera that hid the plant in zone 20's end wall is fixed ([[Critters]]). #marketing
 
 **Thumbnails and icon (2026-11-19):** [[Thumbnails and icon]] has the 13 lettered thumbnails and square icon, plus the original Blender renders and the thumbnail research. [[Launch a Seed thumbnail preview.png|Preview]] · [[Launch a Seed - 13 thumbnails and icon.zip|Download the PNGs]]. #marketing

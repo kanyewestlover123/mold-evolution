@@ -63,4 +63,6 @@ One shared set of clean effects, built from what the reference videos use: groun
 5. Plant it, sell one, buy a seed, train until a level up.
 6. Try the phone view (device emulator, phone landscape).
 
+Stud button and animated shop recipes from tutorial videos (2026-12-02): [[Stud Shop Button tutorial]], [[Animated Shop UI tutorial]].
+
 Related: [[S12 Figma UI design]], [[S10 rejection and feel correction]], [[References]].
