@@ -1,6 +1,12 @@
 --!strict
--- WorldService: builds the hub and the 20 arenas at server start.
+-- WorldService: builds every world's hub and its 20 arenas at server start.
 -- The walkable layout is built here; set pieces are resolved by manifest ID.
+--
+-- Worlds (GameConfig.worlds, Core/Worlds): each world copies World 1's layout at
+-- its own origin. World 1's hub is at the origin, World 2's at (4000, 0, 0); each
+-- world's zones run along -Z from its hub. Only World 1's hub has the
+-- SpawnLocation; players reach World 2 through the World Portal in Zone 20's far
+-- wall or the Teleport Station's world switch.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
@@ -11,6 +17,7 @@ local Assets = require(Shared.Assets)
 local SignText = require(Shared.SignText)
 local StudStyle = require(Shared.StudStyle)
 local Molds = require(Shared.Core.Molds)
+local Worlds = require(Shared.Core.Worlds)
 local Aura = require(Shared.Core.Aura)
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
@@ -21,14 +28,23 @@ local WorldService = {}
 local W = GameConfig.world
 
 local world: Folder
+-- Mold IDs are unique across worlds, so stands are keyed by mold ID.
 WorldService.moldStands = {} :: { [string]: Model }
-WorldService.eggStands = {} :: { [number]: Model }
-WorldService.trainingPads = {} :: { [string]: BasePart }
+-- Every hub has its own eggs, training pads and stations (D6): one entry per hub.
+WorldService.eggStands = {} :: { { index: number, world: number, stand: Model } }
+WorldService.trainingPads = {} :: { { key: string, world: number, pad: BasePart } }
 WorldService.cashPads = {} :: { [number]: BasePart }
-WorldService.stations = {} :: { [string]: Model } -- fuse, rebirth, teleport
+WorldService.stations = {
+	fuse = {} :: { Model },
+	rebirth = {} :: { Model },
+	teleport = {} :: { Model },
+}
 
 WorldService.gates = {} :: { [number]: BasePart }
+-- World Portal triggers by the zone whose far wall holds them (D1).
+WorldService.worldPortals = {} :: { [number]: BasePart }
 local exitCallbacks: { (Player) -> () } = {}
+local portalCallbacks: { (Player, number) -> () } = {}
 
 local function place(id: string, pos: Vector3, parent: Instance, yaw: number?): Model
 	local m = Assets.get(id)
@@ -163,6 +179,7 @@ WorldService.short = short
 -- ends at a single expedition entrance.
 -- Hub colours come from Config/HubPalette (the vault's colour theory note).
 -- GROUND is the arenas' own soil, used where no zone art is installed.
+-- P and PATH are switched to each world's palette while that world is built.
 local P = HubPalette
 local GROUND = Color3.fromHex("8D6859")
 local PATH = P.path
@@ -285,12 +302,22 @@ local function marker(
 	return model
 end
 
-function WorldService.hubSpawn(): CFrame
-	return CFrame.new(0, W.groundY + 4, 22) * CFrame.Angles(0, math.pi, 0)
+local function origin(worldIndex: number): Vector3
+	local def = Worlds.get(worldIndex) or Worlds.list[1]
+	return Vector3.new(def.originX, 0, def.originZ)
+end
+WorldService.origin = origin
+
+--- Where players arrive in a world's hub, facing the gate. World 1 by default.
+function WorldService.hubSpawn(worldIndex: number?): CFrame
+	return CFrame.new(origin(worldIndex or 1) + Vector3.new(0, W.groundY + 4, 22))
+		* CFrame.Angles(0, math.pi, 0)
 end
 
 function WorldService.arenaCenter(zoneIndex: number): Vector3
-	return Vector3.new(0, W.groundY, W.zoneOriginZ - (zoneIndex - 1) * W.zoneSpacing)
+	local w = Worlds.ofZone(zoneIndex) or 1
+	local inWorld = zoneIndex - (Worlds.list[w] or Worlds.list[1]).firstZone + 1
+	return origin(w) + Vector3.new(0, W.groundY, W.zoneOriginZ - (inWorld - 1) * W.zoneSpacing)
 end
 
 function WorldService.arenaEntrance(zoneIndex: number): CFrame
@@ -301,6 +328,12 @@ end
 
 function WorldService.onExit(cb: (Player) -> ())
 	table.insert(exitCallbacks, cb)
+end
+
+--- Called when a player walks into the World Portal in `zone`'s far wall.
+--- ZoneService checks the unlock and moves the player.
+function WorldService.onWorldPortal(cb: (Player, number) -> ())
+	table.insert(portalCallbacks, cb)
 end
 
 local function cliff(
@@ -329,9 +362,8 @@ local function cliff(
 	)
 end
 
-local function gate(parent: Instance, z: number, zone: number)
+local function gate(parent: Instance, pos: Vector3, zone: number)
 	local definition = Balance.zones[zone]
-	local pos = Vector3.new(0, W.groundY, z)
 	local portal = Instance.new("Folder")
 	portal.Name = "Gate" .. zone
 	portal.Parent = parent
@@ -468,23 +500,30 @@ local function crossing(pos: Vector3, depth: number, parent: Instance)
 	end
 end
 
-local function buildHub()
-	local hub = Instance.new("Folder")
-	hub.Name = "Hub"
-	hub.Parent = world
+-- Every hub is built at World 1's coordinates inside a Model, then moved to its
+-- world's origin in one step, so the layout numbers below stay World 1's (the
+-- blueprint) for every world.
+local function buildHub(worldIndex: number)
+	local def = Worlds.list[worldIndex]
+	local hub = Instance.new("Model")
+	hub.Name = if worldIndex == 1 then "Hub" else `Hub{worldIndex}`
+	hub:SetAttribute("World", worldIndex)
 
 	grassFloor(hub)
 
 	local y = W.groundY
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "HubSpawn"
-	spawn.Size = Vector3.new(12, 1, 12)
-	spawn.CFrame = WorldService.hubSpawn() - Vector3.new(0, 4, 0)
-	spawn.Anchored = true
-	spawn.Transparency = 1
-	spawn.CanCollide = false
-	spawn.Duration = 0
-	spawn.Parent = hub
+	if worldIndex == 1 then
+		-- The only SpawnLocation: Roblox picks a random one when there are several.
+		local spawn = Instance.new("SpawnLocation")
+		spawn.Name = "HubSpawn"
+		spawn.Size = Vector3.new(12, 1, 12)
+		spawn.CFrame = WorldService.hubSpawn(1) - Vector3.new(0, 4, 0)
+		spawn.Anchored = true
+		spawn.Transparency = 1
+		spawn.CanCollide = false
+		spawn.Duration = 0
+		spawn.Parent = hub
+	end
 
 	local hx, hz = W.hubSize / 2, W.hubDepth / 2
 	for _, side in { -1, 1 } do
@@ -511,9 +550,9 @@ local function buildHub()
 			chevron.CFrame *= CFrame.Angles(0, side * math.rad(-48), 0)
 		end
 	end
-	local depth = -hz - (WorldService.arenaCenter(1).Z + W.arenaSize / 2)
+	local depth = -hz - (W.zoneOriginZ + W.arenaSize / 2)
 	crossing(Vector3.new(0, y, -hz - depth / 2), depth, hub)
-	gate(hub, -hz - depth / 2, 1)
+	gate(hub, Vector3.new(0, y, -hz - depth / 2), def.firstZone)
 
 	-- Layout (Selim, 3 December): from spawn facing the gate, the mold shop is on
 	-- the left deck, training on the right deck, the hatch garden behind spawn,
@@ -529,7 +568,7 @@ local function buildHub()
 	-- a raised back row so they show over the front one. Only the active molds are
 	-- built (Core/Molds); parked molds keep their art for later.
 	local L = GameConfig.hub.moldShop
-	for i, m in Molds.list do
+	for i, m in Molds.forWorld(worldIndex) do
 		local row = math.floor((i - 1) / L.perRow)
 		local column = (i - 1) % L.perRow
 		local x = L.frontX - row * L.rowSpacing
@@ -603,7 +642,7 @@ local function buildHub()
 			P.vivid(tint),
 			training
 		)
-		WorldService.trainingPads[key] = pad
+		table.insert(WorldService.trainingPads, { key = key, world = worldIndex, pad = pad })
 		local display = trainingDisplay(id, pad, rank, tint)
 		sign(display, lines, nil, 13, 60, 1.6, {
 			SignKind = "training",
@@ -683,19 +722,66 @@ local function buildHub()
 			1.8,
 			{ SignKind = "egg", EggIndex = i }
 		)
-		WorldService.eggStands[i] = stand
+		table.insert(WorldService.eggStands, { index = i, world = worldIndex, stand = stand })
 	end
 
-	WorldService.stations.fuse = place("hub_fuse_station", Vector3.new(-40, y, 44), hub)
-	WorldService.stations.rebirth = place("hub_rebirth_station", Vector3.new(40, y, 44), hub)
-	sign(WorldService.stations.fuse, "Fuse spores", nil, 13)
-	sign(WorldService.stations.rebirth, "Rebirth", nil, 14)
+	local prefix = def.hubPrefix
+	local fuse = place(prefix .. "fuse_station", Vector3.new(-40, y, 44), hub)
+	local rebirth = place(prefix .. "rebirth_station", Vector3.new(40, y, 44), hub)
+	sign(fuse, "Fuse spores", nil, 13)
+	sign(rebirth, "Rebirth", nil, 14)
 	-- Teleport Station in the back-left corner where the VIP station stood (Lord,
 	-- 4 December: VIP is bought in the store only, so the hub has no VIP stand).
 	local T = GameConfig.hub.teleport
-	WorldService.stations.teleport =
-		place("hub_teleport_station", Vector3.new(T.x, y, T.z), hub, T.yaw)
-	sign(WorldService.stations.teleport, "Teleport", nil, 14)
+	local teleport = place(prefix .. "teleport_station", Vector3.new(T.x, y, T.z), hub, T.yaw)
+	sign(teleport, "Teleport", nil, 14)
+	table.insert(WorldService.stations.fuse, fuse)
+	table.insert(WorldService.stations.rebirth, rebirth)
+	table.insert(WorldService.stations.teleport, teleport)
+
+	hub:PivotTo(hub:GetPivot() + origin(worldIndex))
+	hub.Parent = world
+end
+
+-- The World Portal (D1) stands in the middle of a world's last arena's far wall,
+-- facing the arena. Walking into it takes the player to the next world's hub
+-- once that world is open; each client shows it open or closed (WorldPortalController).
+local function worldPortal(folder: Instance, center: Vector3, zone: number, nextWorld: number)
+	local G = GameConfig.worldPortal
+	local half = W.arenaSize / 2
+	local base = center + Vector3.new(0, 0, -half + G.wallInset)
+	local arch = place(G.id, base, folder, math.pi)
+	arch:SetAttribute("WorldPortalZone", zone)
+	local size = Vector3.new(G.triggerSize.x, G.triggerSize.y, G.triggerSize.z)
+	local trigger = invisiblePart(
+		"WorldPortalTrigger",
+		size,
+		CFrame.new(base + Vector3.new(0, size.Y / 2, size.Z / 2 + 0.5)),
+		false,
+		folder
+	)
+	trigger:SetAttribute("WorldPortalZone", zone)
+	trigger:SetAttribute("TargetWorld", nextWorld)
+	trigger:SetAttribute("TargetName", Worlds.list[nextWorld].name)
+	CollectionService:AddTag(trigger, "WorldPortal")
+	WorldService.worldPortals[zone] = trigger
+	local label = marker(
+		"WorldPortalSign",
+		base + Vector3.new(0, size.Y + 2, 2),
+		`TO {string.upper(Worlds.list[nextWorld].name)}\nCLEAR ZONE {zone} TO OPEN`,
+		22,
+		folder
+	)
+	local board = SignText.find(label)
+	if board then
+		board:SetAttribute("SignKind", "worldportal")
+		board:SetAttribute("WorldPortalZone", zone)
+	end
+	onTouch(trigger, function(player)
+		for _, cb in portalCallbacks do
+			cb(player, zone)
+		end
+	end)
 end
 
 local function buildArena(i: number)
@@ -786,8 +872,13 @@ local function buildArena(i: number)
 	for _, side in { -1, 1 } do
 		cliff("ArenaCliff", c + Vector3.new(side * half, 0, 0), 3, W.arenaSize, folder, soil, cap)
 	end
-	if i == #Balance.zones then
+	local worldIndex = Worlds.ofZone(i) or 1
+	local lastOfWorld = Worlds.isLastZone(i)
+	if lastOfWorld then
 		cliff("EndCliff", c - Vector3.new(0, 0, half), W.arenaSize, 3, folder, soil, cap)
+		if Worlds.get(worldIndex + 1) then
+			worldPortal(folder, c, i, worldIndex + 1)
+		end
 	end
 
 	surface("EntryApron", c + Vector3.new(0, 0.1, 39), Vector3.new(43, 0.13, 9), PATH, folder)
@@ -829,10 +920,10 @@ local function buildArena(i: number)
 	if cashBoard then
 		cashBoard:SetAttribute("SignKind", "cashout")
 	end
-	if i < #Balance.zones then
+	if not lastOfWorld then
 		local midpoint = c.Z - W.zoneSpacing / 2
-		crossing(Vector3.new(0, c.Y, midpoint), W.zoneSpacing - W.arenaSize, folder)
-		gate(folder, midpoint, i + 1)
+		crossing(Vector3.new(c.X, c.Y, midpoint), W.zoneSpacing - W.arenaSize, folder)
+		gate(folder, Vector3.new(c.X, c.Y, midpoint), i + 1)
 	end
 end
 
@@ -848,10 +939,16 @@ function WorldService.start()
 	world.Name = "World"
 	world.Parent = workspace
 
-	buildHub()
-	for i = 1, #Balance.zones do
-		buildArena(i)
+	for w, def in Worlds.list do
+		P = HubPalette.forWorld(w)
+		PATH = P.path
+		buildHub(w)
+		for i = def.firstZone, math.min(def.lastZone, #Balance.zones) do
+			buildArena(i)
+		end
 	end
+	P = HubPalette
+	PATH = P.path
 end
 
 function WorldService.teleport(player: Player, cf: CFrame)

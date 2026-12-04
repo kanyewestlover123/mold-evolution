@@ -12,6 +12,7 @@
 --   game.ServerStorage.DevCommand:Invoke("clear", 5)      -- zonesCleared = 5
 --   game.ServerStorage.DevCommand:Invoke("zone", 5)       -- start a run in Zone 5
 --   game.ServerStorage.DevCommand:Invoke("mold", 3)       -- own and wear mold 3
+--   game.ServerStorage.DevCommand:Invoke("world", 2)      -- go to World 2's hub (no unlock check)
 --   game.ServerStorage.DevCommand:Invoke("dump")          -- returns a summary
 --
 -- Applies to the first player in the server (Studio solo testing).
@@ -23,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Balance = require(ReplicatedStorage:WaitForChild("Shared").Config.Balance)
 local Molds = require(ReplicatedStorage:WaitForChild("Shared").Core.Molds)
+local Worlds = require(ReplicatedStorage:WaitForChild("Shared").Core.Worlds)
 
 local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
@@ -47,6 +49,12 @@ local function handle(cmd: string, amount: number?): any
 		d.zonesCleared = math.clamp(math.floor(n), 0, #Balance.zones)
 	elseif cmd == "zone" then
 		ZoneService.devEnter(player, math.clamp(math.floor(n), 1, #Balance.zones))
+	elseif cmd == "world" then
+		local w = math.floor(n)
+		if not Worlds.get(w) then
+			return `no world {w}`
+		end
+		ZoneService.devWorld(player, w)
 	elseif cmd == "mold" then
 		local mold = Molds.list[math.clamp(math.floor(n), 1, Molds.count)]
 		d.ownedMolds[mold.id] = true
@@ -73,6 +81,7 @@ local function handle(cmd: string, amount: number?): any
 		spores = spores,
 		equipped = #d.equippedSpores,
 		mold = d.equippedMold,
+		world = player:GetAttribute("World"),
 	}
 end
 

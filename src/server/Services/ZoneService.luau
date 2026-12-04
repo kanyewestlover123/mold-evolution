@@ -9,6 +9,13 @@
 --
 -- The server ticks each fight at GameConfig.fight.tickRate: unit movement,
 -- aura drain, collisions, rewards, disinfect and clear, all decided here.
+--
+-- Worlds (Core/Worlds): every world's gates, runs, cash-outs and deaths work the
+-- same way, inside that world. Being disinfected or cashing out returns the player
+-- to the hub of the world the zone is in (D7). A server-set player attribute
+-- "World" says which world the player is in, so a respawn lands in that world's
+-- hub too. Moving between worlds goes through the World Portal (a world's last
+-- zone, D1) or the Teleport Station's world switch (TravelWorld), both checked here.
 -- Aura and collisions are checked against where the client was showing the
 -- units (interpDelay + ping ago, capped), so hits match what the player saw.
 
@@ -27,6 +34,7 @@ local Fight = require(Shared.Core.Fight)
 local Chase = require(Shared.Core.Chase)
 local Patterns = require(Shared.Core.Patterns)
 local Economy = require(Shared.Core.Economy)
+local Worlds = require(Shared.Core.Worlds)
 
 local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
@@ -105,7 +113,7 @@ local function sendStart(player: Player, a: Active)
 	Net.server("FightStart"):FireClient(player, {
 		zone = a.zone,
 		stake = a.stake,
-		finalZone = a.zone == #Balance.zones,
+		finalZone = Worlds.isLastZone(a.zone),
 		name = z.name,
 		start = a.start,
 		center = a.center,
@@ -118,8 +126,24 @@ local function sendStart(player: Player, a: Active)
 	})
 end
 
+-- The world the player is in: their run's world, else the server's record.
+local function worldOf(player: Player): number
+	local current = fights[player]
+	if current then
+		return Worlds.ofZone(current.zone) or 1
+	end
+	local w = player:GetAttribute("World")
+	return if typeof(w) == "number" and Worlds.get(w) then w else 1
+end
+
+local function moveToHub(player: Player, world: number)
+	player:SetAttribute("World", world)
+	WorldService.teleport(player, WorldService.hubSpawn(world))
+end
+
 function ZoneService.leave(player: Player, toHub: boolean)
 	local current = fights[player]
+	local world = worldOf(player)
 	previousPosition[player] = nil
 	player:SetAttribute("ActiveZone", nil)
 	player:SetAttribute("ZoneExitOpen", nil)
@@ -128,7 +152,7 @@ function ZoneService.leave(player: Player, toHub: boolean)
 		Net.server("FightEnd"):FireClient(player)
 	end
 	if toHub then
-		WorldService.teleport(player, WorldService.hubSpawn())
+		moveToHub(player, world)
 	end
 end
 
@@ -168,6 +192,7 @@ local function enter(player: Player, zone: number, stake: number)
 	}
 	Chase.record(a.history, field, start)
 	fights[player] = a
+	player:SetAttribute("World", Worlds.ofZone(zone) or 1)
 	player:SetAttribute("ActiveZone", zone)
 	player:SetAttribute("ZoneExitOpen", nil)
 	sendStart(player, a)
@@ -319,7 +344,8 @@ local function crossesOpening(from: Vector3, to: Vector3, gate: BasePart): boole
 		return false
 	end
 	local crossing = from:Lerp(to, fraction)
-	return math.abs(crossing.X) < gate.Size.X / 2
+	-- Relative to the gate: every world's gates stand at that world's origin X.
+	return math.abs(crossing.X - gate.Position.X) < gate.Size.X / 2
 		and math.abs(crossing.Y - (GameConfig.world.groundY + 4)) < 8
 end
 
@@ -336,8 +362,13 @@ local function walkGates(player: Player)
 	local previous = previousPosition[player]
 	local active = fights[player]
 	local zone = if active then active.zone else 0
-	local entry = WorldService.gates[zone]
-	local exit = WorldService.gates[zone + 1]
+	-- In a hub (no run) the world is the hub the player stands in; worlds sit
+	-- thousands of studs apart along X.
+	local world = if active then Worlds.ofZone(zone) or 1 else Worlds.atX(pos.X)
+	local def = Worlds.list[world]
+	local entry = if active then WorldService.gates[zone] else nil
+	local nextZone = if active then zone + 1 else def.firstZone
+	local exit = if nextZone <= def.lastZone then WorldService.gates[nextZone] else nil
 	if exit and pos.Z < exit.Position.Z then
 		local open = not active or active.payout ~= nil
 		if
@@ -346,11 +377,12 @@ local function walkGates(player: Player)
 			and previous.Z >= exit.Position.Z
 			and crossesOpening(previous, pos, exit)
 		then
-			enter(player, zone + 1, if active then active.payout or 0 else 0)
+			enter(player, nextZone, if active then active.payout or 0 else 0)
 		else
 			-- Catch crossings missed by the player's local collision prediction.
 			local safeZ = exit.Position.Z + 3
-			local safeX = math.clamp(pos.X, -exit.Size.X / 2 + 2, exit.Size.X / 2 - 2)
+			local gx = exit.Position.X
+			local safeX = gx + math.clamp(pos.X - gx, -exit.Size.X / 2 + 2, exit.Size.X / 2 - 2)
 			WorldService.teleport(
 				player,
 				CFrame.new(safeX, GameConfig.world.groundY + 4, safeZ) * root.CFrame.Rotation
@@ -360,7 +392,7 @@ local function walkGates(player: Player)
 		end
 	elseif entry and pos.Z > entry.Position.Z then
 		if
-			zone == 1
+			zone == def.firstZone
 			and previous
 			and previous.Z <= entry.Position.Z
 			and crossesOpening(previous, pos, entry)
@@ -414,16 +446,94 @@ local function teleportZone(player: Player, zone: unknown)
 	WorldService.teleport(player, WorldService.arenaEntrance(zone))
 end
 
+-- Teleport Station world switch (D7): go to another world's hub. Free, only from
+-- outside a run, and only to a world the player has opened (Worlds.unlocked).
+local function travelWorld(player: Player, world: unknown)
+	if typeof(world) ~= "number" or world % 1 ~= 0 or not Worlds.get(world) or fights[player] then
+		return
+	end
+	local d = DataService.get(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not d or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	if not Worlds.unlocked(world, d.zonesCleared) then
+		local gate = Worlds.list[world - 1].lastZone
+		PlayerService.notify(player, `Clear Zone {gate} to open {Worlds.list[world].name}.`)
+		return
+	end
+	previousPosition[player] = nil
+	moveToHub(player, world)
+end
+
+-- World Portal (D1) in a world's last zone: walking in moves the player to the
+-- next world's hub once that zone has been cleared in any run. A cleared run's
+-- payout is banked first, exactly as the gold cash-out pad would bank it (cashing
+-- out also ends the run and returns the player to a hub). Coins still at stake in
+-- an uncleared run are lost, as with EXIT RUN.
+local function enterWorldPortal(player: Player, zone: number)
+	local d = DataService.get(player)
+	local from = Worlds.ofZone(zone)
+	local target = from and from + 1
+	if not d or not target or not Worlds.get(target) then
+		return
+	end
+	if not Worlds.unlocked(target, d.zonesCleared) then
+		PlayerService.notify(player, `Clear Zone {zone} to open the portal.`)
+		return
+	end
+	local a = fights[player]
+	if a then
+		local payout = a.payout
+		ZoneService.leave(player, false)
+		if payout and payout > 0 then
+			PlayerService.addCoins(player, payout)
+			PlayerService.notify(player, `Banked {Format.short(payout)} coins.`)
+		elseif a.stake > 0 then
+			PlayerService.notify(
+				player,
+				`Run ended. You lost {Format.short(a.stake)} coins you had not cashed out.`
+			)
+		end
+	end
+	previousPosition[player] = nil
+	moveToHub(player, target)
+	PlayerService.notify(player, `Welcome to {Worlds.list[target].name}!`)
+end
+
+-- Studio QA only (DevService): go to a world's hub, ending any run.
+function ZoneService.devWorld(player: Player, world: number)
+	ZoneService.leave(player, false)
+	moveToHub(player, world)
+end
+
 function ZoneService.start()
 	WorldService.onExit(exitRun)
 	Net.onServer("LeaveZone", 0.5, exitRun)
 	Net.onServer("TeleportZone", 1, teleportZone)
-	WorldService.prompt(WorldService.stations.teleport, "Open", "Teleport Station", "ui_teleport")
+	Net.onServer("TravelWorld", 1, travelWorld)
+	WorldService.onWorldPortal(enterWorldPortal)
+	for _, station in WorldService.stations.teleport do
+		WorldService.prompt(station, "Open", "Teleport Station", "ui_teleport")
+	end
 
 	local function watch(player: Player)
+		player:SetAttribute("World", 1)
 		player.CharacterAdded:Connect(function(character)
-			-- A new character spawns in the hub, so any fight is over.
+			-- A new character spawns in the hub, so any fight is over. Roblox spawns
+			-- it in World 1's hub (the only SpawnLocation); a player who was in
+			-- another world goes back to that world's hub (D7).
+			local world = worldOf(player)
 			ZoneService.leave(player, false)
+			if world ~= 1 then
+				task.spawn(function()
+					local root = character:WaitForChild("HumanoidRootPart", 10)
+					if root and player.Character == character then
+						moveToHub(player, world)
+					end
+				end)
+			end
 			local humanoid = character:WaitForChild("Humanoid", 10)
 			if humanoid and humanoid:IsA("Humanoid") then
 				humanoid.Died:Connect(function()

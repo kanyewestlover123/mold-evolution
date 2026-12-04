@@ -12,8 +12,8 @@ local function near(a: number, b: number): boolean
 end
 
 return {
-	["contract counts: 20 zones, 20 molds, 23 spores, 10+1 training, 3 eggs"] = function()
-		assert(#Balance.zones == 20)
+	["contract counts: 20 zones per world (40), 20 molds, 23 spores, 10+1 training, 3 eggs"] = function()
+		assert(#Balance.zones == 40)
 		assert(#Balance.molds == 20)
 		assert(#Balance.spores == 23)
 		assert(#Balance.training == 10 and Balance.vipTraining.vipOnly)

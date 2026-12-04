@@ -37,6 +37,37 @@ local HubPalette = {
 	flowerCaps = { hex("FF5FB3"), hex("FFFFFF"), hex("FF9A3D") },
 }
 
+-- World 2, Planet Sterilia's Spore Pod Colony (theme note, approved 4 December
+-- 2026): only the BASE changes, so the hub reads as a new world at first glance:
+-- soft teal alien moss for the 60%, lavender crystal cliffs (B8A8F5) with mint
+-- caps, pale lilac spore-root walkways with glowing mint chevrons. Every area keeps
+-- World 1's accent family (shop pink/violet, training aqua and the tier rainbow,
+-- eggs sunny yellow), so players who know World 1 find each area by colour alone.
+local WORLD2: { [string]: any } = {
+	grass = hex("3FC7A8"),
+	grassLight = hex("58D6B8"),
+	path = hex("F1E4FF"),
+	cliff = hex("B8A8F5"),
+	cliffCap = hex("8DF2C4"),
+	gateTrim = hex("A77BFF"),
+	chevron = hex("6FFFD8"),
+	flowerStem = hex("2FB89A"),
+	flowerCaps = { hex("C98BFF"), hex("FFFFFF"), hex("6FE9FF") },
+}
+
+--- The palette for `world`: the same keys as World 1, with that world's base
+--- colours. Unknown worlds get World 1's palette.
+function HubPalette.forWorld(world: number): typeof(HubPalette)
+	if world ~= 2 then
+		return HubPalette
+	end
+	local palette = table.clone(HubPalette) :: any
+	for key, value in WORLD2 do
+		palette[key] = value
+	end
+	return palette
+end
+
 --- A darker, richer version of `color` for the side of a plinth or a trim: value
 --- drops, saturation rises and the hue leans toward blue, like a real shadow on
 --- a sunny day. Never mixes toward brown or grey.

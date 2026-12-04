@@ -55,6 +55,25 @@ local function near(player: Player, model: Model, slack: number): boolean
 		<= GameConfig.interactDistance * slack
 end
 
+-- Every hub has its own stand for each egg and its own Fuse Station (D6).
+local function nearEgg(player: Player, eggIndex: number, slack: number): boolean
+	for _, entry in WorldService.eggStands do
+		if entry.index == eggIndex and near(player, entry.stand, slack) then
+			return true
+		end
+	end
+	return false
+end
+
+local function nearAny(player: Player, models: { Model }, slack: number): boolean
+	for _, model in models do
+		if near(player, model, slack) then
+			return true
+		end
+	end
+	return false
+end
+
 --- Hatch `count` eggs. Returns false if nothing was hatched. `quiet` skips
 --- the "costs X coins" message (auto-hatch reports its own stop instead).
 local function hatch(player: Player, eggIndex: number, count: number, quiet: boolean?): boolean
@@ -66,7 +85,7 @@ local function hatch(player: Player, eggIndex: number, count: number, quiet: boo
 	if count ~= 1 and not (count == GameConfig.hatch.multiCount and d.purchases.hatch3x) then
 		return false
 	end
-	if not near(player, WorldService.eggStands[eggIndex], 1.5) then
+	if not nearEgg(player, eggIndex, 1.5) then
 		if not quiet then
 			PlayerService.notify(player, `Walk up to Egg {eggIndex} to hatch it.`)
 		end
@@ -153,7 +172,7 @@ local function fuse(player: Player, id: unknown, variant: unknown)
 	if not PlayerService.isKnownSpore(id) then
 		return
 	end
-	if not near(player, WorldService.stations.fuse, 2) then
+	if not nearAny(player, WorldService.stations.fuse, 2) then
 		PlayerService.notify(player, "Fuse at the Fuse Station in the hub.")
 		return
 	end
@@ -186,14 +205,17 @@ local function fuse(player: Player, id: unknown, variant: unknown)
 end
 
 function SporeService.start()
-	for i, stand in WorldService.eggStands do
-		local prompt = WorldService.prompt(stand, "Hatch", `Egg {i}`, "ui_egg_hatch")
+	for _, entry in WorldService.eggStands do
+		local i = entry.index
+		local prompt = WorldService.prompt(entry.stand, "Hatch", `Egg {i}`, "ui_egg_hatch")
 		prompt:SetAttribute("EggIndex", i)
 		prompt.Triggered:Connect(function(player)
 			hatch(player, i, 1)
 		end)
 	end
-	WorldService.prompt(WorldService.stations.fuse, "Open", "Fuse Station", "ui_fuse")
+	for _, station in WorldService.stations.fuse do
+		WorldService.prompt(station, "Open", "Fuse Station", "ui_fuse")
+	end
 
 	Net.onServer("Hatch", 0.3, function(player, eggIndex, count)
 		if typeof(eggIndex) == "number" and typeof(count) == "number" then

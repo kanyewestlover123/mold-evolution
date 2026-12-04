@@ -4,8 +4,25 @@
     {
       "name": "vault-static",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--bind",
+        "127.0.0.1"
+      ],
       "port": 8765
+    },
+    {
+      "name": "w2-viewer",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "scripts/viewer_server.py",
+        "--port",
+        "8771"
+      ],
+      "port": 8771,
+      "url": "http://127.0.0.1:8771"
     }
   ]
 }

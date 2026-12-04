@@ -9,6 +9,7 @@
 --   training  multiplier and rebirth lines; green once unlocked (VIP altar: VIP only)
 --   egg       price line; green if affordable
 --   cashout   red until a clear (FightController turns it green with the payout)
+--   worldportal  red "clear zone N to open" until that zone is cleared, then green
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -65,6 +66,14 @@ local function paint(gui: BillboardGui, state: any)
 		if egg then
 			SignText.setState(gui, state.coins >= egg.price)
 		end
+	elseif kind == "worldportal" then
+		local zone = gui:GetAttribute("WorldPortalZone")
+		if typeof(zone) ~= "number" then
+			return
+		end
+		local open = (state.zonesCleared or 0) >= zone
+		SignText.setLine(gui, "Detail1", if open then "Walk in" else `Clear Zone {zone} to open`)
+		SignText.setState(gui, open)
 	end
 end
 
