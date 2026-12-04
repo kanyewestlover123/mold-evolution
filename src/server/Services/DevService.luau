@@ -22,6 +22,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Balance = require(ReplicatedStorage:WaitForChild("Shared").Config.Balance)
+local Molds = require(ReplicatedStorage:WaitForChild("Shared").Core.Molds)
 
 local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
@@ -47,7 +48,7 @@ local function handle(cmd: string, amount: number?): any
 	elseif cmd == "zone" then
 		ZoneService.devEnter(player, math.clamp(math.floor(n), 1, #Balance.zones))
 	elseif cmd == "mold" then
-		local mold = Balance.molds[math.clamp(math.floor(n), 1, #Balance.molds)]
+		local mold = Molds.list[math.clamp(math.floor(n), 1, Molds.count)]
 		d.ownedMolds[mold.id] = true
 		d.equippedMold = mold.id
 		PlayerService.refreshAppearance(player)

@@ -76,7 +76,7 @@ In either test, confirm the server and client build stamps and check that the mo
 | 4.5 | Zone 1 at suggested IS | The boss takes about eight seconds of sustained aura contact. Collision damage still applies if you touch it. |
 | 4.6 | Infect | Empty bar removes a unit and grants XP. The coin balance stays the same throughout the fight. |
 | 4.7 | Collision and health | Touching a unit costs health and grants short invulnerability. There is no regeneration during the fight. |
-| 4.8 | First-zone disinfection | Return to the entrance with full health. Already infected units stay gone and survivors refill. |
+| 4.8 | Disinfection | In any zone, including Zone 1, the run ends and you return to the hub with full health after the DISINFECTED! text. |
 | 4.9 | Clear | The last infection updates highest cleared zone. The payout appears on the pad and the next gate opens without a popup. |
 | 4.10 | Cash out | Stepping onto the gold pad pays the shown amount once and returns you to the hub. |
 | 4.11 | Continue | The next gate shows recommended IS and the amount at risk. Clearing the next zone replaces the previous offer. |

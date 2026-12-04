@@ -274,17 +274,17 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 		elseif e.kind == "hit" then
 			fightEvent:FireClient(player, "hit", e.unit)
 		elseif e.kind == "disinfected" then
-			Chase.calm(a.field, t, AI.calmAfterDisinfect)
+			-- Disinfected always ends the run and sends the player back to the hub
+			-- (Lord, 4 December). Coins not cashed out are lost.
 			fightEvent:FireClient(player, "disinfected", a.stake)
+			ZoneService.leave(player, true)
 			if a.stake > 0 then
-				ZoneService.leave(player, true)
 				PlayerService.notify(
 					player,
 					`Disinfected! You lost {Format.short(a.stake)} coins you had not cashed out.`
 				)
-				return
 			end
-			WorldService.teleport(player, WorldService.arenaEntrance(a.zone))
+			return
 		elseif e.kind == "cleared" then
 			local d = DataService.get(player)
 			if not d then
@@ -380,8 +380,8 @@ end
 
 -- Teleport Station: pay coins to start a fresh run at a later zone. Only from
 -- outside a run, and only to a zone whose previous zone was cleared before.
--- The run starts with nothing at stake, so a disinfect there retries from the
--- entrance, the same as in Zone 1.
+-- The run starts with nothing at stake. Being disinfected there ends the run
+-- and returns the player to the hub, like everywhere else.
 local function teleportZone(player: Player, zone: unknown)
 	if typeof(zone) ~= "number" or zone ~= zone or fights[player] then
 		return

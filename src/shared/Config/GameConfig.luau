@@ -109,6 +109,29 @@ GameConfig.training = {
 	padSize = 12,
 }
 
+-- Molds in the game right now (Core/Molds). The sheet keeps all 20; molds past
+-- this count are parked for later (Lord, 4 December 2026).
+GameConfig.molds = {
+	activeCount = 10,
+}
+
+-- Hub layout pieces that are tuned by eye (WorldService.buildHub).
+GameConfig.hub = {
+	-- Mold shop: rows of `perRow` along the left deck, read left to right from the
+	-- main walk (cheapest nearest spawn). Later rows stand behind, raised.
+	moldShop = {
+		perRow = 5,
+		frontX = -37,
+		rowSpacing = 16,
+		firstZ = 12,
+		columnSpacing = 13,
+		backRowLift = 2,
+		yaw = 0,
+	},
+	-- Teleport Station in the back-left corner (where the VIP stand was).
+	teleport = { x = -61, z = 44, yaw = math.rad(-50) }, -- turned toward the plaza
+}
+
 -- Interaction distance for hub stands (mold shop, eggs, fuse, rebirth)
 GameConfig.interactDistance = 14
 

@@ -6,7 +6,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Aura = require(Shared.Core.Aura)
-local Balance = require(Shared.Config.Balance)
+local Molds = require(Shared.Core.Molds)
 local StudStyle = require(Shared.StudStyle)
 local Ui = require(script.Parent.Parent.Ui)
 local StudMotion = require(script.Parent.Parent.StudMotion)
@@ -84,7 +84,7 @@ local function buildPopup(): (Frame, (gate: BasePart?) -> ())
 		)
 		you.Text = `YOU {Ui.short(strength)}`
 		tierLine.Text = if tier > 1 then `MOLD TIER {tier}+` else "ANY MOLD"
-		local tierMold = Balance.molds[math.max(tier, 1)]
+		local tierMold = Molds.list[math.clamp(tier, 1, Molds.count)]
 		if shownTier ~= tier and tierMold then
 			shownTier = tier
 			tierIcon:ClearAllChildren()

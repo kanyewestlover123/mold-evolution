@@ -23,14 +23,26 @@
       "$properties": {
         "ClockTime": 10.2,
         "GeographicLatitude": 18,
-        "Brightness": 2.4,
-        "ExposureCompensation": 0.05,
-        "EnvironmentDiffuseScale": 0.6,
+        "Brightness": 2.6,
+        "ExposureCompensation": 0,
+        "EnvironmentDiffuseScale": 0.7,
         "EnvironmentSpecularScale": 0.3,
         "ShadowSoftness": 0.45,
-        "Ambient": [0.23, 0.21, 0.19],
-        "OutdoorAmbient": [0.49, 0.48, 0.43],
-        "ColorShift_Top": [0.05, 0.04, 0.02],
+        "Ambient": [
+          0.33,
+          0.32,
+          0.36
+        ],
+        "OutdoorAmbient": [
+          0.58,
+          0.58,
+          0.62
+        ],
+        "ColorShift_Top": [
+          0.08,
+          0.06,
+          0.02
+        ],
         "GlobalShadows": true
       },
       "HubSky": {
@@ -43,11 +55,19 @@
       "HubAtmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.1,
-          "Glare": 0.1,
-          "Haze": 0.2,
-          "Color": [0.91, 0.89, 0.82],
-          "Decay": [0.63, 0.66, 0.67]
+          "Density": 0.18,
+          "Glare": 0.05,
+          "Haze": 0.05,
+          "Color": [
+            0.78,
+            0.89,
+            1.0
+          ],
+          "Decay": [
+            0.55,
+            0.72,
+            0.95
+          ]
         }
       },
       "HubBloom": {
@@ -61,10 +81,14 @@
       "HubColor": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Brightness": 0.015,
+          "Brightness": 0.03,
           "Contrast": 0.1,
-          "Saturation": 0.12,
-          "TintColor": [1, 0.99, 0.96]
+          "Saturation": 0.2,
+          "TintColor": [
+            1,
+            0.99,
+            0.97
+          ]
         }
       }
     }

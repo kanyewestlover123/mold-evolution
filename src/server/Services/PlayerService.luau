@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Aura = require(Shared.Core.Aura)
+local Molds = require(Shared.Core.Molds)
 local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance)
@@ -24,8 +25,9 @@ local PlayerService = {}
 local params = Balance.params
 
 -- Lookups built once from the config
+-- Only active molds can be bought or worn (Core/Molds); parked ones stay owned.
 local moldById: { [string]: any } = {}
-for _, m in Balance.molds do
+for _, m in Molds.list do
 	moldById[m.id] = m
 end
 local sporeById: { [string]: any } = {}
@@ -267,7 +269,7 @@ function PlayerService.refreshAppearance(player: Player)
 		-- Normalize the authored models so even a compact mesh grows on upgrade.
 		local extent = mold:GetExtentsSize()
 		local span = math.max(extent.X, extent.Y, extent.Z)
-		local fraction = (tier - 1) / math.max(1, #Balance.molds - 1)
+		local fraction = (tier - 1) / math.max(1, Molds.count - 1)
 		local target = 3.25 + 5 * fraction
 		if span > 0 then
 			mold:ScaleTo(mold:GetScale() * target / span)
@@ -323,6 +325,11 @@ end
 
 function PlayerService.start()
 	DataService.onLoaded(function(player, data)
+		-- A mold that was parked after the player wore it: wear their best active one.
+		if not Molds.isActive(data.equippedMold) then
+			data.equippedMold = Molds.bestOwned(data.ownedMolds)
+			data.ownedMolds[data.equippedMold] = true
+		end
 		data.level = Progression.levelFromXp(data.xp, PlayerService.xpToMax(data), data.rebirths)
 		Inventory.sanitize(
 			data.spores,

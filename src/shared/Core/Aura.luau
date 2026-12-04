@@ -5,23 +5,21 @@ local Balance = if script
 local GameConfig = if script
 	then require(script.Parent.Parent.Config.GameConfig)
 	else require("../Config/GameConfig")
+local Molds = if script then require(script.Parent.Molds) else require("./Molds")
 
 local Aura = {}
-local tiers: { [string]: number } = {}
-for i, mold in Balance.molds do
-	tiers[mold.id] = i
-end
-
+-- Aura size runs over the active molds only (Core/Molds): mold 1 is the
+-- smallest, the last active mold the largest.
 function Aura.tier(moldId: string): number
-	return tiers[moldId] or 1
+	return Molds.tier(moldId) or 1
 end
 
 function Aura.radius(tier: number): number
 	local player = GameConfig.player
 	return player.minAuraRadius
 		+ (player.auraRadius - player.minAuraRadius)
-			* (math.clamp(tier, 1, #Balance.molds) - 1)
-			/ (#Balance.molds - 1)
+			* (math.clamp(tier, 1, Molds.count) - 1)
+			/ math.max(1, Molds.count - 1)
 end
 
 -- The aura reaches the enemy's body as soon as their ground footprints touch.

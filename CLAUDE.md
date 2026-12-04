@@ -13,7 +13,7 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 
 1. **You build mechanics only.** Never make final art. Every visual or audio asset is a **placeholder** under a fixed ID from `design/asset_manifest.csv`. The friend replaces the placeholder under the same ID, so no code changes when art lands.
 2. **Numbers live in `balance/balance.xlsx`.** Export its tabs to CSV or Luau tables under `src/shared/Config/` and read them from there. Do not hard-code tunable numbers anywhere else.
-3. **The lists are contracts:** 20 zones, 20 molds, 23 spores, 10 training objects plus 1 VIP object, 3 eggs. To change a list, update the design doc first, then `design/asset_manifest.csv`, then the code, and tell Lord.
+3. **The lists are contracts:** 20 zones, 20 molds, 23 spores, 10 training objects plus 1 VIP object, 3 eggs. Only the first 10 molds are in the game for now (`GameConfig.molds.activeCount`, `Core/Molds`); molds 11 to 20 stay in the sheet, the manifest and the art place for later, so never delete their files (Lord, 4 December 2026). To change a list, update the design doc first, then `design/asset_manifest.csv`, then the code, and tell Lord.
 4. **Server-authoritative.** The client sends intent only. The server validates and owns coins, strength, health, hatch rolls, purchases and zone state. Never trust a client number.
 5. **Never touch the friend's art folders** except to add a missing placeholder. Never delete a placeholder until its manifest status is `final`.
 6. Use strict Luau, ModuleScripts (no `_G`), Rojo project layout, and Roblox-dev skills if they are installed (architecture, security, datastores, performance, UI, testing).
@@ -38,10 +38,10 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 - The player has a fixed-size **aura**. While a unit is inside the aura, the server drains that unit's health bar at **IS × the aura damage multiplier per second** (`GameConfig.fight.auraDamageMultiplier`). An empty bar means the unit is infected.
 - **Touching a unit is collision damage** to the player's **health bar**. Damage is a % of the bar, set per unit. Short invulnerability window after each touch.
 - Everyone has the **same health bar** and the **same movement speed**. Neither is upgradable.
-- **Aura size grows with the mold you wear**: smallest on mold 1, largest on mold 20, evenly spaced (`GameConfig.player.minAuraRadius` to `auraRadius`, `Core/Aura`).
+- **Aura size grows with the mold you wear**: smallest on mold 1, largest on the last active mold (mold 10 for now), evenly spaced (`GameConfig.player.minAuraRadius` to `auraRadius`, `Core/Aura`).
 - **Zones resist undersized molds.** Each zone has a recommended mold tier (one step per `GameConfig.fight.zonesPerMoldStep` zones). Below it, aura damage is multiplied by `underTierDamageFactor` (placeholder 0.5) for each missing tier. It is a penalty, never a cap: more strength always clears faster.
 - **No regeneration during a zone.** Health refills only when the zone is cleared or the player respawns after being disinfected. Units never heal during an attempt.
-- When health empties the player is **disinfected**. In Zone 1 they retry from the entrance with infected units still gone and the other units reset. After continuing from a clear, disinfection ends the run and forfeits unbanked coins.
+- When health empties the player is **disinfected**: the run ends and they return to the hub automatically with a full bar, in every zone (Lord, 4 December 2026). Unbanked coins from the run are lost.
 - Infecting every unit clears the zone. Each run starts in Zone 1, or at a later zone through the hub's **Teleport Station**: it costs coins (`GameConfig.teleport`) and a zone opens once the zone before it has been cleared in any run. The far side of each arena has a gold cash-out pad and, except in Zone 20, the next gate.
 - Each portal shows **Recommended IS** and the **recommended mold tier** (`Core/Aura`). Training is recommended, never required.
 - Boss collision damage is a bigger share of the bar than normal units.
@@ -82,7 +82,7 @@ Gain per rep  = pad tier x training boost x Multiplier
 ## Coins, molds, eggs, spores
 
 - **Coins** are banked by stepping on the gold cash-out pad after clearing a zone. Continuing puts the current payout at risk and a deeper clear replaces that offer with the deeper zone payout. Cashing out returns the player to the hub. Coins are spent **only on molds, spore eggs and Teleport Station runs**.
-- **Molds:** 20, laid out in the hub in order with price and multiplier visible. Nothing is locked, so any mold can be bought if affordable. The player wears one at a time and can switch freely among owned molds. Mold 1 (Bread) is free. VIP gives a small discount (placeholder 10%). Exact numbers are in the `Molds` tab.
+- **Molds:** 20 in the sheet, of which the first 10 are in the game for now. The mold shop shows them in 2 rows of 5, read left to right, with price and multiplier visible. Nothing is locked, so any mold can be bought if affordable. The player wears one at a time and can switch freely among owned molds. Mold 1 (Bread) is free. VIP gives a small discount (placeholder 10%). Exact numbers are in the `Molds` tab.
 - **Eggs:** 3, all in the hub, none locked. They hatch **spores** (not molds). Spore rarities: Common, Uncommon, Rare, Epic, Legendary, Mythic, Secret.
 
 | Egg | Rarities | Odds, lowest to highest |
@@ -100,7 +100,7 @@ Gain per rep  = pad tier x training boost x Multiplier
 | Product | What it gives | Price |
 | --- | --- | --- |
 | Fill pet slots to max | Fills missing slots up to 6 | 199 for 1 missing, 299 for 2, 399 for 3 |
-| VIP gamepass | x1.25 IS, coins and XP; +1 slot; mold discount; VIP Spore Altar | 599 |
+| VIP gamepass | x1.25 IS, coins and XP; +1 slot; mold discount; VIP Spore Altar. Sold only in the in-game store: the hub has no VIP stand | 599 |
 | Training boost | Stackable, +1x per purchase, up to 6x | 3, 8, 15, 30, 90 |
 | Coin boost | Stackable, +1x per purchase, up to 6x | 3, 8, 15, 30, 90 |
 | 3x hatch, auto-hatch | One-time gamepasses | To be set |

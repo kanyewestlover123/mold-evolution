@@ -37,11 +37,13 @@ for _, name in
 		"FightController",
 		"MoldEffectsController",
 		"SparkleController",
+		"SpinController",
 		"ExpeditionController",
 		"InventoryController",
 		"HatchController",
 		"StoreController",
 		"TeleportController",
+		"SignController",
 	}
 do
 	local ok, err = pcall(function()
