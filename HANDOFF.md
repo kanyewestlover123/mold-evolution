@@ -180,3 +180,48 @@ Checked in Studio Play: no middle text in the hub; Zone 1 and 3 show the left bo
 - **Auras:** solid shaded disc per mold (`src/client/MoldThemes.luau`) with per-mold particles. **Moving sparkles:** `SparkleController` animates the floating bits baked into the voxel models (list in `SparkleParts`, re-measure with `scripts/measure_sparkles.luau`).
 - **Teleport Station is back (Selim asked for it).** It is your 30 November teleport, restored and given a place in the hub: `hub_teleport_station` stands beside the walk just before the Zone 1 gate (placeholder, new manifest row), and the HUD TELEPORT tile opens the same menu. Zones 2-20; a zone opens once the zone before it was cleared in any run; paying starts a fresh run there with nothing at stake (a disinfect retries from the entrance, like Zone 1). Server: `TeleportZone` remote in `ZoneService`, rules in `Economy.teleportPrice` / `Economy.canTeleport` (specs back in `tests/Economy.spec.luau`). Price = `GameConfig.teleport.priceFactor` (placeholder 1) x the zone before's base clear payout. CLAUDE.md now says runs can start at a later zone through the station and coins also pay for it. **Lord:** please confirm the rule and tune the price, and move it into the sheet when the Params tab gets a row for it.
 - Checked in Studio: station prompt and HUD tile open the menu, locked zones show "CLEAR ZONE N TO UNLOCK", buying Zone 3 took 467 coins and started the Zone 3 run at its entrance, and the tile hides during the run.
+
+### Lord's hub pass, 4 December
+
+- **Signs are floating text now.** No boxes or plates behind world signs. Names stay white with a black outline. The state line is **green** when the thing is available to you and **red** when it is not:
+  - molds: price, or Owned / Equipped / Free (green if owned or affordable)
+  - training pads: rebirths needed
+  - eggs: price
+  - the cash-out pad: red until you clear the zone, then green with the payout
+  
+  Code: `Shared/SignText` builds them and `SignController` colours them per player from their own state. The server tags each sign `StudSign` with a `SignKind` attribute.
+- **Only molds 1 to 10 are in the game for now.** `GameConfig.molds.activeCount = 10`, read through the new `Core/Molds` (shop, inventory, aura size, dev commands, effects). Molds 11 to 20 stay in the sheet, the manifest and the art place, untouched, for later. A save wearing a parked mold switches to its best owned active mold. Aura size now runs from mold 1 to mold 10.
+- **Mold shop: 2 rows of 5,** read left to right from the main walk, cheapest nearest spawn; the back row is raised on a riser. Layout numbers are in `GameConfig.hub.moldShop`.
+- **Hub recolour.** Bright, vibrant colours from a colour-theory pass, saved to the vault as [Mold Evolution color theory](Roblox/Design/Mold%20Evolution%20color%20theory.md) for anything designed from now on:
+  - mold shop: violet deck, hot-pink plinths
+  - training: aqua deck, white pad rims, vivid tier-coloured pads
+  - eggs: sunny yellow and orange garden
+  - cliffs: soft periwinkle so they recede
+  
+  All colours are in `Shared/Config/HubPalette.luau`. Lighting was retuned in `default.project.json`: brighter, colour correction saturation 0.2, lighter bloom, thin haze.
+- **Teleport Station replaces the VIP stand** in the back-left corner (`GameConfig.hub.teleport`, facing the plaza). VIP is sold only in the in-game store. The VIP Spore Altar training pad stays. The station is a new Blender model, `assets/hub/_build/hub_teleport.py` (Selim's kit, his files untouched). It has:
+  - an indigo hex dais with gold trim and a gold TELEPORT nameplate
+  - a glowing rune pad and three curved pylons with crystals
+  - a glass beam with a light spiral
+  - three warp rings and an orb crown
+  - floor chevrons
+  
+  12,400 triangles, 14 × 13 × 16 studs. In game, `SpinController` (list in `SpinParts`) spins the rings and spiral locally with a gentle bob and adds a rising particle column. `SparkleParts` animates its motes. The prompt and the HUD tile open the same Teleport menu.
+- **Disinfected = back to the hub,** in every zone. The run ends, unbanked coins are lost, and the screen says DISINFECTED! with the coins lost or "BACK TO THE HUB". The Zone 1 retry and its countdown ring are gone. CLAUDE.md and PLAYTEST 4.8 are updated.
+
+**For Selim:**
+- `hub_teleport_station` is in the art place (`MoldEvolution-art.rbxl`) and in the manifest as `in_progress`. I made it for Lord in Blender with your kit. Approve it, tweak `hub_teleport.py`, or replace it under the same ID.
+- The meshes were uploaded with Studio's Import 3D to the account signed into Studio on Lord's PC.
+- `hub_vip_area` is no longer placed. Its art and manifest row stay.
+- The hub colours moved to `HubPalette`. Change colours there, following the vault note.
+
+**Checks:** all gates green (`python scripts/check.py`). Seen in Studio Play:
+- mold signs: white names, red prices you cannot afford, green EQUIPPED
+- the 2 × 5 shop from the walk
+- training signs in green and red
+- a death in Zone 4 landing at the hub spawn with "DISINFECTED! / BACK TO THE HUB"
+- the recoloured hub
+- the Teleport Station: spinning rings, the particle column and sparkles, the TELEPORT sign; its prompt opens the Teleport menu
+- no new script errors (the old `rbxassetid://203785492` content warning is still there)
+
+Not checked on a phone layout.
