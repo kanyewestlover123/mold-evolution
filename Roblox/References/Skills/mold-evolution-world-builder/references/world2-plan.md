@@ -1,8 +1,8 @@
 # World 2 plan
 
-Status: **draft, written 2026-12-04, needs Lord's OK.** The theme rows are a proposal. The
-decisions in section 1 are Lord's to make. The defaults shown are what Claude builds if Lord says
-"use the defaults".
+Status: **approved by Lord on 2026-12-04** ("approve as is"): the theme in section 2 and the
+defaults in section 1. The approved copy is the vault note `Roblox/Design/Mold Evolution World 2 theme.md`
+(with zone colours), and the contract is the World 2 section of the repo's `CLAUDE.md`. Next is Phase B.
 
 ## 0. Fixed by Lord
 

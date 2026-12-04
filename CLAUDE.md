@@ -13,7 +13,7 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 
 1. **You build mechanics only.** Never make final art. Every visual or audio asset is a **placeholder** under a fixed ID from `design/asset_manifest.csv`. The friend replaces the placeholder under the same ID, so no code changes when art lands.
 2. **Numbers live in `balance/balance.xlsx`.** Export its tabs to CSV or Luau tables under `src/shared/Config/` and read them from there. Do not hard-code tunable numbers anywhere else.
-3. **The lists are contracts:** 20 zones, 20 molds, 23 spores, 10 training objects plus 1 VIP object, 3 eggs. Only the first 10 molds are in the game for now (`GameConfig.molds.activeCount`, `Core/Molds`); molds 11 to 20 stay in the sheet, the manifest and the art place for later, so never delete their files (Lord, 4 December 2026). To change a list, update the design doc first, then `design/asset_manifest.csv`, then the code, and tell Lord.
+3. **The lists are contracts:** 20 zones per world (2 worlds, 40 zones), 20 molds (10 per world), 23 spores, 10 training objects plus 1 VIP object, 3 eggs. World 1 sells molds 1 to 10. Molds 11 to 20 are World 2's molds (Lord, 4 December 2026); until World 2 is built they stay parked (`GameConfig.molds.activeCount`, `Core/Molds`), so never delete their files. To change a list, update the design doc first, then `design/asset_manifest.csv`, then the code, and tell Lord.
 4. **Server-authoritative.** The client sends intent only. The server validates and owns coins, strength, health, hatch rolls, purchases and zone state. Never trust a client number.
 5. **Never touch the friend's art folders** except to add a missing placeholder. Never delete a placeholder until its manifest status is `final`.
 6. Use strict Luau, ModuleScripts (no `_G`), Rojo project layout, and Roblox-dev skills if they are installed (architecture, security, datastores, performance, UI, testing).
@@ -138,6 +138,41 @@ All Robux prices are **placeholders**. Final prices will be decided late, so kee
 | 18 | Volcano | Flame Jets | Vents erupt on timers |
 | 19 | Moon Base | Radiation Sterilizer | Rotating radiation rings |
 | 20 | Cosmic Sterilizer HQ | Mega Sterilizer | All earlier patterns combined |
+
+## World 2: Planet Sterilia (approved by Lord, 4 December 2026)
+
+Full theme: `Roblox/Design/Mold Evolution World 2 theme.md`. Build recipe: the vault skill `mold-evolution-world-builder`.
+
+- World 2 copies World 1's structure exactly: same hub layout and coordinates, 20 zones of 7 units, cash-out and exit pads, gates, Fuse, Rebirth and Teleport stations. Only the theme and the list rows change.
+- **Molds 11-20** are World 2's molds. Each hub's mold shop sells its own world's 10 (2 rows of 5). Any owned mold can be worn anywhere. Recommended mold tier and the under-tier penalty use global tiers (zones 21-22 recommend mold 11, ..., zones 39-40 recommend mold 20). Aura size runs from mold 1 (smallest) to mold 20 (largest).
+- Zones are numbered **21-40** in one list with a `world` column. `zonesCleared` stays the highest zone cleared.
+- **Unlock:** clearing Zone 20 opens a World Portal in Zone 20's far wall. Walking in goes to the World 2 hub. The server validates it.
+- The Teleport Station gets a world switch. Death and cash-out return the player to the hub of the world they are in. Rebirth keeps the World 2 unlock.
+- The World 2 hub (Spore Pod Colony) reuses the same 3 eggs, 23 spores and 11 training tiers on reskinned stands. It sits in the same place at origin offset (4000, 0, 0), with its zones along -Z from there.
+- Zone health uses the sheet curve as a placeholder. Lord retunes it (or the World 2 mold ladder) before shipping.
+
+| # | Zone | Disinfectant | Attack pattern |
+| --- | --- | --- | --- |
+| 21 | Crash Crater | Dust Bunnies | Vacuum critters zip in straight lines |
+| 22 | Suds Swamp | Soap Toads | Toads hop and lob suds arcs |
+| 23 | Bleach Falls | Bleach Geysers | Geysers pulse on a rhythm |
+| 24 | Bubble Reef | Bubble Jellies | Jellies drift toward you |
+| 25 | Sponge Jungle | Scrub Sponges | Sponges sweep side to side |
+| 26 | Mop Marsh | Mop Golems | Golems wade across in lanes |
+| 27 | Citrus Grove | Lemon Polish Drops | Citrus drops fall in volleys |
+| 28 | Wax Peaks | Wax Polishers | Polisher discs rotate |
+| 29 | Rinse River | Rinse Jets | Jets ride the current |
+| 30 | Sanitizer Dunes | Sand Scrubbers | Scrubbers drift with the dunes |
+| 31 | Steam Springs | Steam Mops | Steam rings pop out from vents |
+| 32 | Filter Forest | Air Purifiers | Purifier fans sweep side to side |
+| 33 | Squeegee Glassworks | Squeegee Bots | Squeegees slide in lanes |
+| 34 | Chrome Canyon | Chrome Scrubbers | Scrubbers race in straight lines |
+| 35 | Ion Storm Plains | Ionizers | Ion pulses ripple outward |
+| 36 | Antiseptic Abyss | Antiseptic Eels | Eels lob acid arcs from the dark |
+| 37 | Plasma Fields | Plasma Cleaners | Plasma beams rotate |
+| 38 | Laser Maze | Laser Scrubbers | Laser bolts fire in volleys |
+| 39 | Sterile Citadel | Clean Knights | Knights march in rings |
+| 40 | Queen Cleanser's Throne | Queen Cleanser | All earlier patterns combined |
 
 ## Data to save per player
 
