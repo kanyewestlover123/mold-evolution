@@ -2,6 +2,8 @@
 
 Approved 2026-12-02. #ui #roblox
 
+> **Changed 2026-12-04 (Lord):** world signs no longer have plates. They are floating text: the name in white, details in green when available to that player and red when not (`Shared/SignText`, `SignController`). See [[Mold Evolution color theory]]. The plate recipe below is kept for reference.
+
 ![[UI library - World signs.png]]
 
 Current game | remake | reference: ![[UI library - World signs side by side.png]]
