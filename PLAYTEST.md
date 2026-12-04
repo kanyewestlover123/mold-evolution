@@ -132,6 +132,23 @@ In either test, confirm the server and client build stamps and check that the mo
 | 9.1 | Save on leave | Stop, Play again: coins, molds, spores, zones, purchases are back |
 | 9.2 | Offline mode | With API access off, a single warning and play continues |
 
+## 10. World 2: Planet Sterilia
+
+Dev shortcuts (Studio command bar, server view): `DevCommand:Invoke("clear", 20)` opens World 2, `("world", 2)` goes to its hub, `("zone", 21)` starts a run in Zone 21, `("mold", 11)` wears mold 11.
+
+| # | Check | Pass when |
+| --- | --- | --- |
+| 10.1 | Portal closed | In Zone 20 before any Zone 20 clear: the far-wall World Portal sign is red "Clear Zone 20 to open"; walking in says "Clear Zone 20 to open the portal." and nothing else happens |
+| 10.2 | Portal open | Clear Zone 20, walk into the portal without cashing out: the payout is banked ("Banked N coins."), then "Welcome to Planet Sterilia!" and you stand in the World 2 hub facing its gate |
+| 10.3 | Hub layout | From the World 2 spawn: mold shop deck on the left (molds 11-20, 2 rows of 5, cheapest nearest spawn), training on the right, eggs behind, Fuse / Rebirth / Teleport in the back corners, teal floor and lavender cliffs |
+| 10.4 | Stations | World 2's eggs hatch, its Fuse Station fuses, its Rebirth Station rebirths, its training pads train (same tiers as World 1) |
+| 10.5 | Zone 21 run | The hub gate shows ZONE 21 - CRASH CRATER and is open; walk in, clear it, the next gate opens to Zone 22; cash out returns you to the **World 2** hub |
+| 10.6 | Death in World 2 | Get disinfected in Zone 21+: back to the **World 2** hub. Reset the character (Esc > Reset) in World 2: you respawn in the World 2 hub |
+| 10.7 | World switch | Teleport menu: two world tabs. World 2's tab says LOCKED before Zone 20 is cleared, and its hub row cannot be pressed. After: World 1 hub row takes you back to World 1, World 2 hub row takes you to World 2, both free. Zones 21-40 rows unlock one by one and cost coins |
+| 10.8 | Molds 11-20 | Buy and wear mold 11 in the World 2 shop: the aura grows; mold 20's aura is the largest; any owned mold can be worn in either world; the inventory shows all 20 |
+| 10.9 | Tiers | Zone 21-22 gates suggest mold tier 11, Zone 39-40 tier 20; wearing mold 10 in Zone 21 still drains units, only slower |
+| 10.10 | World 1 unchanged | World 1's hub, gates 1-20, cash-outs and teleports behave exactly as before |
+
 ## Results log
 
 Record each run: date, build stamp, who ran it, failures with the check number.

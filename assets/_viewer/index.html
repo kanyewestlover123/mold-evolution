@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mold Evolution - World 2 art review</title>
+<style>
+  :root { --bg:#141826; --panel:#1d2236; --line:#2e3552; --text:#e8ebf7; --dim:#9aa3c7; --acc:#6fdaeb; --new:#ffd147; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.4 system-ui,Segoe UI,sans-serif; background:var(--bg); color:var(--text); display:grid; grid-template-columns:300px 1fr; height:100vh; overflow:hidden; }
+  aside { background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  header { padding:10px 12px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:14px; margin:0 0 6px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px; }
+  button, select, input { background:#262c46; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 8px; font:inherit; }
+  button.on { border-color:var(--acc); color:var(--acc); }
+  #list { overflow:auto; flex:1; padding:4px 0; }
+  .grp { padding:8px 12px 2px; color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  .it { padding:3px 12px; cursor:pointer; display:flex; justify-content:space-between; gap:6px; }
+  .it:hover { background:#262c46; } .it.sel { background:#2c3560; }
+  .it .b { color:var(--new); font-size:11px; }
+  .it .m { color:var(--dim); font-size:11px; }
+  main { position:relative; min-width:0; }
+  canvas { display:block; width:100%; height:100%; }
+  #hud { position:absolute; left:10px; top:10px; background:#0d1020cc; border:1px solid var(--line); border-radius:8px; padding:8px 10px; max-width:420px; pointer-events:none; }
+  #hud b { color:var(--acc); }
+  #prev { position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:6px; }
+  #prev img { width:180px; border:1px solid var(--line); border-radius:6px; background:#000; }
+  #status { position:absolute; left:10px; bottom:10px; color:var(--dim); font-size:12px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>World 2 art review</h1>
+    <div class="row">
+      <button id="mSingle" class="on">Asset</button>
+      <button id="mLayout">World 2 layout</button>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="w1"> show World 1</label>
+      <label><input type="checkbox" id="vox" checked> prefer voxel</label>
+    </div>
+    <div class="row"><input id="q" placeholder="filter ids" style="flex:1"></div>
+  </header>
+  <div id="list"></div>
+</aside>
+<main>
+  <canvas id="c"></canvas>
+  <div id="hud">Pick an asset.</div>
+  <div id="prev"></div>
+  <div id="status"></div>
+</main>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fb6e8);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 20000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x6a5a7a, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(60, 120, 80); scene.add(sun);
+const grid = new THREE.GridHelper(400, 100, 0x445077, 0x5a6690);
+grid.material.opacity = 0.35; grid.material.transparent = true; scene.add(grid);
+// Scale reference: a 2 x 5 x 1 stud R15-sized block (1 unit = 1 stud).
+const ref = new THREE.Mesh(new THREE.BoxGeometry(2, 5, 1), new THREE.MeshStandardMaterial({ color: 0xff4fa8 }));
+ref.position.set(0, 2.5, 0);
+scene.add(ref);
+
+const loader = new GLTFLoader();
+let root = new THREE.Group(); scene.add(root);
+let data = { glbs: [], previews: {} };
+let seen = new Map();            // path -> mtime first seen
+const startedAt = Date.now() / 1000;
+let selected = null, mode = "single";
+
+const W2 = id => /(^|_)(2[1-9]|3\d|40)(_|$)/.test(id) || /^mold_(1[1-9]|20)_/.test(id) || id.startsWith("hub2_") || id === "hub_world_portal";
+const cat = p => { const m = p.match(/^assets\/(voxel-stud\/)?([^/]+)/); return m ? m[2].replace(/-w2$/, "") : "?"; };
+const isVox = p => p.startsWith("assets/voxel-stud/");
+
+function pick(id) {
+  const all = data.glbs.filter(g => g.id === id);
+  const vox = all.find(g => isVox(g.path)), smooth = all.find(g => !isVox(g.path));
+  return document.getElementById("vox").checked ? (vox || smooth) : (smooth || vox);
+}
+
+function renderList() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const showW1 = document.getElementById("w1").checked;
+  const ids = new Map();
+  for (const g of data.glbs) {
+    if (!showW1 && !W2(g.id)) continue;
+    if (q && !g.id.includes(q)) continue;
+    const c = cat(g.path);
+    if (!ids.has(c)) ids.set(c, new Map());
+    const prev = ids.get(c).get(g.id);
+    if (!prev || g.mtime > prev.mtime) ids.get(c).set(g.id, g);
+  }
+  const el = document.getElementById("list"); el.innerHTML = "";
+  const fx = new Map();
+  for (const f of data.effects || []) {
+    if (!showW1 && !W2(f.id)) continue;
+    if (q && !f.id.includes(q)) continue;
+    const prev = fx.get(f.id);
+    if (!prev || f.path.endsWith(".gif")) fx.set(f.id, f);
+  }
+  for (const [c, m] of [...ids].sort()) {
+    const h = document.createElement("div"); h.className = "grp"; h.textContent = `${c} (${m.size})`; el.append(h);
+    for (const [id, g] of [...m].sort()) {
+      const d = document.createElement("div"); d.className = "it" + (id === selected ? " sel" : "");
+      const fresh = g.mtime > startedAt - 60;
+      d.innerHTML = `<span>${id}</span><span>${fresh ? '<span class="b">new</span> ' : ""}<span class="m">${new Date(g.mtime * 1000).toLocaleTimeString()}</span></span>`;
+      d.onclick = () => { selected = id; mode = "single"; setMode(); show(); renderList(); };
+      el.append(d);
+    }
+  }
+  if (fx.size) {
+    const h = document.createElement("div"); h.className = "grp"; h.textContent = `effect previews (${fx.size})`; el.append(h);
+    for (const [id, f] of [...fx].sort()) {
+      const d = document.createElement("div"); d.className = "it" + (id === selected ? " sel" : "");
+      d.innerHTML = `<span>${id}</span><span class="m">${new Date(f.mtime * 1000).toLocaleTimeString()}</span>`;
+      d.onclick = () => { selected = id; showImage(f); renderList(); };
+      el.append(d);
+    }
+  }
+}
+
+function showImage(f) {
+  clear(); ref.visible = false;
+  document.getElementById("hud").innerHTML = `<b>${f.id}</b><br>${f.path}`;
+  document.getElementById("prev").innerHTML = `<img src="/${f.path}?t=${f.mtime}" style="width:min(70vw,720px)">`;
+}
+
+function clear() { scene.remove(root); root.traverse(o => { o.geometry?.dispose(); }); root = new THREE.Group(); scene.add(root); }
+
+function load(g) {
+  return new Promise((res, rej) => loader.load(`/${g.path}?t=${g.mtime}`, gl => res(gl.scene), undefined, rej));
+}
+
+function stats(obj) {
+  let tris = 0; const parts = [];
+  obj.traverse(o => { if (o.isMesh) { const n = o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; tris += n; parts.push(`${o.name} ${Math.round(n)}`); } });
+  return { tris, parts };
+}
+
+function frame(obj) {
+  const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const r = Math.max(size.x, size.y, size.z);
+  controls.target.copy(c);
+  camera.position.copy(c).add(new THREE.Vector3(0.9, 0.7, 1.3).normalize().multiplyScalar(r * 1.6 + 4));
+  camera.near = Math.max(0.02, r / 500); camera.far = r * 50 + 500; camera.updateProjectionMatrix();
+  return size;
+}
+
+async function show() {
+  if (!selected) return;
+  const g = pick(selected); if (!g) return;
+  clear(); ref.visible = true;
+  try {
+    const obj = await load(g);
+    obj.traverse(o => { if (/^(PivotMarker|FrontMarker|UpMarker)/.test(o.name)) o.visible = false; });
+    root.add(obj);
+    ref.position.x = new THREE.Box3().setFromObject(obj).max.x + 2;
+    const size = frame(obj), s = stats(obj);
+    document.getElementById("hud").innerHTML =
+      `<b>${selected}</b><br>${g.path}<br>size ${size.x.toFixed(1)} x ${size.y.toFixed(1)} x ${size.z.toFixed(1)} studs` +
+      ` &middot; ${Math.round(s.tris).toLocaleString()} tris<br><span style="color:var(--dim)">${s.parts.slice(0, 12).join(" &middot; ")}</span>` +
+      `<br><span style="color:var(--dim)">pink block = 2x5x1 stud character for scale</span>`;
+    const pv = (data.previews[selected] || []).filter(p => isVox(p) === isVox(g.path));
+    document.getElementById("prev").innerHTML = pv.slice(0, 1).map(p => `<img src="/${p}?t=${g.mtime}"><img src="/${p.replace("_front.png", "_back.png")}?t=${g.mtime}">`).join("");
+  } catch (e) { document.getElementById("hud").textContent = `failed to load ${g.path}: ${e}`; }
+}
+
+// World 2 layout: hub2_ground at the hub origin, arenas 21-40 along -Z every 102 studs from z -118
+// (GameConfig.world), units on their arena, the World Portal at the hub's back. Positions are
+// relative to World 2's origin (4000, 0, 0).
+async function showLayout() {
+  clear(); ref.visible = false;
+  document.getElementById("prev").innerHTML = "";
+  const tasks = [];
+  const put = (id, x, y, z, yaw = 0) => { const g = pick(id); if (!g) return; tasks.push(load(g).then(o => {
+    o.traverse(m => { if (/^(PivotMarker|FrontMarker|UpMarker)/.test(m.name)) m.visible = false; });
+    o.position.set(x, y, z); o.rotation.y = yaw; root.add(o); })); };
+  put("hub2_ground", 0, -0.5, 0);
+  put("hub2_fuse_station", -40, 0, 44); put("hub2_rebirth_station", 40, 0, 44);
+  put("hub2_teleport_station", -61, 0, 44, THREE.MathUtils.degToRad(-50));
+  const zones = data.glbs.filter(g => /^zone_(2[1-9]|3\d|40)_[a-z_]+$/.test(g.id) && !g.id.endsWith("_portal"));
+  const zids = [...new Set(zones.map(g => g.id))].sort();
+  for (const id of zids) {
+    const n = +id.slice(5, 7), z = -118 - (n - 21) * 102;
+    put(id, 0, -0.63, z);
+    ["small", "small", "small", "small", "medium", "medium", "boss"].forEach((k, j) => put(`unit_${n}_${k}`, -24 + j * 8, k === "boss" ? 5 : k === "medium" ? 3 : 2, z));
+  }
+  const n = tasks.length;
+  document.getElementById("hud").innerHTML = `<b>World 2 layout</b><br>loading ${n} models...`;
+  await Promise.allSettled(tasks);
+  document.getElementById("hud").innerHTML = `<b>World 2 layout</b><br>${zids.length} arenas + hub, ${n} models. Relative to World 2 origin (4000, 0, 0).`;
+  controls.target.set(0, 0, -400); camera.position.set(260, 260, 200); camera.near = 1; camera.far = 20000; camera.updateProjectionMatrix();
+}
+
+function setMode() {
+  document.getElementById("mSingle").classList.toggle("on", mode === "single");
+  document.getElementById("mLayout").classList.toggle("on", mode === "layout");
+}
+document.getElementById("mSingle").onclick = () => { mode = "single"; setMode(); show(); };
+document.getElementById("mLayout").onclick = () => { mode = "layout"; setMode(); showLayout(); };
+for (const id of ["w1", "q"]) document.getElementById(id).oninput = renderList;
+document.getElementById("vox").oninput = () => mode === "layout" ? showLayout() : show();
+
+async function poll() {
+  try {
+    const next = await (await fetch("/api/assets")).json();
+    const before = selected ? pick(selected)?.mtime : undefined;
+    const same = JSON.stringify(next) === JSON.stringify(data);
+    data = next;
+    const changed = selected && pick(selected)?.mtime !== before;
+    const w2 = data.glbs.filter(g => W2(g.id));
+    document.getElementById("status").textContent = `${w2.length} World 2 GLBs on disk · updated ${new Date().toLocaleTimeString()}`;
+    if (!same) renderList();
+    if (changed && mode === "single") show();
+  } catch (e) { document.getElementById("status").textContent = "server not reachable"; }
+}
+await poll();
+setInterval(poll, 5000);
+
+function resize() { const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
