@@ -14,8 +14,10 @@ Columns are found by their header text, so reordering columns in the sheet is
 safe. Renaming a header or a Params row label is an error until this script
 is updated, which is deliberate: a silent miss would ship a wrong number.
 
-Contract counts from CLAUDE.md are checked: 20 zones, 20 molds, 23 spores,
-10 training objects plus 1 VIP object, 3 eggs.
+Contract counts from CLAUDE.md are checked: 20 zones per world (zones are
+numbered globally, World 2 is zones 21-40, read from the Zones tab's World
+column), 20 molds (10 per world), 23 spores, 10 training objects plus 1 VIP
+object, 3 eggs.
 """
 
 import csv
@@ -61,6 +63,9 @@ PARAMS = {
     "Base gain per training rep": "baseGainPerRep",
     "Reps per second (assumed)": "repsPerSecond",
 }
+
+ZONES_PER_WORLD = 20
+MOLDS_PER_WORLD = 10
 
 RARITIES = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret"]
 
@@ -229,6 +234,7 @@ def build(sheets, manifest):
         zones.append(
             {
                 "index": n,
+                "world": int(num(r, "World", w)),
                 "id": zid,
                 "portalId": zid + "_portal",
                 "name": need(r, "Zone", w),
@@ -372,9 +378,20 @@ def build(sheets, manifest):
     if vip is None:
         raise ExportError("Training: VIP row missing")
 
-    # Contracts
+    # Contracts: 20 zones per world, worlds numbered 1, 2... in zone order.
+    worlds = sorted({z["world"] for z in zones})
+    if worlds != list(range(1, len(worlds) + 1)):
+        raise ExportError(f"Zones: World column must run 1, 2... (got {worlds})")
+    for wi in worlds:
+        rows_w = [z["index"] for z in zones if z["world"] == wi]
+        first = (wi - 1) * ZONES_PER_WORLD + 1
+        if rows_w != list(range(first, first + ZONES_PER_WORLD)):
+            raise ExportError(
+                f"contract broken: world {wi} must be zones {first}-{first + ZONES_PER_WORLD - 1}"
+            )
+    if len(molds) != MOLDS_PER_WORLD * max(2, len(worlds)):
+        raise ExportError(f"contract broken: {MOLDS_PER_WORLD} molds per world expected")
     checks = [
-        ("zones", len(zones), 20),
         ("molds", len(molds), 20),
         ("spores", len(spores), 23),
         ("training objects", len(training), 10),

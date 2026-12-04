@@ -211,6 +211,126 @@ unit_20_small,unit,Mega Sterilizer small,Disinfectant unit. Pattern: All pattern
 unit_20_medium,unit,Mega Sterilizer medium,Disinfectant unit. Pattern: All patterns combined. Must be moving-friendly,in_progress,assets/unit/unit_20_medium.glb,Selim
 unit_20_boss,unit,Mega Sterilizer boss,Disinfectant unit. Pattern: All patterns combined. Must be moving-friendly,in_progress,assets/unit/unit_20_boss.glb,Selim
 fx_20_attack,effect,Mega Sterilizer attack effect,All patterns combined,in_progress,assets/effect/install_effects.luau,Selim
+zone_21_crash_crater,zone_arena,Crash Crater arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Crash Crater. Hero props: smoking spore pod, scorched rocks, giant dust pan. Zone colour 45C2F7. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_21_crash_crater.glb,Selim
+zone_21_crash_crater_portal,zone_portal,Crash Crater portal,World 2. Portal to zone 21; shows Recommended IS. Zone colour 45C2F7,in_progress,assets/zone_portal/zone_21_crash_crater_portal.glb,Selim
+unit_21_small,unit,Dust Bunnies small,World 2 disinfectant unit. Pattern: Vacuum critters zip in straight lines. Must be moving-friendly,in_progress,assets/unit/unit_21_small.glb,Selim
+unit_21_medium,unit,Dust Bunnies medium,World 2 disinfectant unit. Pattern: Vacuum critters zip in straight lines. Must be moving-friendly,in_progress,assets/unit/unit_21_medium.glb,Selim
+unit_21_boss,unit,Dust Bunnies boss,World 2 disinfectant unit. Pattern: Vacuum critters zip in straight lines. Must be moving-friendly,in_progress,assets/unit/unit_21_boss.glb,Selim
+fx_21_attack,effect,Dust Bunnies attack effect,World 2. Vacuum critters zip in straight lines,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_22_suds_swamp,zone_arena,Suds Swamp arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Suds Swamp. Hero props: bubble lily pads, sponge reeds. Zone colour 5B45F7. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_22_suds_swamp.glb,Selim
+zone_22_suds_swamp_portal,zone_portal,Suds Swamp portal,World 2. Portal to zone 22; shows Recommended IS. Zone colour 5B45F7,in_progress,assets/zone_portal/zone_22_suds_swamp_portal.glb,Selim
+unit_22_small,unit,Soap Toads small,World 2 disinfectant unit. Pattern: Toads hop and lob suds arcs. Must be moving-friendly,in_progress,assets/unit/unit_22_small.glb,Selim
+unit_22_medium,unit,Soap Toads medium,World 2 disinfectant unit. Pattern: Toads hop and lob suds arcs. Must be moving-friendly,in_progress,assets/unit/unit_22_medium.glb,Selim
+unit_22_boss,unit,Soap Toads boss,World 2 disinfectant unit. Pattern: Toads hop and lob suds arcs. Must be moving-friendly,in_progress,assets/unit/unit_22_boss.glb,Selim
+fx_22_attack,effect,Soap Toads attack effect,World 2. Toads hop and lob suds arcs,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_23_bleach_falls,zone_arena,Bleach Falls arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Bleach Falls. Hero props: white waterfall, fizzing pools. Zone colour ED45F7. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_23_bleach_falls.glb,Selim
+zone_23_bleach_falls_portal,zone_portal,Bleach Falls portal,World 2. Portal to zone 23; shows Recommended IS. Zone colour ED45F7,in_progress,assets/zone_portal/zone_23_bleach_falls_portal.glb,Selim
+unit_23_small,unit,Bleach Geysers small,World 2 disinfectant unit. Pattern: Geysers pulse on a rhythm. Must be moving-friendly,in_progress,assets/unit/unit_23_small.glb,Selim
+unit_23_medium,unit,Bleach Geysers medium,World 2 disinfectant unit. Pattern: Geysers pulse on a rhythm. Must be moving-friendly,in_progress,assets/unit/unit_23_medium.glb,Selim
+unit_23_boss,unit,Bleach Geysers boss,World 2 disinfectant unit. Pattern: Geysers pulse on a rhythm. Must be moving-friendly,in_progress,assets/unit/unit_23_boss.glb,Selim
+fx_23_attack,effect,Bleach Geysers attack effect,World 2. Geysers pulse on a rhythm,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_24_bubble_reef,zone_arena,Bubble Reef arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Bubble Reef. Hero props: bubble coral, foam anemones. Zone colour F7456F. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_24_bubble_reef.glb,Selim
+zone_24_bubble_reef_portal,zone_portal,Bubble Reef portal,World 2. Portal to zone 24; shows Recommended IS. Zone colour F7456F,in_progress,assets/zone_portal/zone_24_bubble_reef_portal.glb,Selim
+unit_24_small,unit,Bubble Jellies small,World 2 disinfectant unit. Pattern: Jellies drift toward you. Must be moving-friendly,in_progress,assets/unit/unit_24_small.glb,Selim
+unit_24_medium,unit,Bubble Jellies medium,World 2 disinfectant unit. Pattern: Jellies drift toward you. Must be moving-friendly,in_progress,assets/unit/unit_24_medium.glb,Selim
+unit_24_boss,unit,Bubble Jellies boss,World 2 disinfectant unit. Pattern: Jellies drift toward you. Must be moving-friendly,in_progress,assets/unit/unit_24_boss.glb,Selim
+fx_24_attack,effect,Bubble Jellies attack effect,World 2. Jellies drift toward you,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_25_sponge_jungle,zone_arena,Sponge Jungle arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Sponge Jungle. Hero props: giant sponge trees, loofah vines. Zone colour F7AE45. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_25_sponge_jungle.glb,Selim
+zone_25_sponge_jungle_portal,zone_portal,Sponge Jungle portal,World 2. Portal to zone 25; shows Recommended IS. Zone colour F7AE45,in_progress,assets/zone_portal/zone_25_sponge_jungle_portal.glb,Selim
+unit_25_small,unit,Scrub Sponges small,World 2 disinfectant unit. Pattern: Sponges sweep side to side. Must be moving-friendly,in_progress,assets/unit/unit_25_small.glb,Selim
+unit_25_medium,unit,Scrub Sponges medium,World 2 disinfectant unit. Pattern: Sponges sweep side to side. Must be moving-friendly,in_progress,assets/unit/unit_25_medium.glb,Selim
+unit_25_boss,unit,Scrub Sponges boss,World 2 disinfectant unit. Pattern: Sponges sweep side to side. Must be moving-friendly,in_progress,assets/unit/unit_25_boss.glb,Selim
+fx_25_attack,effect,Scrub Sponges attack effect,World 2. Sponges sweep side to side,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_26_mop_marsh,zone_arena,Mop Marsh arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Mop Marsh. Hero props: mop-head willows, bucket ponds. Zone colour AEF745. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_26_mop_marsh.glb,Selim
+zone_26_mop_marsh_portal,zone_portal,Mop Marsh portal,World 2. Portal to zone 26; shows Recommended IS. Zone colour AEF745,in_progress,assets/zone_portal/zone_26_mop_marsh_portal.glb,Selim
+unit_26_small,unit,Mop Golems small,World 2 disinfectant unit. Pattern: Golems wade across in lanes. Must be moving-friendly,in_progress,assets/unit/unit_26_small.glb,Selim
+unit_26_medium,unit,Mop Golems medium,World 2 disinfectant unit. Pattern: Golems wade across in lanes. Must be moving-friendly,in_progress,assets/unit/unit_26_medium.glb,Selim
+unit_26_boss,unit,Mop Golems boss,World 2 disinfectant unit. Pattern: Golems wade across in lanes. Must be moving-friendly,in_progress,assets/unit/unit_26_boss.glb,Selim
+fx_26_attack,effect,Mop Golems attack effect,World 2. Golems wade across in lanes,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_27_citrus_grove,zone_arena,Citrus Grove arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Citrus Grove. Hero props: lemon trees, polish puddles. Zone colour 45F76F. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_27_citrus_grove.glb,Selim
+zone_27_citrus_grove_portal,zone_portal,Citrus Grove portal,World 2. Portal to zone 27; shows Recommended IS. Zone colour 45F76F,in_progress,assets/zone_portal/zone_27_citrus_grove_portal.glb,Selim
+unit_27_small,unit,Lemon Polish Drops small,World 2 disinfectant unit. Pattern: Citrus drops fall in volleys. Must be moving-friendly,in_progress,assets/unit/unit_27_small.glb,Selim
+unit_27_medium,unit,Lemon Polish Drops medium,World 2 disinfectant unit. Pattern: Citrus drops fall in volleys. Must be moving-friendly,in_progress,assets/unit/unit_27_medium.glb,Selim
+unit_27_boss,unit,Lemon Polish Drops boss,World 2 disinfectant unit. Pattern: Citrus drops fall in volleys. Must be moving-friendly,in_progress,assets/unit/unit_27_boss.glb,Selim
+fx_27_attack,effect,Lemon Polish Drops attack effect,World 2. Citrus drops fall in volleys,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_28_wax_peaks,zone_arena,Wax Peaks arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Wax Peaks. Hero props: glossy wax mountains, buffer wheels. Zone colour 45EEF7. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_28_wax_peaks.glb,Selim
+zone_28_wax_peaks_portal,zone_portal,Wax Peaks portal,World 2. Portal to zone 28; shows Recommended IS. Zone colour 45EEF7,in_progress,assets/zone_portal/zone_28_wax_peaks_portal.glb,Selim
+unit_28_small,unit,Wax Polishers small,World 2 disinfectant unit. Pattern: Polisher discs rotate. Must be moving-friendly,in_progress,assets/unit/unit_28_small.glb,Selim
+unit_28_medium,unit,Wax Polishers medium,World 2 disinfectant unit. Pattern: Polisher discs rotate. Must be moving-friendly,in_progress,assets/unit/unit_28_medium.glb,Selim
+unit_28_boss,unit,Wax Polishers boss,World 2 disinfectant unit. Pattern: Polisher discs rotate. Must be moving-friendly,in_progress,assets/unit/unit_28_boss.glb,Selim
+fx_28_attack,effect,Wax Polishers attack effect,World 2. Polisher discs rotate,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_29_rinse_river,zone_arena,Rinse River arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Rinse River. Hero props: river of rinse water, rafts. Zone colour 455BF7. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_29_rinse_river.glb,Selim
+zone_29_rinse_river_portal,zone_portal,Rinse River portal,World 2. Portal to zone 29; shows Recommended IS. Zone colour 455BF7,in_progress,assets/zone_portal/zone_29_rinse_river_portal.glb,Selim
+unit_29_small,unit,Rinse Jets small,World 2 disinfectant unit. Pattern: Jets ride the current. Must be moving-friendly,in_progress,assets/unit/unit_29_small.glb,Selim
+unit_29_medium,unit,Rinse Jets medium,World 2 disinfectant unit. Pattern: Jets ride the current. Must be moving-friendly,in_progress,assets/unit/unit_29_medium.glb,Selim
+unit_29_boss,unit,Rinse Jets boss,World 2 disinfectant unit. Pattern: Jets ride the current. Must be moving-friendly,in_progress,assets/unit/unit_29_boss.glb,Selim
+fx_29_attack,effect,Rinse Jets attack effect,World 2. Jets ride the current,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_30_sanitizer_dunes,zone_arena,Sanitizer Dunes arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Sanitizer Dunes. Hero props: gel-filled dunes, pump-bottle cacti. Zone colour C245F7. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_30_sanitizer_dunes.glb,Selim
+zone_30_sanitizer_dunes_portal,zone_portal,Sanitizer Dunes portal,World 2. Portal to zone 30; shows Recommended IS. Zone colour C245F7,in_progress,assets/zone_portal/zone_30_sanitizer_dunes_portal.glb,Selim
+unit_30_small,unit,Sand Scrubbers small,World 2 disinfectant unit. Pattern: Scrubbers drift with the dunes. Must be moving-friendly,in_progress,assets/unit/unit_30_small.glb,Selim
+unit_30_medium,unit,Sand Scrubbers medium,World 2 disinfectant unit. Pattern: Scrubbers drift with the dunes. Must be moving-friendly,in_progress,assets/unit/unit_30_medium.glb,Selim
+unit_30_boss,unit,Sand Scrubbers boss,World 2 disinfectant unit. Pattern: Scrubbers drift with the dunes. Must be moving-friendly,in_progress,assets/unit/unit_30_boss.glb,Selim
+fx_30_attack,effect,Sand Scrubbers attack effect,World 2. Scrubbers drift with the dunes,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_31_steam_springs,zone_arena,Steam Springs arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Steam Springs. Hero props: hot springs, steam stacks. Zone colour F7459B. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_31_steam_springs.glb,Selim
+zone_31_steam_springs_portal,zone_portal,Steam Springs portal,World 2. Portal to zone 31; shows Recommended IS. Zone colour F7459B,in_progress,assets/zone_portal/zone_31_steam_springs_portal.glb,Selim
+unit_31_small,unit,Steam Mops small,World 2 disinfectant unit. Pattern: Steam rings pop out from vents. Must be moving-friendly,in_progress,assets/unit/unit_31_small.glb,Selim
+unit_31_medium,unit,Steam Mops medium,World 2 disinfectant unit. Pattern: Steam rings pop out from vents. Must be moving-friendly,in_progress,assets/unit/unit_31_medium.glb,Selim
+unit_31_boss,unit,Steam Mops boss,World 2 disinfectant unit. Pattern: Steam rings pop out from vents. Must be moving-friendly,in_progress,assets/unit/unit_31_boss.glb,Selim
+fx_31_attack,effect,Steam Mops attack effect,World 2. Steam rings pop out from vents,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_32_filter_forest,zone_arena,Filter Forest arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Filter Forest. Hero props: filter-panel trees, fan blossoms. Zone colour F78245. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_32_filter_forest.glb,Selim
+zone_32_filter_forest_portal,zone_portal,Filter Forest portal,World 2. Portal to zone 32; shows Recommended IS. Zone colour F78245,in_progress,assets/zone_portal/zone_32_filter_forest_portal.glb,Selim
+unit_32_small,unit,Air Purifiers small,World 2 disinfectant unit. Pattern: Purifier fans sweep side to side. Must be moving-friendly,in_progress,assets/unit/unit_32_small.glb,Selim
+unit_32_medium,unit,Air Purifiers medium,World 2 disinfectant unit. Pattern: Purifier fans sweep side to side. Must be moving-friendly,in_progress,assets/unit/unit_32_medium.glb,Selim
+unit_32_boss,unit,Air Purifiers boss,World 2 disinfectant unit. Pattern: Purifier fans sweep side to side. Must be moving-friendly,in_progress,assets/unit/unit_32_boss.glb,Selim
+fx_32_attack,effect,Air Purifiers attack effect,World 2. Purifier fans sweep side to side,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_33_squeegee_glassworks,zone_arena,Squeegee Glassworks arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Squeegee Glassworks. Hero props: giant window panes, glass towers. Zone colour DAF745. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_33_squeegee_glassworks.glb,Selim
+zone_33_squeegee_glassworks_portal,zone_portal,Squeegee Glassworks portal,World 2. Portal to zone 33; shows Recommended IS. Zone colour DAF745,in_progress,assets/zone_portal/zone_33_squeegee_glassworks_portal.glb,Selim
+unit_33_small,unit,Squeegee Bots small,World 2 disinfectant unit. Pattern: Squeegees slide in lanes. Must be moving-friendly,in_progress,assets/unit/unit_33_small.glb,Selim
+unit_33_medium,unit,Squeegee Bots medium,World 2 disinfectant unit. Pattern: Squeegees slide in lanes. Must be moving-friendly,in_progress,assets/unit/unit_33_medium.glb,Selim
+unit_33_boss,unit,Squeegee Bots boss,World 2 disinfectant unit. Pattern: Squeegees slide in lanes. Must be moving-friendly,in_progress,assets/unit/unit_33_boss.glb,Selim
+fx_33_attack,effect,Squeegee Bots attack effect,World 2. Squeegees slide in lanes,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_34_chrome_canyon,zone_arena,Chrome Canyon arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Chrome Canyon. Hero props: mirror cliffs, chrome arches. Zone colour 48F745. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_34_chrome_canyon.glb,Selim
+zone_34_chrome_canyon_portal,zone_portal,Chrome Canyon portal,World 2. Portal to zone 34; shows Recommended IS. Zone colour 48F745,in_progress,assets/zone_portal/zone_34_chrome_canyon_portal.glb,Selim
+unit_34_small,unit,Chrome Scrubbers small,World 2 disinfectant unit. Pattern: Scrubbers race in straight lines. Must be moving-friendly,in_progress,assets/unit/unit_34_small.glb,Selim
+unit_34_medium,unit,Chrome Scrubbers medium,World 2 disinfectant unit. Pattern: Scrubbers race in straight lines. Must be moving-friendly,in_progress,assets/unit/unit_34_medium.glb,Selim
+unit_34_boss,unit,Chrome Scrubbers boss,World 2 disinfectant unit. Pattern: Scrubbers race in straight lines. Must be moving-friendly,in_progress,assets/unit/unit_34_boss.glb,Selim
+fx_34_attack,effect,Chrome Scrubbers attack effect,World 2. Scrubbers race in straight lines,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_35_ion_storm_plains,zone_arena,Ion Storm Plains arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Ion Storm Plains. Hero props: lightning rods, charged clouds. Zone colour 45F7D5. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_35_ion_storm_plains.glb,Selim
+zone_35_ion_storm_plains_portal,zone_portal,Ion Storm Plains portal,World 2. Portal to zone 35; shows Recommended IS. Zone colour 45F7D5,in_progress,assets/zone_portal/zone_35_ion_storm_plains_portal.glb,Selim
+unit_35_small,unit,Ionizers small,World 2 disinfectant unit. Pattern: Ion pulses ripple outward. Must be moving-friendly,in_progress,assets/unit/unit_35_small.glb,Selim
+unit_35_medium,unit,Ionizers medium,World 2 disinfectant unit. Pattern: Ion pulses ripple outward. Must be moving-friendly,in_progress,assets/unit/unit_35_medium.glb,Selim
+unit_35_boss,unit,Ionizers boss,World 2 disinfectant unit. Pattern: Ion pulses ripple outward. Must be moving-friendly,in_progress,assets/unit/unit_35_boss.glb,Selim
+fx_35_attack,effect,Ionizers attack effect,World 2. Ion pulses ripple outward,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_36_antiseptic_abyss,zone_arena,Antiseptic Abyss arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Antiseptic Abyss. Hero props: glowing deep trench, bioluminescent kelp. Zone colour 4587F7. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_36_antiseptic_abyss.glb,Selim
+zone_36_antiseptic_abyss_portal,zone_portal,Antiseptic Abyss portal,World 2. Portal to zone 36; shows Recommended IS. Zone colour 4587F7,in_progress,assets/zone_portal/zone_36_antiseptic_abyss_portal.glb,Selim
+unit_36_small,unit,Antiseptic Eels small,World 2 disinfectant unit. Pattern: Eels lob acid arcs from the dark. Must be moving-friendly,in_progress,assets/unit/unit_36_small.glb,Selim
+unit_36_medium,unit,Antiseptic Eels medium,World 2 disinfectant unit. Pattern: Eels lob acid arcs from the dark. Must be moving-friendly,in_progress,assets/unit/unit_36_medium.glb,Selim
+unit_36_boss,unit,Antiseptic Eels boss,World 2 disinfectant unit. Pattern: Eels lob acid arcs from the dark. Must be moving-friendly,in_progress,assets/unit/unit_36_boss.glb,Selim
+fx_36_attack,effect,Antiseptic Eels attack effect,World 2. Eels lob acid arcs from the dark,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_37_plasma_fields,zone_arena,Plasma Fields arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Plasma Fields. Hero props: plasma coils, floating orbs. Zone colour 9645F7. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_37_plasma_fields.glb,Selim
+zone_37_plasma_fields_portal,zone_portal,Plasma Fields portal,World 2. Portal to zone 37; shows Recommended IS. Zone colour 9645F7,in_progress,assets/zone_portal/zone_37_plasma_fields_portal.glb,Selim
+unit_37_small,unit,Plasma Cleaners small,World 2 disinfectant unit. Pattern: Plasma beams rotate. Must be moving-friendly,in_progress,assets/unit/unit_37_small.glb,Selim
+unit_37_medium,unit,Plasma Cleaners medium,World 2 disinfectant unit. Pattern: Plasma beams rotate. Must be moving-friendly,in_progress,assets/unit/unit_37_medium.glb,Selim
+unit_37_boss,unit,Plasma Cleaners boss,World 2 disinfectant unit. Pattern: Plasma beams rotate. Must be moving-friendly,in_progress,assets/unit/unit_37_boss.glb,Selim
+fx_37_attack,effect,Plasma Cleaners attack effect,World 2. Plasma beams rotate,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_38_laser_maze,zone_arena,Laser Maze arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Laser Maze. Hero props: laser gates, prism towers. Zone colour F745C7. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_38_laser_maze.glb,Selim
+zone_38_laser_maze_portal,zone_portal,Laser Maze portal,World 2. Portal to zone 38; shows Recommended IS. Zone colour F745C7,in_progress,assets/zone_portal/zone_38_laser_maze_portal.glb,Selim
+unit_38_small,unit,Laser Scrubbers small,World 2 disinfectant unit. Pattern: Laser bolts fire in volleys. Must be moving-friendly,in_progress,assets/unit/unit_38_small.glb,Selim
+unit_38_medium,unit,Laser Scrubbers medium,World 2 disinfectant unit. Pattern: Laser bolts fire in volleys. Must be moving-friendly,in_progress,assets/unit/unit_38_medium.glb,Selim
+unit_38_boss,unit,Laser Scrubbers boss,World 2 disinfectant unit. Pattern: Laser bolts fire in volleys. Must be moving-friendly,in_progress,assets/unit/unit_38_boss.glb,Selim
+fx_38_attack,effect,Laser Scrubbers attack effect,World 2. Laser bolts fire in volleys,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_39_sterile_citadel,zone_arena,Sterile Citadel arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Sterile Citadel. Hero props: white castle walls, scrub-brush banners. Zone colour F75645. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_39_sterile_citadel.glb,Selim
+zone_39_sterile_citadel_portal,zone_portal,Sterile Citadel portal,World 2. Portal to zone 39; shows Recommended IS. Zone colour F75645,in_progress,assets/zone_portal/zone_39_sterile_citadel_portal.glb,Selim
+unit_39_small,unit,Clean Knights small,World 2 disinfectant unit. Pattern: Knights march in rings. Must be moving-friendly,in_progress,assets/unit/unit_39_small.glb,Selim
+unit_39_medium,unit,Clean Knights medium,World 2 disinfectant unit. Pattern: Knights march in rings. Must be moving-friendly,in_progress,assets/unit/unit_39_medium.glb,Selim
+unit_39_boss,unit,Clean Knights boss,World 2 disinfectant unit. Pattern: Knights march in rings. Must be moving-friendly,in_progress,assets/unit/unit_39_boss.glb,Selim
+fx_39_attack,effect,Clean Knights attack effect,World 2. Knights march in rings,in_progress,assets/effect/install_effects_w2.luau,Selim
+zone_40_queen_cleansers_throne,zone_arena,Queen Cleanser's Throne arena,"World 2 (Planet Sterilia). Small arena, no shops. Theme: Queen Cleanser's Throne. Hero props: throne of polished crystal, crown halo. Zone colour F7E945. Blender build by Claude for Lord (assets/zone_arena/_build/arenas_w2*.py)",in_progress,assets/zone_arena/zone_40_queen_cleansers_throne.glb,Selim
+zone_40_queen_cleansers_throne_portal,zone_portal,Queen Cleanser's Throne portal,World 2. Portal to zone 40; shows Recommended IS. Zone colour F7E945,in_progress,assets/zone_portal/zone_40_queen_cleansers_throne_portal.glb,Selim
+unit_40_small,unit,Queen Cleanser small,World 2 disinfectant unit. Pattern: All earlier patterns combined. Must be moving-friendly,in_progress,assets/unit/unit_40_small.glb,Selim
+unit_40_medium,unit,Queen Cleanser medium,World 2 disinfectant unit. Pattern: All earlier patterns combined. Must be moving-friendly,in_progress,assets/unit/unit_40_medium.glb,Selim
+unit_40_boss,unit,Queen Cleanser boss,World 2 disinfectant unit. Pattern: All earlier patterns combined. Must be moving-friendly,in_progress,assets/unit/unit_40_boss.glb,Selim
+fx_40_attack,effect,Queen Cleanser attack effect,World 2. All earlier patterns combined,in_progress,assets/effect/install_effects_w2.luau,Selim
 train_01_petri_dish,training_object,Petri Dish,"Repeatable training object, needs 0 rebirths, x1",in_progress,assets/training_object/train_01_petri_dish.glb,Selim
 train_02_wet_sponge,training_object,Wet Sponge,"Repeatable training object, needs 2 rebirths, x2",in_progress,assets/training_object/train_02_wet_sponge.glb,Selim
 train_03_compost_heap,training_object,Compost Heap,"Repeatable training object, needs 8 rebirths, x4",in_progress,assets/training_object/train_03_compost_heap.glb,Selim
@@ -229,6 +349,13 @@ hub_fuse_station,hub,Hub Fuse Station,Spore fusing station,in_progress,assets/hu
 hub_rebirth_station,hub,Hub Rebirth Station,Rebirth station,in_progress,assets/hub/hub_rebirth_station.glb,Selim
 hub_vip_area,hub,Hub Vip Area,VIP area / sign. Not placed in the hub since 4 Dec 2026 (VIP is sold only in the store); art kept for later,in_progress,assets/hub/hub_vip_area.glb,Selim
 hub_teleport_station,hub,Hub Teleport Station,"Teleport station in the hub's back-left corner, where the VIP stand was: opens the teleport menu (start a paid run at a later zone). Blender build by Claude for Lord (4 Dec 2026, assets/hub/_build/hub_teleport.py); Selim to approve or replace",in_progress,assets/hub/hub_teleport_station.glb,Selim
+hub2_ground,hub,Hub 2 Ground,"World 2 hub (Spore Pod Colony): teal alien moss, lilac mold colonies, glowing spore-root paths. Same floor size and layout as hub_ground",in_progress,assets/hub/hub2_ground.glb,Selim
+hub2_mold_shop,hub,Hub 2 Mold Shop,World 2: pod-hull storefront behind the 2x5 mold shop (molds 11-20),in_progress,assets/hub/hub2_mold_shop.glb,Selim
+hub2_egg_area,hub,Hub 2 Egg Area,World 2: nest in the pod's shell holding the 3 egg stands,in_progress,assets/hub/hub2_egg_area.glb,Selim
+hub2_fuse_station,hub,Hub 2 Fuse Station,World 2 spore fusing station,in_progress,assets/hub/hub2_fuse_station.glb,Selim
+hub2_rebirth_station,hub,Hub 2 Rebirth Station,World 2 rebirth station,in_progress,assets/hub/hub2_rebirth_station.glb,Selim
+hub2_teleport_station,hub,Hub 2 Teleport Station,"World 2: pod beacon tower in the back-left corner, opens the teleport menu with the world switch",in_progress,assets/hub/hub2_teleport_station.glb,Selim
+hub_world_portal,hub,World Portal,Stands in Zone 20's far wall; opens once Zone 20 is cleared and walking in goes to the World 2 hub (D1). The way back is the Teleport Station's world switch (D7),in_progress,assets/hub/hub_world_portal.glb,Selim
 ui_health_bar,ui,Ui Health Bar,Player health bar,in_progress,assets/ui/install_ui.luau,Selim
 ui_enemy_bar,ui,Ui Enemy Bar,Unit health bar,in_progress,assets/ui/install_ui.luau,Selim
 ui_is_display,ui,Ui Is Display,Total IS + mold multiplier,in_progress,assets/ui/install_ui.luau,Selim
@@ -266,3 +393,7 @@ music_hub,audio,Music Hub,Hub music,placeholder,,
 music_zone_early,audio,Music Zone Early,Zones 1-7 music,placeholder,,
 music_zone_mid,audio,Music Zone Mid,Zones 8-14 music,placeholder,,
 music_zone_late,audio,Music Zone Late,Zones 15-20 music,placeholder,,
+music_w2_hub,audio,Music World 2 Hub,World 2 hub music,placeholder,,
+music_w2_zone_early,audio,Music World 2 Zone Early,Zones 21-27 music,placeholder,,
+music_w2_zone_mid,audio,Music World 2 Zone Mid,Zones 28-34 music,placeholder,,
+music_w2_zone_late,audio,Music World 2 Zone Late,Zones 35-40 music,placeholder,,
