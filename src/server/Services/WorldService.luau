@@ -41,6 +41,9 @@ WorldService.stations = {
 }
 
 WorldService.gates = {} :: { [number]: BasePart }
+-- Each hub's SpawnLocation; ZoneService points Player.RespawnLocation at the
+-- spawn of the world the player is in, so a respawn lands in that world (D7).
+WorldService.spawns = {} :: { [number]: SpawnLocation }
 -- World Portal triggers by the zone whose far wall holds them (D1).
 WorldService.worldPortals = {} :: { [number]: BasePart }
 local exitCallbacks: { (Player) -> () } = {}
@@ -512,18 +515,20 @@ local function buildHub(worldIndex: number)
 	grassFloor(hub)
 
 	local y = W.groundY
-	if worldIndex == 1 then
-		-- The only SpawnLocation: Roblox picks a random one when there are several.
-		local spawn = Instance.new("SpawnLocation")
-		spawn.Name = "HubSpawn"
-		spawn.Size = Vector3.new(12, 1, 12)
-		spawn.CFrame = WorldService.hubSpawn(1) - Vector3.new(0, 4, 0)
-		spawn.Anchored = true
-		spawn.Transparency = 1
-		spawn.CanCollide = false
-		spawn.Duration = 0
-		spawn.Parent = hub
-	end
+	-- Built at World 1's coordinates like the rest of the hub, then moved with it.
+	-- Every player's RespawnLocation names one of these (ZoneService). If Roblox
+	-- still spawns someone in the wrong hub, ZoneService moves them to their world.
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "HubSpawn"
+	spawn.Size = Vector3.new(12, 1, 12)
+	spawn.CFrame = WorldService.hubSpawn(1) - Vector3.new(0, 4, 0)
+	spawn.Anchored = true
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.Duration = 0
+	spawn.Neutral = true
+	spawn.Parent = hub
+	WorldService.spawns[worldIndex] = spawn
 
 	local hx, hz = W.hubSize / 2, W.hubDepth / 2
 	for _, side in { -1, 1 } do
@@ -951,11 +956,28 @@ function WorldService.start()
 	PATH = P.path
 end
 
+-- Jumps between worlds cover thousands of studs. With streaming on, load the
+-- destination first so the player never lands before the floor exists.
+local FAR_TELEPORT = 1000
+
 function WorldService.teleport(player: Player, cf: CFrame)
 	local character = player.Character
-	if character then
-		character:PivotTo(cf)
+	if not character then
+		return
 	end
+	local from = character:GetPivot().Position
+	if workspace.StreamingEnabled and (from - cf.Position).Magnitude > FAR_TELEPORT then
+		task.spawn(function()
+			pcall(function()
+				player:RequestStreamAroundAsync(cf.Position)
+			end)
+			if player.Character == character then
+				character:PivotTo(cf)
+			end
+		end)
+		return
+	end
+	character:PivotTo(cf)
 end
 
 return WorldService

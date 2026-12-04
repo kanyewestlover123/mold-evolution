@@ -9,6 +9,8 @@ local Net = require(Shared.Net)
 local Balance = require(Shared.Config.Balance)
 local Format = require(Shared.Format)
 local Economy = require(Shared.Core.Economy)
+local Molds = require(Shared.Core.Molds)
+local Worlds = require(Shared.Core.Worlds)
 
 local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
@@ -34,6 +36,16 @@ local function buy(player: Player, moldId: string)
 	end
 	if d.ownedMolds[moldId] then
 		wear(player, moldId)
+		return
+	end
+	-- Each world's molds are sold in that world's hub (D5): a world the player has
+	-- not opened sells nothing yet, whatever the client asks for.
+	local world = Worlds.ofMold(Molds.tier(moldId) or 0)
+	if not world or not Worlds.unlocked(world, d.zonesCleared) then
+		PlayerService.notify(
+			player,
+			`{mold.name} is sold in {if world then Worlds.list[world].name else "another world"}.`
+		)
 		return
 	end
 	local price = Economy.moldPrice(mold.price, d.purchases.vip, Balance.params.vipMoldDiscount)

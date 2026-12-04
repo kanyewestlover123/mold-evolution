@@ -136,8 +136,13 @@ local function worldOf(player: Player): number
 	return if typeof(w) == "number" and Worlds.get(w) then w else 1
 end
 
-local function moveToHub(player: Player, world: number)
+local function setWorld(player: Player, world: number)
 	player:SetAttribute("World", world)
+	player.RespawnLocation = WorldService.spawns[world]
+end
+
+local function moveToHub(player: Player, world: number)
+	setWorld(player, world)
 	WorldService.teleport(player, WorldService.hubSpawn(world))
 end
 
@@ -192,7 +197,7 @@ local function enter(player: Player, zone: number, stake: number)
 	}
 	Chase.record(a.history, field, start)
 	fights[player] = a
-	player:SetAttribute("World", Worlds.ofZone(zone) or 1)
+	setWorld(player, Worlds.ofZone(zone) or 1)
 	player:SetAttribute("ActiveZone", zone)
 	player:SetAttribute("ZoneExitOpen", nil)
 	sendStart(player, a)
@@ -320,7 +325,9 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 			local vip = if d.purchases.vip then Monetization.vip.coinMultiplier else 1
 			player:SetAttribute("ZoneExitOpen", true)
 			a.payout = Economy.zonePayout(Balance.zones[a.zone].coinsPerClear, boost, vip)
-			if a.zone > d.zonesCleared then
+			-- Only the next zone raises the record: runs start at a zone whose
+			-- previous zone is cleared, so anything else is not a legitimate run.
+			if a.zone > d.zonesCleared and a.zone <= d.zonesCleared + 1 then
 				d.zonesCleared = a.zone
 				DataService.changed(player)
 			end
@@ -366,6 +373,14 @@ local function walkGates(player: Player)
 	-- thousands of studs apart along X.
 	local world = if active then Worlds.ofZone(zone) or 1 else Worlds.atX(pos.X)
 	local def = Worlds.list[world]
+	local data = DataService.get(player)
+	if not active and data and not Worlds.unlocked(world, data.zonesCleared) then
+		-- Standing in a world the player has not opened (the client moved its own
+		-- character there): back to World 1's hub.
+		previousPosition[player] = nil
+		moveToHub(player, 1)
+		return
+	end
 	local entry = if active then WorldService.gates[zone] else nil
 	local nextZone = if active then zone + 1 else def.firstZone
 	local exit = if nextZone <= def.lastZone then WorldService.gates[nextZone] else nil
@@ -519,21 +534,30 @@ function ZoneService.start()
 	end
 
 	local function watch(player: Player)
-		player:SetAttribute("World", 1)
+		setWorld(player, 1)
 		player.CharacterAdded:Connect(function(character)
 			-- A new character spawns in the hub, so any fight is over. Roblox spawns
 			-- it in World 1's hub (the only SpawnLocation); a player who was in
 			-- another world goes back to that world's hub (D7).
 			local world = worldOf(player)
 			ZoneService.leave(player, false)
-			if world ~= 1 then
-				task.spawn(function()
-					local root = character:WaitForChild("HumanoidRootPart", 10)
-					if root and player.Character == character then
-						moveToHub(player, world)
-					end
-				end)
-			end
+			-- RespawnLocation already spawned the character in its world's hub. If
+			-- the spawn still landed elsewhere, move it once it is in the workspace.
+			task.spawn(function()
+				if not character:IsDescendantOf(workspace) then
+					character.AncestryChanged:Wait()
+				end
+				task.wait()
+				local root = character:FindFirstChild("HumanoidRootPart")
+				if
+					root
+					and root:IsA("BasePart")
+					and player.Character == character
+					and Worlds.atX(root.Position.X) ~= world
+				then
+					moveToHub(player, world)
+				end
+			end)
 			local humanoid = character:WaitForChild("Humanoid", 10)
 			if humanoid and humanoid:IsA("Humanoid") then
 				humanoid.Died:Connect(function()
