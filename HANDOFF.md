@@ -225,3 +225,27 @@ Checked in Studio Play: no middle text in the hub; Zone 1 and 3 show the left bo
 - no new script errors (the old `rbxassetid://203785492` content warning is still there)
 
 Not checked on a phone layout.
+
+### World 2: Planet Sterilia, 5 December
+
+Built from the approved theme (`Roblox/Design/Mold Evolution World 2 theme.md`) and decisions D1-D10 in CLAUDE.md. Everything below was built and checked **headlessly on this PC**: no Studio, no playtest. Lord and Selim run the playtest (PLAYTEST section 10).
+
+**Rules and code**
+- `GameConfig.worlds` lists both worlds: zones, molds, origin and hub prefix. World 2 is zones 21-40 and molds 11-20 at origin (4000, 0, 0). Pure rules are in `Core/Worlds`. `Core/Molds` and `Core/Aura` are world-aware: aura runs from mold 1 to mold 20, and recommended tiers are global (zones 21-22 recommend mold 11, ..., zone 40 recommends mold 20).
+- Sheet: Zones rows 21-40 and a `World` column. The health curve is a placeholder (D8): **Lord retunes it**.
+- `WorldService` builds both hubs from the World 1 layout, offset by the origin. Each hub has its own spawn, shop (its world's 10 molds), eggs, pads and Fuse, Rebirth and Teleport stations. World 2 uses the World 2 palette (`HubPalette.forWorld`).
+- **World Portal** (D1): in Zone 20's far wall. Once Zone 20 is cleared, walking in banks the cleared run's payout and goes to the World 2 hub. The server checks it.
+- **Teleport Station world switch** (D7): world tabs, free hub travel (`TravelWorld` remote), and the selected world's zones. Locked worlds show what opens them.
+- Death and cash-out return the player to the hub of their current world. Respawn uses `RespawnLocation`, with a server fallback move.
+- Server checks: World 2 gates, the shop (World 2 molds need World 2 open) and `zonesCleared` (rises one zone at a time).
+- Dev command: `world <n>`.
+- Specs: `tests/Worlds.spec.luau` (10 tests). `python scripts/check.py` is green (89 tests).
+
+**Art (procedural Blender on Selim's kit, new `_w2` build files only)**
+- Arenas 31-40 and `hub2_ground`: built, voxel pass, reviewed in the local viewer and on the contact sheet.
+- Arenas 21-30: built, voxel pass, reviewed on the contact sheet.
+- Portals 21-40, the hub2 stations and mold shop, and the World Portal: same footprint, pivot and facing as the World 1 pieces; spinning rings and sparkles registered.
+- Units `unit_21`-`unit_40` (60, small / medium / boss): built, voxel pass, reviewed on `assets/unit/previews/_all_w2.png` and the voxel sheet. Every part is under 20,000 triangles (largest 19,000 after the voxel pass). Characters are listed in `assets/unit/README.md`.
+- Attack effects `fx_21`-`fx_40`: `assets/effect/install_effects_w2.luau`, previews in `assets/effect/previews`.
+
+**Not done (needs Studio, which stays off this PC):** Import 3D of the packed `_w2` GLBs into the art place, `install_assets.luau`, re-measuring sparkles, and packaging the combined playtest place. Until then World 2 runs on placeholders in Studio.
