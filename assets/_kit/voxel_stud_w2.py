@@ -24,6 +24,23 @@ import voxel_stud as V  # noqa: E402
 build = V.build
 
 
+class _CoarseShopId(str):
+    """A World 2 mold shop ID that voxel_stud's pitch rule reads as hub_mold_shop.
+
+    voxel_stud.mesh_parts gives the coarser 0.68 grid only to the ID "hub_mold_shop". The World 2
+    shop has the same 206-stud frame and would come out twice as heavy on the hub's 0.5 grid. This
+    string still prints as its own ID, so texture names stay hub2_mold_shop_*.
+    """
+
+    def __eq__(self, other):
+        return other == "hub_mold_shop" or str.__eq__(self, other)
+
+    __hash__ = str.__hash__
+
+
+COARSE_SHOPS = {"hub2_mold_shop"}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
@@ -51,7 +68,7 @@ def main():
         bpy.context.window.scene = scene
         ground = aid.endswith("_ground")
         model = fn(stud=True) if ground and "stud" in inspect.signature(fn).parameters else fn()
-        model.id = aid
+        model.id = _CoarseShopId(aid) if aid in COARSE_SHOPS else aid
         if opt.category == "mold":
             V.normalize_mold(model)
         else:
