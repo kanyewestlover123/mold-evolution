@@ -16,6 +16,13 @@ local SparkleParts: { [string]: { string } } = {
 	hub_fuse_station = { "Glow_FFE9A0" },
 	hub_rebirth_station = { "Glow_F0C8FF", "Glow_FFE36B" },
 	hub_teleport_station = { "Glow_BFF6FF" }, -- motes only, by design (hub_teleport.py)
+	-- World 2 hub pieces: mote-only Glow parts by design (assets/hub/_build/hub2.py),
+	-- not yet measured in Studio. hub2_mold_shop has none.
+	hub2_egg_area = { "Glow_FFF3B0" },
+	hub2_fuse_station = { "Glow_FFE9A0" },
+	hub2_rebirth_station = { "Glow_F0C8FF", "Glow_FFE36B" },
+	hub2_teleport_station = { "Glow_BFF6FF" },
+	hub_world_portal = { "Glow_C8FFB0", "Glow_E6D6FF" },
 	hub_vip_area = { "Glow_FFE9A0", "Glow_FFFFFF" },
 	mold_05_black = { "Glow_7CFF4F" },
 	mold_08_gray_rot = { "Glass_B5FF8A_45" },
