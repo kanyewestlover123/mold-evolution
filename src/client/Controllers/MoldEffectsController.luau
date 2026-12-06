@@ -696,6 +696,22 @@ function MoldEffectsController.start()
 			)
 	end
 
+	-- Each worn mold's body joint, found once instead of a deep search every frame.
+	-- Weak keys: a swapped or removed mold body drops out on its own.
+	local joints: { [Instance]: Motor6D } = setmetatable({}, { __mode = "k" }) :: any
+	local function jointOf(body: Instance): Motor6D?
+		local joint = joints[body]
+		if joint and joint.Parent then
+			return joint
+		end
+		local found = body:FindFirstChild("MoldBodyJoint", true)
+		if found and found:IsA("Motor6D") then
+			joints[body] = found
+			return found
+		end
+		return nil
+	end
+
 	RunService.PreSimulation:Connect(function(dt)
 		local localRoot = player.Character and player.Character.PrimaryPart
 		if not localRoot then
@@ -713,8 +729,8 @@ function MoldEffectsController.start()
 				continue
 			end
 			local body = character:FindFirstChild("MoldBody")
-			local joint = body and body:FindFirstChild("MoldBodyJoint", true)
-			if joint and joint:IsA("Motor6D") then
+			local joint = body and jointOf(body)
+			if joint then
 				poseMold(visiblePlayer, root, joint, dt, now)
 			end
 		end

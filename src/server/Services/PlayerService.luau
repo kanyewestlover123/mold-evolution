@@ -72,11 +72,12 @@ function PlayerService.infectionStrength(player: Player): number
 end
 
 --- Mold, spores, rebirths and VIP multiply each training rep (not strength).
-function PlayerService.trainingMultiplier(d: DataService.Data): number
+--- `sporePower` may be passed in when the caller already has it.
+function PlayerService.trainingMultiplier(d: DataService.Data, sporePower: number?): number
 	local mold = moldById[d.equippedMold]
 	return Strength.trainingMultiplier(
 		if mold then mold.multiplier else 1,
-		PlayerService.sporePower(d),
+		sporePower or PlayerService.sporePower(d),
 		d.rebirths,
 		if d.purchases.vip then params.vipMultiplier else 1
 	)
@@ -140,13 +141,16 @@ local function snapshot(player: Player): { [string]: any }?
 	for id in d.ownedMolds do
 		table.insert(owned, id)
 	end
+	local sporePower = PlayerService.sporePower(d)
+	local missingSlots =
+		Economy.missingSlots(d.purchases.vip, d.purchases.slotsFilled, GameConfig.slots)
 	return {
 		coins = d.coins,
 		trainedIS = d.trainedIS,
 		infectionStrength = PlayerService.infectionStrength(player),
 		moldMultiplier = if mold then mold.multiplier else 1,
-		trainingMultiplier = PlayerService.trainingMultiplier(d),
-		sporePower = PlayerService.sporePower(d),
+		trainingMultiplier = PlayerService.trainingMultiplier(d, sporePower),
+		sporePower = sporePower,
 		xp = d.xp,
 		xpToMax = PlayerService.xpToMax(d),
 		level = d.level,
@@ -156,7 +160,7 @@ local function snapshot(player: Player): { [string]: any }?
 		equippedMold = d.equippedMold,
 		spores = d.spores,
 		equippedSpores = d.equippedSpores,
-		slots = PlayerService.slots(player),
+		slots = GameConfig.slots.cap - missingSlots,
 		slotCap = GameConfig.slots.cap,
 		zonesCleared = d.zonesCleared,
 		vip = d.purchases.vip,
@@ -166,11 +170,7 @@ local function snapshot(player: Player): { [string]: any }?
 		coinBoost = Economy.boostMultiplier(d.purchases.coinBoostSteps),
 		trainingBoostSteps = d.purchases.trainingBoostSteps,
 		coinBoostSteps = d.purchases.coinBoostSteps,
-		missingSlots = Economy.missingSlots(
-			d.purchases.vip,
-			d.purchases.slotsFilled,
-			GameConfig.slots
-		),
+		missingSlots = missingSlots,
 		offline = DataService.isOffline(player),
 	}
 end
