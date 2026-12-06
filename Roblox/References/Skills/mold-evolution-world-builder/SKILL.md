@@ -19,6 +19,9 @@ Read these before acting, in this order:
 4. [references/theming.md](references/theming.md): how to invent a new zone and hub theme.
 5. [references/world1-build-log.md](references/world1-build-log.md): the history of how World 1
    was built, and the mistakes not to repeat.
+6. [references/world2-build-log.md](references/world2-build-log.md): how World 2 was built, the
+   plain vs voxel GLB sets, and the Studio pass problems (locked place, dialogs, window focus).
+   Add to it as you go.
 
 ## Ground rules (from CLAUDE.md, never bend them)
 
