@@ -1,7 +1,7 @@
 --!strict
 -- Stud UI motion kit (Mold Evolution UI remake, 2026-12-02).
 -- Port of the effects in Roblox/Design/Shop UI tutorial effects demo.client.luau:
--- smooth, burst, gleam, jump, spin, spring, wiggle, fall, plus pop, count-up, floating numbers,
+-- smooth, burst, gleam, jump, spin, spring, wiggle, fall, plus pop, floating numbers,
 -- shake, blink and bob used by the game screens. Every loop stops when its object leaves the game.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -358,31 +358,6 @@ function StudMotion.pop(object: GuiObject, from: number?)
 	tween(scale, M.popTime, { Scale = 1 }, Enum.EasingStyle.Back)
 end
 
--- Count-up: number rolls from one value to another on a label.
-function StudMotion.countUp(
-	label: TextLabel,
-	from: number,
-	to: number,
-	format: (n: number) -> string,
-	time: number?
-)
-	local token = (label:GetAttribute("CountToken") or 0) :: number + 1
-	label:SetAttribute("CountToken", token)
-	local duration = time or M.countUpTime
-	local start = os.clock()
-	task.spawn(function()
-		while label.Parent and label:GetAttribute("CountToken") == token do
-			local t = math.clamp((os.clock() - start) / duration, 0, 1)
-			local eased = 1 - (1 - t) ^ 3
-			label.Text = format(from + (to - from) * eased)
-			if t >= 1 then
-				break
-			end
-			RunService.RenderStepped:Wait()
-		end
-	end)
-end
-
 -- Floating "+N": rises from a point and fades (works inside a BillboardGui too).
 function StudMotion.floatText(
 	parent: Instance,
@@ -472,6 +447,15 @@ function StudMotion.bob(board: BillboardGui)
 	local base = board.StudsOffset
 	local phase = math.random() * math.pi * 2
 	addStepper(board, function()
+		-- Hundreds of world signs: only move the ones that are drawn right now.
+		local part = board.Parent
+		local camera = workspace.CurrentCamera
+		if not board.Enabled or not camera or not part or not part:IsA("BasePart") then
+			return
+		end
+		if (part.Position - camera.CFrame.Position).Magnitude > board.MaxDistance then
+			return
+		end
 		local t = os.clock() * (2 * math.pi / M.bobPeriod) + phase
 		board.StudsOffset = base + Vector3.new(0, math.sin(t) * M.bobHeight, 0)
 	end)

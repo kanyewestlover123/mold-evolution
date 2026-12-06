@@ -1,6 +1,7 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Assets = require(ReplicatedStorage:WaitForChild("Shared").Assets)
+local Format = require(ReplicatedStorage:WaitForChild("Shared").Format)
 
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
@@ -374,19 +375,8 @@ function Ui.clearList(list: ScrollingFrame)
 	end
 end
 
-function Ui.short(n: number): string
-	local units = { "", "K", "M", "B", "T", "Qa", "Qi" }
-	local i = 1
-	while math.abs(n) >= 1000 and i < #units do
-		n /= 1000
-		i += 1
-	end
-	return (
-		if i == 1 and n % 1 == 0
-			then string.format("%d", n)
-			else string.format("%.1f", n):gsub("%.0$", "")
-	) .. units[i]
-end
+-- One number style everywhere (Shared/Format), server signs included.
+Ui.short = Format.short
 
 function Ui.preview(parent: Instance, id: string, position: UDim2, size: UDim2): ViewportFrame
 	local viewport = Instance.new("ViewportFrame")
