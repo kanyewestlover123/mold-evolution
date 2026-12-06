@@ -24,6 +24,11 @@ Everything below this section is history. This section is what you need now.
   - The Store panel is 8 px shorter (12 px card gaps) and centred, so its bottom outline no longer touches the screen edge on a landscape phone.
   - The HUD strength number sits 4 px higher and one size smaller, so long values ("123.5M") clear the STRENGTH caption and the tilted MULTI chip.
   - The fight objective panel ("ZONE 1 - BREAD BOX", "7 ENEMIES LEFT", cash-out lines) and the hatch result's rarity line are uppercase like the rest of the UI.
+  - On touch screens the four HUD buttons (Store, Spores, Rebirth, Teleport) sit in a 2×2 block in the top-right corner. A single column reached down into the jump button. PC keeps the column.
+  - The menu shade now dims the whole screen. It used to stop at the safe area, which left a bright strip under the Roblox top bar.
+  - 3x hatch result plates are 214 px wide (were 178), so long spore names fit.
+  - The HUD hides during the hatch reveal and comes back when it closes. On phones the stat column and button dock covered the outer rewards.
+  - Also checked in this pass, no changes needed: auto-hatch STOP AUTO stops the queue; the Fuse Station opens the fuse screen, and 5 identical spores fuse into a Gold; the World Portal stays shut before Zone 20 is cleared and takes you to the World 2 hub after.
 - **Hub pass (4 December).** Floating signs, a 2×5 mold shop, a brighter palette (`Shared/Config/HubPalette.luau`), and the Teleport Station in the old VIP corner. Details are in "Lord's hub pass, 4 December" below.
 
 ### How to play it
