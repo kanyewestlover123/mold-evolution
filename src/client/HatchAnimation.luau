@@ -339,8 +339,9 @@ local function play(batch: Batch)
 		local plaque = Ui.layer(
 			stage,
 			"Result",
-			at(0.5, x - (if count == 1 then 150 else 89), 0.73, 5),
-			size(if count == 1 then 300 else 178, 68)
+			-- 3x plaques use most of the 230 spacing so long names fit on one line.
+			at(0.5, x - (if count == 1 then 150 else 107), 0.73, 5),
+			size(if count == 1 then 300 else 214, 68)
 		)
 		plaque.BackgroundTransparency = 0
 		plaque.ZIndex = 6

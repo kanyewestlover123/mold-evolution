@@ -76,6 +76,17 @@ function HatchStage.open(stage: Frame, color: Color3)
 			table.insert(hidden, child)
 		end
 	end
+	-- The HUD canvas is a sibling of the menus canvas. On phones its stat column
+	-- and button dock cover the outer rewards, so it hides for the reveal too.
+	local area = root.Parent
+	if area then
+		for _, child in area:GetChildren() do
+			if child ~= root and child:IsA("GuiObject") and child.Visible then
+				child.Visible = false
+				table.insert(hidden, child)
+			end
+		end
+	end
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CAMERA
 	camera.Focus = CAMERA * CFrame.new(0, 0, -DEPTH)

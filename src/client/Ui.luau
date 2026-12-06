@@ -98,7 +98,9 @@ local function build()
 	canvas = makeCanvas(area, "Canvas", StudUi.hudScale, 1)
 	local menus = makeCanvas(area, "Menus", 1, 2)
 	menuCanvas = menus
-	shade = Theme.layer(menus, "MenuShade", UDim2.new(), UDim2.fromScale(1, 1))
+	-- The canvases sit inside the safe area, so a shade sized to the canvas left
+	-- the topbar strip (and any notch margin) undimmed. Overhang every edge.
+	shade = Theme.layer(menus, "MenuShade", UDim2.fromScale(-1, -1), UDim2.fromScale(3, 3))
 	shade.BackgroundColor3 = colors.ink
 	shade.BackgroundTransparency = 0.55
 	shade.ZIndex = 8
