@@ -199,3 +199,13 @@ Combined place packed from `MoldEvolution-art.rbxl`. Both build stamps show and 
 - No script errors. Only the placeholder sound logs and the old `rbxassetid://203785492` warning appear.
 
 Not run: phone layout, multiplayer, DataStore persistence. Balance and UI notes are in HANDOFF (6 December).
+
+### 2026-12-06, cleanup pass (performance and bug fixes), Studio solo, run by Claude on Lord's PC
+
+Changed scripts loaded into the combined place, then repacked with `scripts/package_place` (381 assets verified).
+
+- Zone 1 run: units moved, the aura infected all 7, the exit opened, cash-out banked the payout and ended the run.
+- Bought and wore mold 3. Egg 3 hatched a Frost Bloom, Equip Best wore it, and only this player got the hatch sound.
+- Hub: spinning rings turn, and all 22 signs in range bob.
+- `zone 21` with mold 11: the World 2 run starts at x = 4000 with 7 units. The HUD and the gate popup show the shared number format (10M, 43B, x61K).
+- No script errors. Only the placeholder sound logs and the old `rbxassetid://203785492` warning appear.
