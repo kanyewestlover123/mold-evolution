@@ -1,5 +1,76 @@
 # Mold Evolution playtest handoff
 
+## Start here: Selim, 6 December 2026
+
+Everything below this section is history. This section is what you need now.
+
+### What changed since your last pass
+
+- **World 2, Planet Sterilia, is in and playable.**
+  - Clear Zone 20, then walk into the World Portal in Zone 20's far wall to reach the World 2 hub (Spore Pod Colony).
+  - World 2 has zones 21-40, and its hub shop sells molds 11-20.
+  - The Teleport menu has a tab for each world.
+  - Theme: `Roblox/Design/Mold Evolution World 2 theme.md`.
+- **All World 2 art exists.** Lord's Claude built it in Blender with your kit, in new `_w2` files only. Your own build files were not touched.
+  - Arenas: `assets/zone_arena/_build/arenas_w2*.py` and `hub2_ground.py`
+  - Portals: `assets/zone_portal/_build/portals_w2.py`
+  - Hub stations, shop and World Portal: `assets/hub/_build/hub2.py`
+  - Units: `assets/unit/_build/units_w2*.py` (characters listed in `assets/unit/README.md`)
+  - Effects: `assets/effect/_build/effects_w2.py` and `assets/effect/install_effects_w2.luau`
+  - It is imported into the art place and into the playtest place.
+- **Hub pass (4 December).** Floating signs, a 2×5 mold shop, a brighter palette (`Shared/Config/HubPalette.luau`), and the Teleport Station in the old VIP corner. Details are in "Lord's hub pass, 4 December" below.
+
+### How to play it
+
+1. Pull `main` and open `playtest/MoldEvolution-Combined-Handoff.rbxl` in Studio.
+2. Press Play. Output should show `BUILD combined-handoff` for both server and client, and "0 placeholders".
+3. To jump straight to World 2, run these in the server Command Bar:
+   ```lua
+   game.ServerStorage.DevCommand:Invoke("clear", 20) -- opens World 2
+   game.ServerStorage.DevCommand:Invoke("world", 2)  -- go to its hub
+   game.ServerStorage.DevCommand:Invoke("zone", 21)  -- start a run in Zone 21
+   game.ServerStorage.DevCommand:Invoke("mold", 11)  -- own and wear mold 11
+   ```
+4. The full check list is section 10 of `PLAYTEST.md`. It all passed on 6 December.
+
+### Your to-do, in order
+
+1. **Review the World 2 art in game:** hub, World Portal, portals, arenas 21-40, units 21-40 and effects `fx_21`-`fx_40`. For each piece, do one of these:
+   - approve it;
+   - change its `_w2` build file;
+   - replace it with your own model under **the same ID**.
+
+   When a row is right, set its `status` in `design/asset_manifest.csv` to `review` and tell Lord. Lord sets `final` after checking it in game. Today every World 2 row is `in_progress` with you as owner.
+2. **Approve or replace `hub_teleport_station`.** It is from the 4 December pass and is still waiting on you.
+3. **UI fixes, all in your lane:**
+   - In the Teleport menu, the World 2 tab text "PLANET STERILIA (LOCKED)" runs past the right edge of its tab. It only shows before Zone 20 is cleared.
+   - In both hubs, the HATCH SPORES title sits on top of the EGG 2 sign.
+   - `ui_teleport` has no designed shell yet. It is still a placeholder row and the menu uses the built-in look.
+   - `assets/ui/_build/juice.luau` still has the "ambiguous syntax" lines (116-123, `(inst :: X).Prop = ...`), so the shell animations do not run. The fix is described under "Selim's UI shells are now used in game" below.
+4. **Check the HUD and menus on a phone layout** (Studio Device Emulator). Nobody has checked this yet.
+5. **Sound is on hold.** Lord said not to add sound yet. The 16 `sfx_*` and `music_*` rows stay `placeholder` until he asks.
+
+### If you rebuild or re-import a model
+
+- Keep the ID, the pivot and the facing. Then the code needs no change.
+- Import 3D in Studio has traps. See `Roblox/References/Skills/mold-evolution-world-builder/references/world2-build-log.md`, "Studio pass":
+  - do one pack per Studio session;
+  - untick "Upload to Roblox";
+  - run `assets/_kit/install_assets.luau` after each pack.
+- Is a rebuilt model's floating bits (motes, bubbles, sparkles) different now? Tell Lord. His Claude re-measures them for `src/client/SparkleParts.luau`, which is code (Lord's lane). `scripts/measure_sparkles.luau` does the measuring.
+
+### What is left for the game (not yours)
+
+- **Lord: balance.**
+  - World 2's coin payouts and mold prices are placeholders, and far apart: one Zone 21 clear buys the whole World 2 shop.
+  - From Zone 33 on, payouts are too big to count coins exactly.
+  - Egg prices and spore power are still to be decided.
+- **Lord: Robux.** Every product and gamepass ID in `Monetization.luau` is still 0, and the prices are placeholders.
+- **Both of you, once the place is published:** a multiplayer test and a test that progress saves.
+- **Later:** sound, then a publish.
+
+---
+
 30 November 2026 · Build m2
 
 The m2 commit on this branch is the build I played. The list below is for the next pass. Start with [the reference recording](Roblox/References/Videos/30.11.2026_00.47.08_REC.mp4). The hub and stage gate are around 0:04–0:09, the arena and cash-out are around 0:10–0:34, and the hub, egg area and tiered displays are around 0:35–0:50. Use the recording for layout and pacing, with Mold Evolution's own art.
