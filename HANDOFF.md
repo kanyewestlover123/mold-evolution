@@ -248,4 +248,20 @@ Built from the approved theme (`Roblox/Design/Mold Evolution World 2 theme.md`) 
 - Units `unit_21`-`unit_40` (60, small / medium / boss): built, voxel pass, reviewed on `assets/unit/previews/_all_w2.png` and the voxel sheet. Every part is under 20,000 triangles (largest 19,000 after the voxel pass). Characters are listed in `assets/unit/README.md`.
 - Attack effects `fx_21`-`fx_40`: `assets/effect/install_effects_w2.luau`, previews in `assets/effect/previews`.
 
-**Not done (needs Studio, which stays off this PC):** Import 3D of the packed `_w2` GLBs into the art place, `install_assets.luau`, re-measuring sparkles, and packaging the combined playtest place. Until then World 2 runs on placeholders in Studio.
+**Studio pass (5-6 December, Lord's PC, where Studio is allowed):** the `_w2` voxel GLBs are imported into `MoldEvolution-art.rbxl` and installed (hub 7, units 60, portals 20, arenas 20, every MeshId `rbxassetid://`), and the 20 attack effects are installed. How it went and what to avoid: `Roblox/References/Skills/mold-evolution-world-builder/references/world2-build-log.md`.
+
+### World 2 playtest and handoff place, 6 December
+
+- **Combined place rebuilt** from the art place: `playtest/MoldEvolution-Combined-Handoff.rbxl` now carries both worlds' art (381 assets, 0 placeholders at boot). `scripts/package_place.luau` checks the two-world minimums (units 120, portals 40, arenas 40, hub 14, effects 46).
+- **World 2 sparkles measured** in Studio (`SparkleParts`). The measure script now counts a piece as floating only when its centre **and** its six outermost vertices are clear of the rest of the model, so crowns, visors and cones glued at one edge stop showing up. A few hits are left out by design: the glass ground rings under units 25, 32 and 39, the crystal ring round the Zone 40 boss, the teleport station's spinning warp ring (already in `SpinParts`), the rebirth station's white orb (off-centre, it would drift out of its ring) and the hub floor (World 1's floor has none either). `hub_world_portal` keeps its designed motes.
+- **PLAYTEST section 10 run in Studio Play on the combined place: all pass.** See the results log.
+- **Sound:** none added, on purpose (Lord, 6 December). Sounds stay as logging no-ops.
+
+**For Lord (numbers, your call):**
+- World 2's placeholder curve is far off the mold ladder. Zone 21 pays 104B coins per clear, and the Zone 21 teleport costs 37.8B, but mold 20 costs only 30B, so the whole World 2 shop is bought after one clear.
+- From Zone 33 on, the payout is above 2^53 (about 9.0e15), the largest whole number a Luau number holds exactly. Coins there stop counting in single coins. Zone 40 pays 2.3e19.
+- Retune the Zones and Molds tabs (D8) before shipping.
+
+**For Selim (UI, small):**
+- In the Teleport menu, "PLANET STERILIA (LOCKED)" runs past the right edge of its tab.
+- In both hubs, the HATCH SPORES title sits on top of the EGG 2 sign.

@@ -183,3 +183,19 @@ Known and left as is:
 - Verified that disinfection after continuing returned the player to the hub with their banked balance intact.
 - Checked 895 floor locations across the hub route and all 20 arenas.
 - Mobile touch, multiplayer and published DataStore persistence remain to be tested.
+
+### 2026-12-06, BUILD combined-handoff (World 2), Studio solo, run by Claude on Lord's PC
+
+Combined place packed from `MoldEvolution-art.rbxl`. Both build stamps show and boot reports 0 placeholders. Section 10 all pass:
+
+- 10.1-10.2: before the Zone 20 clear, walking into the World Portal keeps you in Zone 20. After the clear, it moves you to the World 2 hub at (4000, 3, 22).
+- 10.3: the World 2 hub matches World 1's layout from spawn, with a teal floor and lavender cliffs. The shop holds molds 11-20.
+- 10.4: in World 2, training gave +12 in 3 s on pad 1. Egg 1 hatched 3 times. The Fuse Station gave the copies message next to it and "Fuse at the Fuse Station" away from it. Rebirth 1 went through. Buying and wearing mold 11 worked.
+- 10.5: the gate shows ZONE 21 - CRASH CRATER. The run cleared and the next gate opened. Cash-out banked the payout and returned you to the World 2 hub.
+- 10.6: being disinfected in Zone 23 and a character reset both return you to the World 2 hub.
+- 10.7: both world tabs show. Before the Zone 20 clear, World 2 shows LOCKED with "Clear Zone 20 to open this world". The server refuses `TravelWorld(2)` and moves back a client that teleports itself into World 2. Once open, the hub rows travel both ways for free, and zone rows 21+ unlock one at a time with prices.
+- 10.8-10.9: aura radius is 7.5 on mold 1, 14.8 on mold 10, 15.7 on mold 11 and 23.0 on mold 20. Zones 21-22 recommend tier 11 and zones 39-40 tier 20. Mold 10 in Zone 21 deals half damage.
+- 10.10: World 1's Zone 1 run, clear and 170-coin cash-out still return you to the World 1 hub.
+- No script errors. Only the placeholder sound logs and the old `rbxassetid://203785492` warning appear.
+
+Not run: phone layout, multiplayer, DataStore persistence. Balance and UI notes are in HANDOFF (6 December).
