@@ -1,32 +1,53 @@
 --!strict
--- WorldService: builds the hub and the 20 arenas at server start.
+-- WorldService: builds every world's hub and its 20 arenas at server start.
 -- The walkable layout is built here; set pieces are resolved by manifest ID.
+--
+-- Worlds (GameConfig.worlds, Core/Worlds): each world copies World 1's layout at
+-- its own origin. World 1's hub is at the origin, World 2's at (4000, 0, 0); each
+-- world's zones run along -Z from its hub. Only World 1's hub has the
+-- SpawnLocation; players reach World 2 through the World Portal in Zone 20's far
+-- wall or the Teleport Station's world switch.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
-local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
+local SignText = require(Shared.SignText)
 local StudStyle = require(Shared.StudStyle)
+local Molds = require(Shared.Core.Molds)
+local Worlds = require(Shared.Core.Worlds)
 local Aura = require(Shared.Core.Aura)
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
+local HubPalette = require(Shared.Config.HubPalette)
 
 local WorldService = {}
 
 local W = GameConfig.world
 
 local world: Folder
+-- Mold IDs are unique across worlds, so stands are keyed by mold ID.
 WorldService.moldStands = {} :: { [string]: Model }
-WorldService.eggStands = {} :: { [number]: Model }
-WorldService.trainingPads = {} :: { [string]: BasePart }
+-- Every hub has its own eggs, training pads and stations (D6): one entry per hub.
+WorldService.eggStands = {} :: { { index: number, world: number, stand: Model } }
+WorldService.trainingPads = {} :: { { key: string, world: number, pad: BasePart } }
 WorldService.cashPads = {} :: { [number]: BasePart }
-WorldService.stations = {} :: { [string]: Model } -- fuse, rebirth, vip, teleport
+WorldService.stations = {
+	fuse = {} :: { Model },
+	rebirth = {} :: { Model },
+	teleport = {} :: { Model },
+}
 
 WorldService.gates = {} :: { [number]: BasePart }
+-- Each hub's SpawnLocation; ZoneService points Player.RespawnLocation at the
+-- spawn of the world the player is in, so a respawn lands in that world (D7).
+WorldService.spawns = {} :: { [number]: SpawnLocation }
+-- World Portal triggers by the zone whose far wall holds them (D1).
+WorldService.worldPortals = {} :: { [number]: BasePart }
 local exitCallbacks: { (Player) -> () } = {}
+local portalCallbacks: { (Player, number) -> () } = {}
 
 local function place(id: string, pos: Vector3, parent: Instance, yaw: number?): Model
 	local m = Assets.get(id)
@@ -83,111 +104,44 @@ function WorldService.prompt(
 	return p
 end
 
--- Signs are sized in STUDS (UDim2 scale on a BillboardGui), so they shrink
--- with distance like the stands do and never overlap their neighbours.
--- `width` should stay below the spacing between stands in that row.
+-- World signs are floating text with no plate (Lord, 4 December): the name line
+-- is white and detail lines are recoloured per player on the client, green when
+-- available and red when not (Shared/SignText). Signs are sized in STUDS (UDim2
+-- scale on a BillboardGui), so they shrink with distance like the stands do and
+-- never overlap their neighbours. `width` should stay below the spacing between
+-- stands in that row.
 local SIGN_LINE_STUDS = 2
 local SIGN_NEAR_LIMIT_STUDS = 24
--- Pixel-sized signs (`lineHeight` given): one line is this tall, with text this
--- big. Their text is NOT TextScaled: a TextScaled label that is first laid out
--- while its sign is beyond MaxDistance (size 0) keeps empty text bounds when it
--- comes into range, so the sign shows as an empty box.
-local SIGN_LINE_PX = 28
-local SIGN_TEXT_PX = 22
-local SIGN_PAD_PX = 24
-local SIGN_FONT = Enum.Font.FredokaOne
-
--- Widest line of `lines` in pixels at the sign's text size.
-local function textWidth(lines: string): number
-	local ok, size = pcall(function()
-		return TextService:GetTextSize(lines, SIGN_TEXT_PX, SIGN_FONT, Vector2.new(4000, 4000))
-	end)
-	if ok then
-		return size.X
-	end
-	local longest = 0
-	for _, line in lines:split("\n") do
-		longest = math.max(longest, #line)
-	end
-	return longest * SIGN_TEXT_PX * 0.55
-end
-
--- Plate colour per sign, matching the world signs page of the UI remake.
-local SIGN_VARIANTS: { [string]: string } = {
-	["MOLD SHOP"] = "Rainbow",
-	["TRAIN HERE"] = "Lime",
-	["HATCH SPORES"] = "Magenta",
-	["EXIT RUN"] = "Red",
-	["FUSE SPORES"] = "Purple",
-	["REBIRTH"] = "Blue",
-	["VIP"] = "Rainbow",
-}
-
-local function signVariant(lines: string, accent: Color3?): string
-	local first = string.upper(string.match(lines, "^[^\n]*") or lines)
-	if SIGN_VARIANTS[first] then
-		return SIGN_VARIANTS[first]
-	elseif string.sub(first, 1, 3) == "EGG" then
-		return "Gold"
-	elseif accent then
-		return StudStyle.variantForColor(accent)
-	end
-	return "Dark"
-end
 
 local function sign(
 	model: Model,
 	lines: string,
 	height: number?,
 	width: number?,
-	accent: Color3?,
 	maxDistance: number?,
-	lineHeight: number?
+	lineStuds: number?,
+	attributes: { [string]: string | number | boolean }?
 )
 	local part = model.PrimaryPart
 	if not part then
 		return
 	end
-	local _, newlines = lines:gsub("\n", "")
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "InfoSign"
-	local signHeight = (newlines + 1) * (lineHeight or SIGN_LINE_STUDS)
-	gui.Size = if lineHeight
-		then UDim2.fromOffset(
-			math.max((width or 9) * 11, textWidth(lines) + SIGN_PAD_PX),
-			(newlines + 1) * SIGN_LINE_PX
-		)
-		else UDim2.fromScale(width or 9, signHeight)
-	-- Bottom edge 2.2 studs above the top, clear of the placeholder ID label.
+	local gui = SignText.build(lines, width or 9, lineStuds or SIGN_LINE_STUDS)
+	local signHeight = gui.Size.Y.Scale
+	-- Bottom edge 1.2 studs above the top of the model.
 	local bounds, extent = model:GetBoundingBox()
 	gui.StudsOffsetWorldSpace = Vector3.new(
 		bounds.Position.X - part.Position.X,
 		(height or bounds.Position.Y + extent.Y / 2 - part.Position.Y) + 1.2 + signHeight / 2,
 		bounds.Position.Z - part.Position.Z
 	)
-	gui.AlwaysOnTop = true
-	gui.LightInfluence = 0
 	gui.MaxDistance = maxDistance or 115
 	-- Up close, stop growing: standing at a stand must not fill the screen.
 	gui.DistanceLowerLimit = SIGN_NEAR_LIMIT_STUDS
-	-- Stud plate sign (UI remake 2026-12-02): plate variant by sign, Press Start 2P text.
-	local plate = Instance.new("Frame")
-	plate.Name = "Plate"
-	plate.Size = UDim2.fromScale(1, 1)
-	StudStyle.plate(plate, signVariant(lines, accent), { radius = 10, stroke = 3 })
-	plate.Parent = gui
-	local t = Instance.new("TextLabel")
-	t.Name = "Text"
-	t.BackgroundTransparency = 1
-	t.Position = UDim2.fromOffset(6, 2)
-	t.Size = UDim2.new(1, -12, 1, -9)
-	StudStyle.scaledText(t, SIGN_TEXT_PX * 2, 3)
-	if lineHeight then
-		t.TextScaled = false
-		t.TextSize = math.floor(SIGN_TEXT_PX * 0.62)
+	-- The client reads these to colour the detail lines per player (SignController).
+	for key, value in attributes or {} do
+		gui:SetAttribute(key, value)
 	end
-	t.Text = string.upper(lines)
-	t.Parent = plate
 	gui.Parent = part
 	-- Clients bob tagged signs gently (StudMotion.bob); the server never moves them.
 	CollectionService:AddTag(gui, "StudSign")
@@ -226,13 +180,12 @@ WorldService.short = short
 
 -- The hub has one main route. Side decks house the activities; the corridor
 -- ends at a single expedition entrance.
+-- Hub colours come from Config/HubPalette (the vault's colour theory note).
+-- GROUND is the arenas' own soil, used where no zone art is installed.
+-- P and PATH are switched to each world's palette while that world is built.
+local P = HubPalette
 local GROUND = Color3.fromHex("8D6859")
-local GRASS = Color3.fromHex("84C538")
-local GRASS_LIGHT = Color3.fromHex("91CC47")
-local WALL = Color3.fromHex("593F40")
-local PATH = Color3.fromHex("D7B690")
-local TRAIN = Color3.fromHex("557453")
-local GOLD = Color3.fromHex("E0A83C")
+local PATH = P.path
 local TRAINING_COLORS = {
 	"97C366",
 	"90CF87",
@@ -273,7 +226,7 @@ local function trainingDisplay(id: string, pad: BasePart, rank: number, accent: 
 	local fraction = (rank - 1) / #TRAINING_COLORS
 	local width = pad.Size.X * (0.52 + 0.39 * fraction)
 	local height = 0.16 + 0.81 * fraction
-	local base = accent:Lerp(WALL, 0.7)
+	local base = P.shade(accent, 1)
 	surface(
 		"TrainingPlinth",
 		pos + Vector3.yAxis * height / 2,
@@ -297,7 +250,7 @@ local function trainingDisplay(id: string, pad: BasePart, rank: number, accent: 
 				"TrainingRankStud",
 				pos + Vector3.new(x, 0.04, side * (width / 2 + 0.32)),
 				Vector3.new(0.42, 0.16, 0.32),
-				accent:Lerp(Color3.fromHex("FFF3CB"), 0.36),
+				P.tint(accent, 0.36),
 				parent
 			)
 			if rank >= 7 then
@@ -340,7 +293,6 @@ local function marker(
 	pos: Vector3,
 	lines: string,
 	width: number,
-	color: Color3,
 	parent: Instance
 ): Model
 	local model = Instance.new("Model")
@@ -348,17 +300,27 @@ local function marker(
 	local anchor = invisiblePart("SignAnchor", Vector3.one, CFrame.new(pos), false, model)
 	anchor.CanTouch = false
 	model.PrimaryPart = anchor
-	sign(model, lines, 0, width, color)
+	sign(model, lines, 0, width)
 	model.Parent = parent
 	return model
 end
 
-function WorldService.hubSpawn(): CFrame
-	return CFrame.new(0, W.groundY + 4, 22) * CFrame.Angles(0, math.pi, 0)
+local function origin(worldIndex: number): Vector3
+	local def = Worlds.get(worldIndex) or Worlds.list[1]
+	return Vector3.new(def.originX, 0, def.originZ)
+end
+WorldService.origin = origin
+
+--- Where players arrive in a world's hub, facing the gate. World 1 by default.
+function WorldService.hubSpawn(worldIndex: number?): CFrame
+	return CFrame.new(origin(worldIndex or 1) + Vector3.new(0, W.groundY + 4, 22))
+		* CFrame.Angles(0, math.pi, 0)
 end
 
 function WorldService.arenaCenter(zoneIndex: number): Vector3
-	return Vector3.new(0, W.groundY, W.zoneOriginZ - (zoneIndex - 1) * W.zoneSpacing)
+	local w = Worlds.ofZone(zoneIndex) or 1
+	local inWorld = zoneIndex - (Worlds.list[w] or Worlds.list[1]).firstZone + 1
+	return origin(w) + Vector3.new(0, W.groundY, W.zoneOriginZ - (inWorld - 1) * W.zoneSpacing)
 end
 
 function WorldService.arenaEntrance(zoneIndex: number): CFrame
@@ -369,6 +331,12 @@ end
 
 function WorldService.onExit(cb: (Player) -> ())
 	table.insert(exitCallbacks, cb)
+end
+
+--- Called when a player walks into the World Portal in `zone`'s far wall.
+--- ZoneService checks the unlock and moves the player.
+function WorldService.onWorldPortal(cb: (Player, number) -> ())
+	table.insert(portalCallbacks, cb)
 end
 
 local function cliff(
@@ -384,7 +352,7 @@ local function cliff(
 		name,
 		pos + Vector3.new(0, W.wallHeight / 2, 0),
 		Vector3.new(width, W.wallHeight, depth),
-		soil or GROUND,
+		soil or P.cliff,
 		parent
 	)
 	wall.CanCollide = true
@@ -392,20 +360,19 @@ local function cliff(
 		"GrassCap",
 		pos + Vector3.new(0, W.wallHeight, 0),
 		Vector3.new(width + 0.2, 2, depth + 0.2),
-		cap or GRASS,
+		cap or P.cliffCap,
 		parent
 	)
 end
 
-local function gate(parent: Instance, z: number, zone: number)
+local function gate(parent: Instance, pos: Vector3, zone: number)
 	local definition = Balance.zones[zone]
-	local pos = Vector3.new(0, W.groundY, z)
 	local portal = Instance.new("Folder")
 	portal.Name = "Gate" .. zone
 	portal.Parent = parent
 	local edge = W.gateWidth / 2
 	local gateHeight = W.wallHeight
-	local accent = Color3.fromHex("537B90")
+	local accent = P.gateTrim
 	for _, side in { -1, 1 } do
 		local foot = pos + Vector3.new(side * (edge + 1.5), 0, 0)
 		cliff(
@@ -501,7 +468,7 @@ local function grassFloor(hub: Instance)
 				"Grass",
 				pos,
 				Vector3.new(width, 1, depth),
-				if (x + z) % 2 == 0 then GRASS else GRASS_LIGHT,
+				if (x + z) % 2 == 0 then P.grass else P.grassLight,
 				hub
 			)
 			part.CanCollide = true
@@ -536,25 +503,32 @@ local function crossing(pos: Vector3, depth: number, parent: Instance)
 	end
 end
 
-local TELEPORT_X, TELEPORT_Z = 17, -46
-
-local function buildHub()
-	local hub = Instance.new("Folder")
-	hub.Name = "Hub"
-	hub.Parent = world
+-- Every hub is built at World 1's coordinates inside a Model, then moved to its
+-- world's origin in one step, so the layout numbers below stay World 1's (the
+-- blueprint) for every world.
+local function buildHub(worldIndex: number)
+	local def = Worlds.list[worldIndex]
+	local hub = Instance.new("Model")
+	hub.Name = if worldIndex == 1 then "Hub" else `Hub{worldIndex}`
+	hub:SetAttribute("World", worldIndex)
 
 	grassFloor(hub)
 
 	local y = W.groundY
+	-- Built at World 1's coordinates like the rest of the hub, then moved with it.
+	-- Every player's RespawnLocation names one of these (ZoneService). If Roblox
+	-- still spawns someone in the wrong hub, ZoneService moves them to their world.
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "HubSpawn"
 	spawn.Size = Vector3.new(12, 1, 12)
-	spawn.CFrame = WorldService.hubSpawn() - Vector3.new(0, 4, 0)
+	spawn.CFrame = WorldService.hubSpawn(1) - Vector3.new(0, 4, 0)
 	spawn.Anchored = true
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.Duration = 0
+	spawn.Neutral = true
 	spawn.Parent = hub
+	WorldService.spawns[worldIndex] = spawn
 
 	local hx, hz = W.hubSize / 2, W.hubDepth / 2
 	for _, side in { -1, 1 } do
@@ -575,42 +549,62 @@ local function buildHub()
 				"RouteChevron",
 				Vector3.new(side * 1.25, y + 0.16, z),
 				Vector3.new(0.55, 0.05, 3.6),
-				GOLD,
+				P.chevron,
 				hub
 			)
 			chevron.CFrame *= CFrame.Angles(0, side * math.rad(-48), 0)
 		end
 	end
-	local depth = -hz - (WorldService.arenaCenter(1).Z + W.arenaSize / 2)
+	local depth = -hz - (W.zoneOriginZ + W.arenaSize / 2)
 	crossing(Vector3.new(0, y, -hz - depth / 2), depth, hub)
-	gate(hub, -hz - depth / 2, 1)
+	gate(hub, Vector3.new(0, y, -hz - depth / 2), def.firstZone)
 
 	-- Layout (Selim, 3 December): from spawn facing the gate, the mold shop is on
 	-- the left deck, training on the right deck, the hatch garden behind spawn,
-	-- Fuse + VIP in the back-left corner and Rebirth + the VIP altar in the
-	-- back-right corner beside the first training pads. The Teleport Station
-	-- stands beside the walk, just before the Zone 1 gate.
+	-- Fuse + Teleport in the back-left corner and Rebirth + the VIP altar in the
+	-- back-right corner beside the first training pads.
 	local shop = Instance.new("Folder")
 	shop.Name = "MoldShop"
 	shop.Parent = hub
-	surface("MoldDeck", Vector3.new(-49, y + 0.1, -19), Vector3.new(44, 0.12, 78), PATH, shop)
-	marker("Molds", Vector3.new(-49, y + 9, 22), "MOLD SHOP", 23, WALL, shop)
-	-- 5 rows of 4, cheapest nearest spawn; each row reads outward from the main walk.
-	for i, m in Balance.molds do
-		local row = math.floor((i - 1) / 4)
-		local column = (i - 1) % 4
-		local x = -34 - column * 9.6
-		local z = 12 - row * 15
-		local stand = place(m.id, Vector3.new(x, y, z), shop)
-		surface("MoldPlinth", Vector3.new(x, y + 0.22, z), Vector3.new(8, 0.35, 7), WALL, shop)
+	surface("MoldDeck", Vector3.new(-49, y + 0.1, -19), Vector3.new(44, 0.12, 78), P.shopDeck, shop)
+	marker("Molds", Vector3.new(-49, y + 9, 22), "MOLD SHOP", 23, shop)
+	-- 2 rows of 5 (Lord, 4 December). Seen from the main walk, each row reads left
+	-- to right, cheapest nearest spawn. Molds 1-5 stand in the front row, 6-10 on
+	-- a raised back row so they show over the front one. Only the active molds are
+	-- built (Core/Molds); parked molds keep their art for later.
+	local L = GameConfig.hub.moldShop
+	for i, m in Molds.forWorld(worldIndex) do
+		local row = math.floor((i - 1) / L.perRow)
+		local column = (i - 1) % L.perRow
+		local x = L.frontX - row * L.rowSpacing
+		local z = L.firstZ - column * L.columnSpacing
+		local lift = row * L.backRowLift
+		if lift > 0 then
+			surface(
+				"MoldRiser",
+				Vector3.new(x, y + lift / 2, z),
+				Vector3.new(L.rowSpacing - 1, lift, L.columnSpacing - 1),
+				P.shopRiser,
+				shop
+			).CanCollide =
+				true
+		end
+		local stand = place(m.id, Vector3.new(x, y + lift, z), shop, L.yaw)
+		surface(
+			"MoldPlinth",
+			Vector3.new(x, y + lift + 0.22, z),
+			Vector3.new(8, 0.35, 7),
+			P.shopPlinth,
+			shop
+		)
 		sign(
 			stand,
-			`{m.name}\nx{short(m.multiplier)} - {if m.price == 0 then "FREE" else short(m.price)}`,
+			`{m.name}\nx{short(m.multiplier)}\n{if m.price == 0 then "FREE" else short(m.price)}`,
 			nil,
-			8.6,
-			TRAIN,
-			32,
-			2.2
+			9,
+			70,
+			1.5,
+			{ SignKind = "mold", MoldId = m.id }
 		)
 		stand:SetAttribute("MoldId", m.id)
 		WorldService.moldStands[m.id] = stand
@@ -623,10 +617,10 @@ local function buildHub()
 		"TrainingDeck",
 		Vector3.new(49, y + 0.1, -19),
 		Vector3.new(44, 0.12, 78),
-		TRAIN,
+		P.trainDeck,
 		training
 	)
-	marker("TrainingSign", Vector3.new(48, y + 9, 21), "TRAIN HERE", 15, TRAIN, training)
+	marker("TrainingSign", Vector3.new(48, y + 9, 21), "TRAIN HERE", 15, training)
 	local padSize = GameConfig.training.padSize
 	local function trainingPad(
 		key: string,
@@ -634,18 +628,32 @@ local function buildHub()
 		pos: Vector3,
 		lines: string,
 		tint: Color3,
-		rank: number
+		rank: number,
+		rebirthsNeeded: number,
+		vipOnly: boolean
 	)
+		-- White rim under each pad so the tier colour pops off the aqua deck.
+		surface(
+			"TrainingPadRim",
+			pos + Vector3.new(0, 0.18, 0),
+			Vector3.new(padSize + 1, 0.12, padSize + 1),
+			P.trainBorder,
+			training
+		)
 		local pad = surface(
 			"TrainingPad" .. key,
 			pos + Vector3.new(0, 0.22, 0),
 			Vector3.new(padSize, 0.16, padSize),
-			tint:Lerp(TRAIN, 0.53),
+			P.vivid(tint),
 			training
 		)
-		WorldService.trainingPads[key] = pad
+		table.insert(WorldService.trainingPads, { key = key, world = worldIndex, pad = pad })
 		local display = trainingDisplay(id, pad, rank, tint)
-		sign(display, lines, nil, 15, tint:Lerp(WALL, 0.67), 36, 2.2)
+		sign(display, lines, nil, 13, 60, 1.6, {
+			SignKind = "training",
+			RebirthsNeeded = rebirthsNeeded,
+			VipOnly = vipOnly,
+		})
 	end
 	for i, tier in Balance.training do
 		local x = if i <= 5 then 37 else 60
@@ -659,7 +667,9 @@ local function buildHub()
 			Vector3.new(x, y, z),
 			`{i} - {tier.name}\nx{short(tier.perRep)}{requirement}`,
 			Color3.fromHex(TRAINING_COLORS[i]),
-			i
+			i,
+			tier.rebirthsNeeded,
+			false
 		)
 	end
 	local vip = Balance.vipTraining
@@ -667,19 +677,21 @@ local function buildHub()
 		"vip",
 		vip.id,
 		Vector3.new(60, y, 44),
-		`{vip.name}\nx{short(vip.perRep)} - VIP only`,
-		GOLD,
-		#TRAINING_COLORS + 1
+		`{vip.name}\nx{short(vip.perRep)}\nVIP only`,
+		P.vipGold,
+		#TRAINING_COLORS + 1,
+		0,
+		true
 	)
 
 	local gardenCenter = Vector3.new(0, y + 0.18, 43)
-	surface("HatchDeck", gardenCenter, Vector3.new(54, 0.3, 29), GROUND, hub)
+	surface("HatchDeck", gardenCenter, Vector3.new(54, 0.3, 29), P.hatchDeck, hub)
 	for _, side in { -1, 1 } do
 		surface(
 			"GardenEdging",
 			gardenCenter + Vector3.new(0, 0.22, side * 14.25),
 			Vector3.new(54, 0.35, 0.8),
-			WALL,
+			P.hatchEdging,
 			hub
 		)
 	end
@@ -691,10 +703,10 @@ local function buildHub()
 			"GardenStem",
 			flower + Vector3.new(0, 0.55, 0),
 			Vector3.new(0.26, 1.1, 0.26),
-			TRAIN,
+			P.flowerStem,
 			hub
 		)
-		local cap = if i % 3 == 0 then Color3.fromHex("F2B66D") else Color3.fromHex("D66F87")
+		local cap = P.flowerCaps[(i - 1) % #P.flowerCaps + 1]
 		surface(
 			"GardenCap",
 			flower + Vector3.new(0, 1.16, 0),
@@ -703,23 +715,78 @@ local function buildHub()
 			hub
 		)
 	end
-	marker("HatchSign", Vector3.new(0, y + 11, 56), "HATCH SPORES", 22, WALL, hub)
+	marker("HatchSign", Vector3.new(0, y + 11, 56), "HATCH SPORES", 22, hub)
 	for i, e in Balance.eggs do
 		local stand = place(e.id, Vector3.new(18 - (i - 1) * 18, y + 0.3, 45), hub)
-		sign(stand, `Egg {i}\n{short(e.price)} coins`, nil, 12)
-		WorldService.eggStands[i] = stand
+		sign(
+			stand,
+			`Egg {i}\n{short(e.price)} coins`,
+			nil,
+			12,
+			90,
+			1.8,
+			{ SignKind = "egg", EggIndex = i }
+		)
+		table.insert(WorldService.eggStands, { index = i, world = worldIndex, stand = stand })
 	end
 
-	WorldService.stations.fuse = place("hub_fuse_station", Vector3.new(-40, y, 44), hub)
-	WorldService.stations.vip = place("hub_vip_area", Vector3.new(-61, y, 44), hub)
-	WorldService.stations.rebirth = place("hub_rebirth_station", Vector3.new(40, y, 44), hub)
-	sign(WorldService.stations.fuse, "Fuse spores", nil, 13, WALL)
-	sign(WorldService.stations.rebirth, "REBIRTH", nil, 14, WALL)
-	sign(WorldService.stations.vip, "VIP", nil, 8, WALL)
-	-- Teleport Station beside the walk to the Zone 1 gate: the way out to the zones.
-	WorldService.stations.teleport =
-		place("hub_teleport_station", Vector3.new(TELEPORT_X, y, TELEPORT_Z), hub, math.rad(90))
-	sign(WorldService.stations.teleport, "TELEPORT", nil, 14, WALL)
+	local prefix = def.hubPrefix
+	local fuse = place(prefix .. "fuse_station", Vector3.new(-40, y, 44), hub)
+	local rebirth = place(prefix .. "rebirth_station", Vector3.new(40, y, 44), hub)
+	sign(fuse, "Fuse spores", nil, 13)
+	sign(rebirth, "Rebirth", nil, 14)
+	-- Teleport Station in the back-left corner where the VIP station stood (Lord,
+	-- 4 December: VIP is bought in the store only, so the hub has no VIP stand).
+	local T = GameConfig.hub.teleport
+	local teleport = place(prefix .. "teleport_station", Vector3.new(T.x, y, T.z), hub, T.yaw)
+	sign(teleport, "Teleport", nil, 14)
+	table.insert(WorldService.stations.fuse, fuse)
+	table.insert(WorldService.stations.rebirth, rebirth)
+	table.insert(WorldService.stations.teleport, teleport)
+
+	hub:PivotTo(hub:GetPivot() + origin(worldIndex))
+	hub.Parent = world
+end
+
+-- The World Portal (D1) stands in the middle of a world's last arena's far wall,
+-- facing the arena. Walking into it takes the player to the next world's hub
+-- once that world is open; each client shows it open or closed (WorldPortalController).
+local function worldPortal(folder: Instance, center: Vector3, zone: number, nextWorld: number)
+	local G = GameConfig.worldPortal
+	local half = W.arenaSize / 2
+	local base = center + Vector3.new(0, 0, -half + G.wallInset)
+	local arch = place(G.id, base, folder, math.pi)
+	arch:SetAttribute("WorldPortalZone", zone)
+	local size = Vector3.new(G.triggerSize.x, G.triggerSize.y, G.triggerSize.z)
+	local trigger = invisiblePart(
+		"WorldPortalTrigger",
+		size,
+		CFrame.new(base + Vector3.new(0, size.Y / 2, size.Z / 2 + 0.5)),
+		false,
+		folder
+	)
+	trigger:SetAttribute("WorldPortalZone", zone)
+	trigger:SetAttribute("TargetWorld", nextWorld)
+	trigger:SetAttribute("TargetName", Worlds.list[nextWorld].name)
+	CollectionService:AddTag(trigger, "WorldPortal")
+	WorldService.worldPortals[zone] = trigger
+	local label = marker(
+		"WorldPortalSign",
+		base + Vector3.new(0, size.Y + 2, 2),
+		`TO {string.upper(Worlds.list[nextWorld].name)}\nCLEAR ZONE {zone} TO OPEN`,
+		22,
+		folder
+	)
+	local board = SignText.find(label)
+	if board then
+		board:SetAttribute("SignKind", "worldportal")
+		board:SetAttribute("WorldPortalZone", zone)
+	end
+	onTouch(trigger, function(player)
+		for _, cb in portalCallbacks do
+			cb(player, zone)
+		end
+	end)
 end
 
 local function buildArena(i: number)
@@ -810,8 +877,13 @@ local function buildArena(i: number)
 	for _, side in { -1, 1 } do
 		cliff("ArenaCliff", c + Vector3.new(side * half, 0, 0), 3, W.arenaSize, folder, soil, cap)
 	end
-	if i == #Balance.zones then
+	local worldIndex = Worlds.ofZone(i) or 1
+	local lastOfWorld = Worlds.isLastZone(i)
+	if lastOfWorld then
 		cliff("EndCliff", c - Vector3.new(0, 0, half), W.arenaSize, 3, folder, soil, cap)
+		if Worlds.get(worldIndex + 1) then
+			worldPortal(folder, c, i, worldIndex + 1)
+		end
 	end
 
 	surface("EntryApron", c + Vector3.new(0, 0.1, 39), Vector3.new(43, 0.13, 9), PATH, folder)
@@ -826,7 +898,7 @@ local function buildArena(i: number)
 		folder
 	)
 	exit.CanTouch = true
-	marker("ExitSign", exitPos, "EXIT RUN", 10, WALL, folder)
+	marker("ExitSign", exitPos, "EXIT RUN", 10, folder)
 	onTouch(exit, function(player)
 		for _, cb in exitCallbacks do
 			cb(player)
@@ -842,18 +914,21 @@ local function buildArena(i: number)
 		folder
 	)
 	WorldService.cashPads[i] = cash
-	marker(
+	local cashSign = marker(
 		"CashOutSign",
 		cashPos + Vector3.new(0, 1.5, 0),
 		"CASH OUT\nCLEAR THE ZONE",
 		17,
-		Color3.fromHex("703E7E"),
 		folder
 	)
-	if i < #Balance.zones then
+	local cashBoard = SignText.find(cashSign)
+	if cashBoard then
+		cashBoard:SetAttribute("SignKind", "cashout")
+	end
+	if not lastOfWorld then
 		local midpoint = c.Z - W.zoneSpacing / 2
-		crossing(Vector3.new(0, c.Y, midpoint), W.zoneSpacing - W.arenaSize, folder)
-		gate(folder, midpoint, i + 1)
+		crossing(Vector3.new(c.X, c.Y, midpoint), W.zoneSpacing - W.arenaSize, folder)
+		gate(folder, Vector3.new(c.X, c.Y, midpoint), i + 1)
 	end
 end
 
@@ -869,17 +944,40 @@ function WorldService.start()
 	world.Name = "World"
 	world.Parent = workspace
 
-	buildHub()
-	for i = 1, #Balance.zones do
-		buildArena(i)
+	for w, def in Worlds.list do
+		P = HubPalette.forWorld(w)
+		PATH = P.path
+		buildHub(w)
+		for i = def.firstZone, math.min(def.lastZone, #Balance.zones) do
+			buildArena(i)
+		end
 	end
+	P = HubPalette
+	PATH = P.path
 end
+
+-- Jumps between worlds cover thousands of studs. With streaming on, load the
+-- destination first so the player never lands before the floor exists.
+local FAR_TELEPORT = 1000
 
 function WorldService.teleport(player: Player, cf: CFrame)
 	local character = player.Character
-	if character then
-		character:PivotTo(cf)
+	if not character then
+		return
 	end
+	local from = character:GetPivot().Position
+	if workspace.StreamingEnabled and (from - cf.Position).Magnitude > FAR_TELEPORT then
+		task.spawn(function()
+			pcall(function()
+				player:RequestStreamAroundAsync(cf.Position)
+			end)
+			if player.Character == character then
+				character:PivotTo(cf)
+			end
+		end)
+		return
+	end
+	character:PivotTo(cf)
 end
 
 return WorldService

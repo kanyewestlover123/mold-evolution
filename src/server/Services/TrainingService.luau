@@ -32,10 +32,14 @@ local function currentPad(player: Player): (string?, Model?)
 	if math.abs(root.Position.Y - GameConfig.world.groundY) > 5 then
 		return nil, nil
 	end
-	for key, pad in WorldService.trainingPads do
-		local offset = root.Position - pad.Position
-		if math.abs(offset.X) <= pad.Size.X / 2 and math.abs(offset.Z) <= pad.Size.Z / 2 then
-			return key, character
+	-- Every hub has the same pads (D6); a pad's key is its tier ("1".."10", "vip").
+	for _, entry in WorldService.trainingPads do
+		local offset = root.Position - entry.pad.Position
+		if
+			math.abs(offset.X) <= entry.pad.Size.X / 2
+			and math.abs(offset.Z) <= entry.pad.Size.Z / 2
+		then
+			return entry.key, character
 		end
 	end
 	return nil, nil

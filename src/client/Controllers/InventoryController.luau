@@ -11,6 +11,7 @@ local Economy = require(Shared.Core.Economy)
 local Strength = require(Shared.Core.Strength)
 local Ui = require(script.Parent.Parent.Ui)
 local ClientState = require(script.Parent.Parent.ClientState)
+local Molds = require(Shared.Core.Molds)
 local HudController = require(script.Parent.HudController)
 local StudMotion = require(script.Parent.Parent.StudMotion)
 local StudStyle = require(Shared.StudStyle)
@@ -122,91 +123,6 @@ local function pulse(object: GuiObject)
 		TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 		{ Scale = 1.15 }
 	):Play()
-end
-
--- Mold shop tags (UI remake 2026-12-02, FigCraft "12 World signs"): one stud plate per mold.
--- EQUIPPED Gold, OWNED Blue ("TAP TO WEAR"), affordable Lime with a wiggling BUY! tag,
--- too pricey grey with a red price.
-local function updateShopTags(state: any)
-	local world = workspace:FindFirstChild("World")
-	local hub = world and world:FindFirstChild("Hub")
-	local shop = hub and hub:FindFirstChild("MoldShop")
-	if not shop then
-		return
-	end
-	local owned = {}
-	for _, id in state.ownedMolds do
-		owned[id] = true
-	end
-	for _, mold in Balance.molds do
-		local stand = shop:FindFirstChild(mold.id)
-		local board = stand and stand:FindFirstChild("InfoSign", true)
-		if not board then
-			continue
-		end
-		local price = Economy.moldPrice(mold.price, state.vip, Balance.params.vipMoldDiscount)
-		local active = state.equippedMold == mold.id
-		local affordable = owned[mold.id] or state.coins >= price
-		local tag = board:FindFirstChild("ui_shop_mold")
-		if not tag or not tag:IsA("Frame") then
-			-- Hide the server's plain sign under the tag.
-			for _, child in board:GetChildren() do
-				if child:IsA("GuiObject") then
-					child.Visible = false
-				end
-			end
-			local frame = Ui.layer(board, "ui_shop_mold", UDim2.new(), UDim2.fromScale(1, 1))
-			StudStyle.plate(frame, "Lime", { radius = 10, stroke = 3 })
-			tag = frame
-			Ui.text(
-				frame,
-				"Mold",
-				string.upper(mold.name) .. " MOLD",
-				at(0.05, 0, 0.04, 0),
-				at(0.9, 0, 0.22, 0),
-				28
-			)
-			Ui.text(
-				frame,
-				"Multiplier",
-				`x{Ui.short(mold.multiplier)}`,
-				at(0.06, 0, 0.26, 0),
-				at(0.88, 0, 0.36, 0),
-				42
-			)
-			local buy = Ui.layer(frame, "BuyTag", at(0.72, 0, -0.12, 0), at(0.34, 0, 0.24, 0))
-			buy.Rotation = -12
-			buy.ZIndex = 4
-			StudStyle.plate(buy, "Gold", { radius = 6, stroke = 3, studs = false, lip = 3 })
-			Ui.text(buy, "Text", "BUY!", at(0.06, 0, 0, 0), at(0.88, 0, 0.85, 0), 22).ZIndex = 5
-			StudMotion.wiggle(buy)
-		end
-		StudStyle.setVariant(
-			tag,
-			if active
-				then "Gold"
-				elseif owned[mold.id] then "Blue"
-				elseif affordable then "Lime"
-				else "Disabled"
-		)
-		local buyTag = tag:FindFirstChild("BuyTag")
-		if buyTag and buyTag:IsA("GuiObject") then
-			buyTag.Visible = not owned[mold.id] and affordable
-		end
-		local caption = if active
-			then "EQUIPPED"
-			elseif owned[mold.id] then "TAP TO WEAR"
-			else `{Ui.short(price)} COINS`
-		Ui.text(tag, "Price", caption, at(0.06, 0, 0.64, 0), at(0.88, 0, 0.22, 0), 25).TextColor3 = if affordable
-			then color.text
-			else Color3.fromHex("FF5A5A")
-		for _, name in { "Mold", "Multiplier" } do
-			local label = tag:FindFirstChild(name)
-			if label and label:IsA("TextLabel") then
-				label.TextColor3 = if affordable then color.text else Color3.fromHex("D0D0D0")
-			end
-		end
-	end
 end
 
 function InventoryController.start()
@@ -348,7 +264,7 @@ function InventoryController.start()
 		color.muted
 	local moldGrid = Ui.layer(moldPage, "Grid", size(228, 100), size(404, 204))
 	local moldPageIndex = 0
-	local pageCount = math.max(1, math.ceil(#Balance.molds / moldsPerPage))
+	local pageCount = math.max(1, math.ceil(Molds.count / moldsPerPage))
 	local pager = Instance.new("TextButton")
 	pager.Name = "Pager"
 	pager.Text = ""
@@ -423,7 +339,7 @@ function InventoryController.start()
 		}
 		-- Mold cards grey out what the player cannot afford, so redraw when that count moves.
 		local affordable = 0
-		for _, mold in Balance.molds do
+		for _, mold in Molds.list do
 			if
 				state.coins
 				>= Economy.moldPrice(mold.price, state.vip, Balance.params.vipMoldDiscount)
@@ -663,9 +579,15 @@ function InventoryController.start()
 		for _, id in state.ownedMolds do
 			ownedMolds[id] = true
 		end
-		ownedMoldsLabel.Text = `OWNED {#state.ownedMolds}/{#Balance.molds}`
+		local ownedActive = 0
+		for _, mold in Molds.list do
+			if ownedMolds[mold.id] then
+				ownedActive += 1
+			end
+		end
+		ownedMoldsLabel.Text = `OWNED {ownedActive}/{Molds.count}`
 		local wornTier = Aura.tier(state.equippedMold)
-		local worn = Balance.molds[wornTier]
+		local worn = Molds.list[wornTier]
 		wearingPreview:ClearAllChildren()
 		moldBadge:ClearAllChildren()
 		if worn then
@@ -674,16 +596,16 @@ function InventoryController.start()
 			wearingName.Text = string.upper(worn.name) .. " MOLD"
 			wearingMultiText.Text = `x{Ui.short(worn.multiplier)} MULTI`
 		end
-		auraFill.Size = UDim2.fromScale(Aura.radius(wornTier) / Aura.radius(#Balance.molds), 1)
+		auraFill.Size = UDim2.fromScale(Aura.radius(wornTier) / Aura.radius(Molds.count), 1)
 
 		moldGrid:ClearAllChildren()
 		local first = moldPageIndex * moldsPerPage + 1
-		local last = math.min(first + moldsPerPage - 1, #Balance.molds)
+		local last = math.min(first + moldsPerPage - 1, Molds.count)
 		local arrow = if moldPageIndex + 1 < pageCount then ">>" else "<<"
-		pagerLabel.Text = `{first}-{last} OF {#Balance.molds}  {arrow}`
+		pagerLabel.Text = `{first}-{last} OF {Molds.count}  {arrow}`
 		pager.Visible = pageCount > 1
 		for index = first, last do
-			local mold = Balance.molds[index]
+			local mold = Molds.list[index]
 			local k = index - first
 			local wearing = state.equippedMold == mold.id
 			local isOwned = ownedMolds[mold.id] == true
@@ -789,7 +711,6 @@ function InventoryController.start()
 		Ui.pop(fusion)
 	end, fusion)
 	ClientState.onChange(function(state)
-		updateShopTags(state)
 		render(state)
 	end)
 end

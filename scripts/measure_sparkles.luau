@@ -6,7 +6,10 @@
 -- progress. Needs meshes the place's owner can edit (your own uploads).
 --
 -- A mesh is split into pieces (vertices welded by position). A piece "floats"
--- when it is more than FLOAT_GAP studs from every other mesh in the model.
+-- when its centre and its six outermost vertices (along +-X, +-Y, +-Z) are all
+-- more than FLOAT_GAP studs from every other mesh in the model. Testing the
+-- outermost vertices too (6 Dec 2026) stops a thick crystal, visor or cone that
+-- is glued on at one edge from counting as floating.
 -- A mesh is listed when at least LISTED_SHARE of its pieces float.
 
 local FLOAT_GAP = 0.2
@@ -27,7 +30,7 @@ local function load(part)
 	return if ok then mesh else nil
 end
 
-local function pieceCentres(mesh)
+local function pieceProbes(mesh)
 	local parent, byKey = {}, {}
 	local function find(x)
 		while parent[x] ~= x do
@@ -69,15 +72,36 @@ local function pieceCentres(mesh)
 		local b = boxes[r]
 		if b then
 			b.min, b.max = b.min:Min(p), b.max:Max(p)
+			local e = b.ext
+			if p.X < e[1].X then
+				e[1] = p
+			end
+			if p.X > e[2].X then
+				e[2] = p
+			end
+			if p.Y < e[3].Y then
+				e[3] = p
+			end
+			if p.Y > e[4].Y then
+				e[4] = p
+			end
+			if p.Z < e[5].Z then
+				e[5] = p
+			end
+			if p.Z > e[6].Z then
+				e[6] = p
+			end
 		else
-			boxes[r] = { min = p, max = p }
+			boxes[r] = { min = p, max = p, ext = { p, p, p, p, p, p } }
 		end
 	end
-	local centres = {}
+	local pieces = {}
 	for _, b in boxes do
-		table.insert(centres, (b.min + b.max) / 2)
+		local probes = table.clone(b.ext)
+		table.insert(probes, (b.min + b.max) / 2)
+		table.insert(pieces, probes)
 	end
-	return centres
+	return pieces
 end
 
 local function scaleOf(part)
@@ -106,28 +130,38 @@ task.spawn(function()
 					continue
 				end
 				local s = scaleOf(part)
-				local centres = pieceCentres(mesh)
+				local pieces = pieceProbes(mesh)
 				local floating = 0
-				for _, c in centres do
-					local world = part.CFrame:PointToWorldSpace(c * s)
-					local best = math.huge
-					for other, otherMesh in loaded do
-						if other ~= part then
-							local os = scaleOf(other)
-							local localPoint = other.CFrame:PointToObjectSpace(world) / os
-							local ok, _, closest = pcall(function()
-								return otherMesh:FindClosestPointOnSurface(localPoint)
-							end)
-							if ok and closest then
-								best = math.min(best, ((closest - localPoint) * os).Magnitude)
+				for _, probes in pieces do
+					local touches = false
+					for _, c in probes do
+						local world = part.CFrame:PointToWorldSpace(c * s)
+						for other, otherMesh in loaded do
+							if other ~= part then
+								local os = scaleOf(other)
+								local localPoint = other.CFrame:PointToObjectSpace(world) / os
+								local ok, _, closest = pcall(function()
+									return otherMesh:FindClosestPointOnSurface(localPoint)
+								end)
+								if
+									ok
+									and closest
+									and ((closest - localPoint) * os).Magnitude <= FLOAT_GAP
+								then
+									touches = true
+									break
+								end
 							end
 						end
+						if touches then
+							break
+						end
 					end
-					if best > FLOAT_GAP then
+					if not touches then
 						floating += 1
 					end
 				end
-				if #centres >= 3 and floating / #centres >= LISTED_SHARE then
+				if #pieces >= 3 and floating / #pieces >= LISTED_SHARE then
 					table.insert(names, part.Name)
 				end
 			end

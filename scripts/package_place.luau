@@ -93,13 +93,13 @@ for category, count in
 		mold = 20,
 		spore = 23,
 		spore_variant = 46,
-		unit = 60,
+		unit = 120, -- 20 zones x 3 sizes, per world
 		egg = 3,
 		training_object = 11,
-		zone_portal = 20,
-		zone_arena = 20,
-		hub = 6,
-		effect = 26,
+		zone_portal = 40,
+		zone_arena = 40,
+		hub = 14, -- 7 per hub (floor and World Portal included)
+		effect = 46,
 		ui = 18,
 	}
 do
@@ -128,4 +128,10 @@ for _, path in paths do
 	)
 end
 fs.writeFile(outputPath, binary)
-print("Verified all source trees, 209 imported models, 26 effects and 18 UI shells: " .. outputPath)
+local total = 0
+for _, count in counts do
+	total += count
+end
+print(
+	`Verified all source trees and {total} assets ({counts.unit} units, {counts.zone_arena} arenas, {counts.effect} effects): {outputPath}`
+)

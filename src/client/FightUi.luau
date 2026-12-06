@@ -3,14 +3,13 @@
 -- Positions are the FigCraft frames' numbers (844 x 390, centred on the canvas).
 -- Disinfected: red wash, spray streaks, rising bubbles, scrolling hazard rails, a tilted Red
 -- banner that drops in and shakes, a dark detail chip, the zone's unit taunting and the
--- player's mold falling. On a Zone 1 retry a gold ring counts down the calm seconds.
+-- player's mold falling. Being disinfected always sends the player back to the hub.
 -- It ignores input, so the player keeps moving. The Zone Cleared screen was removed on
 -- 2026-12-03 (Selim): a clear only updates the cash-out sign and the objective panel.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local GameConfig = require(Shared.Config.GameConfig)
 local StudStyle = require(Shared.StudStyle)
 local Ui = require(script.Parent.Ui)
 local StudMotion = require(script.Parent.StudMotion)
@@ -146,10 +145,8 @@ local function bubbles(stage: Frame)
 	end
 end
 
-function FightUi.disinfected(stake: number, infected: number?, total: number?)
-	local calm = GameConfig.ai.calmAfterDisinfect
-	local retry = stake <= 0
-	local stage = resultStage("ui_disinfected", if retry then calm else 2.2)
+function FightUi.disinfected(stake: number)
+	local stage = resultStage("ui_disinfected", 2.2)
 	wash(stage, Color3.fromHex("C2324A"), Color3.fromHex("8A2A10"), 0.3)
 	streaks(stage)
 	bubbles(stage)
@@ -160,10 +157,7 @@ function FightUi.disinfected(stake: number, infected: number?, total: number?)
 	banner.ZIndex = 3
 	Ui.text(banner, "Title", "DISINFECTED!", size(10, 0), size(480, 87), 60).ZIndex = 4
 
-	local detail = if stake > 0
-		then `{Ui.short(stake)} UNBANKED COINS LOST`
-		elseif infected and total then `{infected}/{total} STAY INFECTED`
-		else "BACK TO THE ENTRANCE"
+	local detail = if stake > 0 then `{Ui.short(stake)} UNBANKED COINS LOST` else "BACK TO THE HUB"
 	local chip = Ui.layer(stage, "Detail", frame(172, 214), size(500, 36))
 	chip.BackgroundTransparency = 0
 	chip.BackgroundColor3 = Color3.fromHex("141414")
@@ -190,31 +184,6 @@ function FightUi.disinfected(stake: number, infected: number?, total: number?)
 		{ Position = frame(694, 241), Rotation = 160 },
 		Enum.EasingStyle.Bounce
 	)
-
-	if retry then
-		local ring = Ui.layer(stage, "Countdown", frame(396, 266), size(52, 52))
-		ring.BackgroundTransparency = 0
-		ring.BackgroundColor3 = white
-		ring.ZIndex = 4
-		StudStyle.corner(ring, 26)
-		StudStyle.stroke(ring, color.ink, 4)
-		local g = Instance.new("UIGradient")
-		g.Color = ColorSequence.new(Color3.fromHex("FFE27A"), Color3.fromHex("FF9F00"))
-		g.Rotation = 90
-		g.Parent = ring
-		local number = Ui.text(ring, "Number", tostring(calm), size(0, 2), size(52, 46), 46)
-		number.ZIndex = 5
-		task.spawn(function()
-			for n = calm, 1, -1 do
-				if not ring.Parent then
-					return
-				end
-				number.Text = tostring(n)
-				StudMotion.pop(ring, 0.7)
-				task.wait(1)
-			end
-		end)
-	end
 
 	-- Drop in tilted, settle at -3 degrees, then a jolt.
 	banner.Rotation = -12

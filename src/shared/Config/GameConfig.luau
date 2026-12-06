@@ -109,6 +109,61 @@ GameConfig.training = {
 	padSize = 12,
 }
 
+-- Worlds (CLAUDE.md "World 2: Planet Sterilia", approved by Lord 4 December 2026).
+-- Every world copies World 1's structure: a hub with the same layout and 20 zones
+-- of 7 units. Zones are numbered globally (World 2 is zones 21-40, the sheet's
+-- World column) and each world sells its own 10 molds. A world's hub and zones sit
+-- at its origin; zones run along -Z from there (GameConfig.world). `hubPrefix`
+-- names the world's hub art (hub_fuse_station, hub2_fuse_station...). The molds of
+-- every world listed here are in the game (Core/Molds).
+GameConfig.worlds = {
+	{
+		name = "Mold World",
+		firstZone = 1,
+		lastZone = 20,
+		firstMold = 1,
+		lastMold = 10,
+		originX = 0,
+		originZ = 0,
+		hubPrefix = "hub_",
+	},
+	{
+		name = "Planet Sterilia",
+		firstZone = 21,
+		lastZone = 40,
+		firstMold = 11,
+		lastMold = 20,
+		originX = 4000,
+		originZ = 0,
+		hubPrefix = "hub2_",
+	},
+}
+
+-- World Portal (D1): clearing a world's last zone opens a portal in that zone's far
+-- wall to the next world's hub. Placed by WorldService, checked by ZoneService.
+GameConfig.worldPortal = {
+	id = "hub_world_portal",
+	triggerSize = { x = 12, y = 14, z = 3 }, -- studs, walk-in volume in front of the arch
+	wallInset = 1.5, -- studs in from the arena's far edge
+}
+
+-- Hub layout pieces that are tuned by eye (WorldService.buildHub).
+GameConfig.hub = {
+	-- Mold shop: rows of `perRow` along the left deck, read left to right from the
+	-- main walk (cheapest nearest spawn). Later rows stand behind, raised.
+	moldShop = {
+		perRow = 5,
+		frontX = -37,
+		rowSpacing = 16,
+		firstZ = 12,
+		columnSpacing = 13,
+		backRowLift = 2,
+		yaw = 0,
+	},
+	-- Teleport Station in the back-left corner (where the VIP stand was).
+	teleport = { x = -61, z = 44, yaw = math.rad(-50) }, -- turned toward the plaza
+}
+
 -- Interaction distance for hub stands (mold shop, eggs, fuse, rebirth)
 GameConfig.interactDistance = 14
 
@@ -162,6 +217,27 @@ GameConfig.zonePatterns = {
 	{ pattern = "lob", speed = 1.4 }, -- 18 Volcano: vents erupt on timers
 	{ pattern = "rings", speed = 1.45 }, -- 19 Moon Base: rotating radiation rings
 	{ pattern = "combined", speed = 1.5 }, -- 20 Cosmic Sterilizer HQ: all patterns
+	-- World 2: Planet Sterilia (theme note, approved 4 December 2026)
+	{ pattern = "lines", speed = 1.0 }, -- 21 Crash Crater: vacuum critters zip in straight lines
+	{ pattern = "lob", speed = 1.0 }, -- 22 Suds Swamp: toads hop and lob suds arcs
+	{ pattern = "pulse", speed = 1.05 }, -- 23 Bleach Falls: geysers pulse on a rhythm
+	{ pattern = "drift", speed = 1.05 }, -- 24 Bubble Reef: jellies drift toward you
+	{ pattern = "sweep", speed = 1.1 }, -- 25 Sponge Jungle: sponges sweep side to side
+	{ pattern = "lanes", speed = 1.1 }, -- 26 Mop Marsh: golems wade across in lanes
+	{ pattern = "volley", speed = 1.15 }, -- 27 Citrus Grove: citrus drops fall in volleys
+	{ pattern = "rotate", speed = 1.15 }, -- 28 Wax Peaks: polisher discs rotate
+	{ pattern = "conveyor", speed = 1.2 }, -- 29 Rinse River: jets ride the current
+	{ pattern = "drift", speed = 1.25 }, -- 30 Sanitizer Dunes: scrubbers drift with the dunes
+	{ pattern = "rings", speed = 1.25 }, -- 31 Steam Springs: steam rings pop out from vents
+	{ pattern = "sweep", speed = 1.3 }, -- 32 Filter Forest: purifier fans sweep side to side
+	{ pattern = "lanes", speed = 1.3 }, -- 33 Squeegee Glassworks: squeegees slide in lanes
+	{ pattern = "lines", speed = 1.35 }, -- 34 Chrome Canyon: scrubbers race in straight lines
+	{ pattern = "pulse", speed = 1.35 }, -- 35 Ion Storm Plains: ion pulses ripple outward
+	{ pattern = "lob", speed = 1.4 }, -- 36 Antiseptic Abyss: eels lob acid arcs from the dark
+	{ pattern = "rotate", speed = 1.4 }, -- 37 Plasma Fields: plasma beams rotate
+	{ pattern = "volley", speed = 1.45 }, -- 38 Laser Maze: laser bolts fire in volleys
+	{ pattern = "rings", speed = 1.45 }, -- 39 Sterile Citadel: knights march in rings
+	{ pattern = "combined", speed = 1.5 }, -- 40 Queen Cleanser's Throne: all earlier patterns combined
 }
 
 -- Persistence

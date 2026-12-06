@@ -6,7 +6,8 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Aura = require(Shared.Core.Aura)
-local Balance = require(Shared.Config.Balance)
+local Molds = require(Shared.Core.Molds)
+local Worlds = require(Shared.Core.Worlds)
 local StudStyle = require(Shared.StudStyle)
 local Ui = require(script.Parent.Parent.Ui)
 local StudMotion = require(script.Parent.Parent.StudMotion)
@@ -84,7 +85,7 @@ local function buildPopup(): (Frame, (gate: BasePart?) -> ())
 		)
 		you.Text = `YOU {Ui.short(strength)}`
 		tierLine.Text = if tier > 1 then `MOLD TIER {tier}+` else "ANY MOLD"
-		local tierMold = Balance.molds[math.max(tier, 1)]
+		local tierMold = Molds.list[math.clamp(tier, 1, Molds.count)]
 		if shownTier ~= tier and tierMold then
 			shownTier = tier
 			tierIcon:ClearAllChildren()
@@ -108,11 +109,16 @@ function ExpeditionController.start()
 		end
 		local index = gate:GetAttribute("GateZone")
 		local zone = player:GetAttribute("ActiveZone") or 0
-		local open = index == 1 and zone <= 1
+		-- Each world's first gate (zone 1, zone 21) stands in its hub and is open
+		-- from the hub and from inside that first zone.
+		local first = typeof(index) == "number" and Worlds.isFirstZone(index)
+		local open = first and (zone == 0 or zone == index)
 			or index == zone + 1 and player:GetAttribute("ZoneExitOpen") == true
 		openGates[gate] = open or nil
 		gate.CanCollide = not open
-		local passed = typeof(index) == "number" and index <= zone
+		local passed = typeof(index) == "number"
+			and index <= zone
+			and Worlds.ofZone(index) == Worlds.ofZone(zone)
 		gate.Color = if open or passed then Color3.fromHex("B5DFFF") else Color3.fromHex("F27679")
 		gate.Transparency = if open or passed then 0.88 else 0.69
 		local sign = gate:FindFirstChild("StageSign")

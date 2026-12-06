@@ -15,6 +15,19 @@ local SparkleParts: { [string]: { string } } = {
 	hub_egg_area = { "Glow_D8FFC8" },
 	hub_fuse_station = { "Glow_FFE9A0" },
 	hub_rebirth_station = { "Glow_F0C8FF", "Glow_FFE36B" },
+	hub_teleport_station = { "Glow_BFF6FF" }, -- motes only, by design (hub_teleport.py)
+	-- World 2 (measured 6 December 2026 with the stricter rule in
+	-- scripts/measure_sparkles.luau). Left out on purpose: hub2_ground (World 1's
+	-- floor has none), the rebirth station's Glow_FFFFFF (its orb sits off the axis
+	-- and would drift out of the ring), the teleport station's Glow_2EE6FF (a warp
+	-- ring in SpinParts), the ground rings of units 25, 32 and 39 and the crystal
+	-- ring round unit_40_boss. hub_world_portal keeps its designed motes
+	-- (assets/hub/_build/hub2.py).
+	hub2_egg_area = { "Glow_FFF3B0" },
+	hub2_fuse_station = { "Glow_FFE9A0", "Glow_FFFFFF" },
+	hub2_rebirth_station = { "Glow_F0C8FF", "Glow_FFE36B" },
+	hub2_teleport_station = { "Glow_BFF6FF", "Glow_FFFFFF" },
+	hub_world_portal = { "Glow_C8FFB0", "Glow_E6D6FF" },
 	hub_vip_area = { "Glow_FFE9A0", "Glow_FFFFFF" },
 	mold_05_black = { "Glow_7CFF4F" },
 	mold_08_gray_rot = { "Glass_B5FF8A_45" },
@@ -95,9 +108,14 @@ local SparkleParts: { [string]: { string } } = {
 	unit_17_small = { "Glass_CFF4FF_60", "Glow_FFFFFF" },
 	unit_18_boss = { "Glow_FFB000" },
 	unit_18_medium = { "Glow_FFB000" },
+	unit_21_boss = { "Glass_E6DDFF_55" }, -- dust sucked into the nozzle
+	unit_24_boss = { "Glass_FFD1DE_35" }, -- big bubble orbs
 	zone_02_fridge_portal = { "Glass_DFF6FF_65" },
 	zone_03_bathroom_portal = { "Glass_E6F7FF_35" },
 	zone_18_volcano_portal = { "Glow_FFB000" },
+	zone_31_steam_springs_portal = { "Glass_FFFFFF_50" }, -- steam puffs
+	zone_32_filter_forest_portal = { "Glow_FFE0C8" },
+	zone_35_ion_storm_plains_portal = { "Glow_BFFFF4" },
 }
 
 return SparkleParts

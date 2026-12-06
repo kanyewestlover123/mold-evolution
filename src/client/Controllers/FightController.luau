@@ -29,6 +29,7 @@ local HudView = require(script.Parent.Parent.HudView)
 local FightUi = require(script.Parent.Parent.FightUi)
 local StudMotion = require(script.Parent.Parent.StudMotion)
 local StudStyle = require(Shared.StudStyle)
+local SignText = require(Shared.SignText)
 
 local FightController = {}
 
@@ -56,7 +57,7 @@ type View = {
 	units: { UnitView },
 	folder: Folder,
 	remaining: number,
-	cashSign: TextLabel?,
+	cashSign: BillboardGui?,
 	cashSignOriginal: string?,
 	snaps: { Chase.Snapshot }, -- oldest first
 }
@@ -100,7 +101,8 @@ local function clear()
 
 	if current then
 		if current.cashSign and current.cashSignOriginal then
-			current.cashSign.Text = current.cashSignOriginal
+			SignText.setLine(current.cashSign, "Detail1", current.cashSignOriginal)
+			SignText.setState(current.cashSign, false)
 		end
 		current.folder:Destroy()
 		current = nil
@@ -349,22 +351,20 @@ local function onEvent(kind: string, arg: any)
 			Assets.playSound("sfx_hit", r)
 		end
 	elseif kind == "disinfected" then
-		FightUi.disinfected(
-			arg,
-			if v then #v.units - v.remaining else nil,
-			if v then #v.units else nil
-		)
+		FightUi.disinfected(arg)
 	elseif kind == "cleared" and v then
 		Assets.playSound("sfx_zone_clear")
 		local payout = Ui.short(arg)
 		local world = workspace:FindFirstChild("World")
 		local arena = world and world:FindFirstChild(string.format("Zone%02d", v.info.zone))
 		local sign = arena and arena:FindFirstChild("CashOutSign")
-		local label = sign and sign:FindFirstChildWhichIsA("TextLabel", true)
-		if label then
-			v.cashSign = label
-			v.cashSignOriginal = label.Text
-			label.Text = `CASH OUT\n{payout} COINS`
+		local board = SignText.find(sign)
+		local detail = board and board:FindFirstChild("Detail1")
+		if board and detail and detail:IsA("TextLabel") then
+			v.cashSign = board
+			v.cashSignOriginal = detail.Text
+			SignText.setLine(board, "Detail1", `{payout} COINS`)
+			SignText.setState(board, true)
 		end
 		objective.Text = if v.info.finalZone
 			then `Cash out to bank {payout} coins`

@@ -1,5 +1,76 @@
 # Mold Evolution playtest handoff
 
+## Start here: Selim, 6 December 2026
+
+Everything below this section is history. This section is what you need now.
+
+### What changed since your last pass
+
+- **World 2, Planet Sterilia, is in and playable.**
+  - Clear Zone 20, then walk into the World Portal in Zone 20's far wall to reach the World 2 hub (Spore Pod Colony).
+  - World 2 has zones 21-40, and its hub shop sells molds 11-20.
+  - The Teleport menu has a tab for each world.
+  - Theme: `Roblox/Design/Mold Evolution World 2 theme.md`.
+- **All World 2 art exists.** Lord's Claude built it in Blender with your kit, in new `_w2` files only. Your own build files were not touched.
+  - Arenas: `assets/zone_arena/_build/arenas_w2*.py` and `hub2_ground.py`
+  - Portals: `assets/zone_portal/_build/portals_w2.py`
+  - Hub stations, shop and World Portal: `assets/hub/_build/hub2.py`
+  - Units: `assets/unit/_build/units_w2*.py` (characters listed in `assets/unit/README.md`)
+  - Effects: `assets/effect/_build/effects_w2.py` and `assets/effect/install_effects_w2.luau`
+  - It is imported into the art place and into the playtest place.
+- **Hub pass (4 December).** Floating signs, a 2×5 mold shop, a brighter palette (`Shared/Config/HubPalette.luau`), and the Teleport Station in the old VIP corner. Details are in "Lord's hub pass, 4 December" below.
+
+### How to play it
+
+1. Pull `main` and open `playtest/MoldEvolution-Combined-Handoff.rbxl` in Studio.
+2. Press Play. Output should show `BUILD combined-handoff` for both server and client, and "0 placeholders".
+3. To jump straight to World 2, run these in the server Command Bar:
+   ```lua
+   game.ServerStorage.DevCommand:Invoke("clear", 20) -- opens World 2
+   game.ServerStorage.DevCommand:Invoke("world", 2)  -- go to its hub
+   game.ServerStorage.DevCommand:Invoke("zone", 21)  -- start a run in Zone 21
+   game.ServerStorage.DevCommand:Invoke("mold", 11)  -- own and wear mold 11
+   ```
+4. The full check list is section 10 of `PLAYTEST.md`. It all passed on 6 December.
+
+### Your to-do, in order
+
+1. **Review the World 2 art in game:** hub, World Portal, portals, arenas 21-40, units 21-40 and effects `fx_21`-`fx_40`. For each piece, do one of these:
+   - approve it;
+   - change its `_w2` build file;
+   - replace it with your own model under **the same ID**.
+
+   When a row is right, set its `status` in `design/asset_manifest.csv` to `review` and tell Lord. Lord sets `final` after checking it in game. Today every World 2 row is `in_progress` with you as owner.
+2. **Approve or replace `hub_teleport_station`.** It is from the 4 December pass and is still waiting on you.
+3. **UI fixes, all in your lane:**
+   - In the Teleport menu, the World 2 tab text "PLANET STERILIA (LOCKED)" runs past the right edge of its tab. It only shows before Zone 20 is cleared.
+   - In both hubs, the HATCH SPORES title sits on top of the EGG 2 sign.
+   - `ui_teleport` has no designed shell yet. It is still a placeholder row and the menu uses the built-in look.
+   - `assets/ui/_build/juice.luau` still has the "ambiguous syntax" lines (116-123, `(inst :: X).Prop = ...`), so the shell animations do not run. The fix is described under "Selim's UI shells are now used in game" below.
+4. **Check the HUD and menus on a phone layout** (Studio Device Emulator). Nobody has checked this yet.
+5. **Sound is on hold.** Lord said not to add sound yet. The 16 `sfx_*` and `music_*` rows stay `placeholder` until he asks.
+
+### If you rebuild or re-import a model
+
+- Keep the ID, the pivot and the facing. Then the code needs no change.
+- Import 3D in Studio has traps. See `Roblox/References/Skills/mold-evolution-world-builder/references/world2-build-log.md`, "Studio pass":
+  - do one pack per Studio session;
+  - untick "Upload to Roblox";
+  - run `assets/_kit/install_assets.luau` after each pack.
+- Is a rebuilt model's floating bits (motes, bubbles, sparkles) different now? Tell Lord. His Claude re-measures them for `src/client/SparkleParts.luau`, which is code (Lord's lane). `scripts/measure_sparkles.luau` does the measuring.
+
+### What is left for the game (not yours)
+
+- **Lord: balance.**
+  - World 2's coin payouts and mold prices are placeholders, and far apart: one Zone 21 clear buys the whole World 2 shop.
+  - From Zone 33 on, payouts are too big to count coins exactly.
+  - Egg prices and spore power are still to be decided.
+- **Lord: Robux.** Every product and gamepass ID in `Monetization.luau` is still 0, and the prices are placeholders.
+- **Both of you, once the place is published:** a multiplayer test and a test that progress saves.
+- **Later:** sound, then a publish.
+
+---
+
 30 November 2026 · Build m2
 
 The m2 commit on this branch is the build I played. The list below is for the next pass. Start with [the reference recording](Roblox/References/Videos/30.11.2026_00.47.08_REC.mp4). The hub and stage gate are around 0:04–0:09, the arena and cash-out are around 0:10–0:34, and the hub, egg area and tiered displays are around 0:35–0:50. Use the recording for layout and pacing, with Mold Evolution's own art.
@@ -180,3 +251,88 @@ Checked in Studio Play: no middle text in the hub; Zone 1 and 3 show the left bo
 - **Auras:** solid shaded disc per mold (`src/client/MoldThemes.luau`) with per-mold particles. **Moving sparkles:** `SparkleController` animates the floating bits baked into the voxel models (list in `SparkleParts`, re-measure with `scripts/measure_sparkles.luau`).
 - **Teleport Station is back (Selim asked for it).** It is your 30 November teleport, restored and given a place in the hub: `hub_teleport_station` stands beside the walk just before the Zone 1 gate (placeholder, new manifest row), and the HUD TELEPORT tile opens the same menu. Zones 2-20; a zone opens once the zone before it was cleared in any run; paying starts a fresh run there with nothing at stake (a disinfect retries from the entrance, like Zone 1). Server: `TeleportZone` remote in `ZoneService`, rules in `Economy.teleportPrice` / `Economy.canTeleport` (specs back in `tests/Economy.spec.luau`). Price = `GameConfig.teleport.priceFactor` (placeholder 1) x the zone before's base clear payout. CLAUDE.md now says runs can start at a later zone through the station and coins also pay for it. **Lord:** please confirm the rule and tune the price, and move it into the sheet when the Params tab gets a row for it.
 - Checked in Studio: station prompt and HUD tile open the menu, locked zones show "CLEAR ZONE N TO UNLOCK", buying Zone 3 took 467 coins and started the Zone 3 run at its entrance, and the tile hides during the run.
+
+### Lord's hub pass, 4 December
+
+- **Signs are floating text now.** No boxes or plates behind world signs. Names stay white with a black outline. The state line is **green** when the thing is available to you and **red** when it is not:
+  - molds: price, or Owned / Equipped / Free (green if owned or affordable)
+  - training pads: rebirths needed
+  - eggs: price
+  - the cash-out pad: red until you clear the zone, then green with the payout
+  
+  Code: `Shared/SignText` builds them and `SignController` colours them per player from their own state. The server tags each sign `StudSign` with a `SignKind` attribute.
+- **Only molds 1 to 10 are in the game for now.** `GameConfig.molds.activeCount = 10`, read through the new `Core/Molds` (shop, inventory, aura size, dev commands, effects). Molds 11 to 20 stay in the sheet, the manifest and the art place, untouched, for later. A save wearing a parked mold switches to its best owned active mold. Aura size now runs from mold 1 to mold 10.
+- **Mold shop: 2 rows of 5,** read left to right from the main walk, cheapest nearest spawn; the back row is raised on a riser. Layout numbers are in `GameConfig.hub.moldShop`.
+- **Hub recolour.** Bright, vibrant colours from a colour-theory pass, saved to the vault as [Mold Evolution color theory](Roblox/Design/Mold%20Evolution%20color%20theory.md) for anything designed from now on:
+  - mold shop: violet deck, hot-pink plinths
+  - training: aqua deck, white pad rims, vivid tier-coloured pads
+  - eggs: sunny yellow and orange garden
+  - cliffs: soft periwinkle so they recede
+  
+  All colours are in `Shared/Config/HubPalette.luau`. Lighting was retuned in `default.project.json`: brighter, colour correction saturation 0.2, lighter bloom, thin haze.
+- **Teleport Station replaces the VIP stand** in the back-left corner (`GameConfig.hub.teleport`, facing the plaza). VIP is sold only in the in-game store. The VIP Spore Altar training pad stays. The station is a new Blender model, `assets/hub/_build/hub_teleport.py` (Selim's kit, his files untouched). It has:
+  - an indigo hex dais with gold trim and a gold TELEPORT nameplate
+  - a glowing rune pad and three curved pylons with crystals
+  - a glass beam with a light spiral
+  - three warp rings and an orb crown
+  - floor chevrons
+  
+  12,400 triangles, 14 × 13 × 16 studs. In game, `SpinController` (list in `SpinParts`) spins the rings and spiral locally with a gentle bob and adds a rising particle column. `SparkleParts` animates its motes. The prompt and the HUD tile open the same Teleport menu.
+- **Disinfected = back to the hub,** in every zone. The run ends, unbanked coins are lost, and the screen says DISINFECTED! with the coins lost or "BACK TO THE HUB". The Zone 1 retry and its countdown ring are gone. CLAUDE.md and PLAYTEST 4.8 are updated.
+
+**For Selim:**
+- `hub_teleport_station` is in the art place (`MoldEvolution-art.rbxl`) and in the manifest as `in_progress`. I made it for Lord in Blender with your kit. Approve it, tweak `hub_teleport.py`, or replace it under the same ID.
+- The meshes were uploaded with Studio's Import 3D to the account signed into Studio on Lord's PC.
+- `hub_vip_area` is no longer placed. Its art and manifest row stay.
+- The hub colours moved to `HubPalette`. Change colours there, following the vault note.
+
+**Checks:** all gates green (`python scripts/check.py`). Seen in Studio Play:
+- mold signs: white names, red prices you cannot afford, green EQUIPPED
+- the 2 × 5 shop from the walk
+- training signs in green and red
+- a death in Zone 4 landing at the hub spawn with "DISINFECTED! / BACK TO THE HUB"
+- the recoloured hub
+- the Teleport Station: spinning rings, the particle column and sparkles, the TELEPORT sign; its prompt opens the Teleport menu
+- no new script errors (the old `rbxassetid://203785492` content warning is still there)
+
+Not checked on a phone layout.
+
+### World 2: Planet Sterilia, 5 December
+
+Built from the approved theme (`Roblox/Design/Mold Evolution World 2 theme.md`) and decisions D1-D10 in CLAUDE.md. Everything below was built and checked **headlessly on this PC**: no Studio, no playtest. Lord and Selim run the playtest (PLAYTEST section 10).
+
+**Rules and code**
+- `GameConfig.worlds` lists both worlds: zones, molds, origin and hub prefix. World 2 is zones 21-40 and molds 11-20 at origin (4000, 0, 0). Pure rules are in `Core/Worlds`. `Core/Molds` and `Core/Aura` are world-aware: aura runs from mold 1 to mold 20, and recommended tiers are global (zones 21-22 recommend mold 11, ..., zone 40 recommends mold 20).
+- Sheet: Zones rows 21-40 and a `World` column. The health curve is a placeholder (D8): **Lord retunes it**.
+- `WorldService` builds both hubs from the World 1 layout, offset by the origin. Each hub has its own spawn, shop (its world's 10 molds), eggs, pads and Fuse, Rebirth and Teleport stations. World 2 uses the World 2 palette (`HubPalette.forWorld`).
+- **World Portal** (D1): in Zone 20's far wall. Once Zone 20 is cleared, walking in banks the cleared run's payout and goes to the World 2 hub. The server checks it.
+- **Teleport Station world switch** (D7): world tabs, free hub travel (`TravelWorld` remote), and the selected world's zones. Locked worlds show what opens them.
+- Death and cash-out return the player to the hub of their current world. Respawn uses `RespawnLocation`, with a server fallback move.
+- Server checks: World 2 gates, the shop (World 2 molds need World 2 open) and `zonesCleared` (rises one zone at a time).
+- Dev command: `world <n>`.
+- Specs: `tests/Worlds.spec.luau` (10 tests). `python scripts/check.py` is green (89 tests).
+
+**Art (procedural Blender on Selim's kit, new `_w2` build files only)**
+- Arenas 31-40 and `hub2_ground`: built, voxel pass, reviewed in the local viewer and on the contact sheet.
+- Arenas 21-30: built, voxel pass, reviewed on the contact sheet.
+- Portals 21-40, the hub2 stations and mold shop, and the World Portal: same footprint, pivot and facing as the World 1 pieces; spinning rings and sparkles registered.
+- Units `unit_21`-`unit_40` (60, small / medium / boss): built, voxel pass, reviewed on `assets/unit/previews/_all_w2.png` and the voxel sheet. Every part is under 20,000 triangles (largest 19,000 after the voxel pass). Characters are listed in `assets/unit/README.md`.
+- Attack effects `fx_21`-`fx_40`: `assets/effect/install_effects_w2.luau`, previews in `assets/effect/previews`.
+
+**Studio pass (5-6 December, Lord's PC, where Studio is allowed):** the `_w2` voxel GLBs are imported into `MoldEvolution-art.rbxl` and installed (hub 7, units 60, portals 20, arenas 20, every MeshId `rbxassetid://`), and the 20 attack effects are installed. How it went and what to avoid: `Roblox/References/Skills/mold-evolution-world-builder/references/world2-build-log.md`.
+
+### World 2 playtest and handoff place, 6 December
+
+- **Combined place rebuilt** from the art place: `playtest/MoldEvolution-Combined-Handoff.rbxl` now carries both worlds' art (381 assets, 0 placeholders at boot). `scripts/package_place.luau` checks the two-world minimums (units 120, portals 40, arenas 40, hub 14, effects 46).
+- **World 2 sparkles measured** in Studio (`SparkleParts`). The measure script now counts a piece as floating only when its centre **and** its six outermost vertices are clear of the rest of the model, so crowns, visors and cones glued at one edge stop showing up. A few hits are left out by design: the glass ground rings under units 25, 32 and 39, the crystal ring round the Zone 40 boss, the teleport station's spinning warp ring (already in `SpinParts`), the rebirth station's white orb (off-centre, it would drift out of its ring) and the hub floor (World 1's floor has none either). `hub_world_portal` keeps its designed motes.
+- **PLAYTEST section 10 run in Studio Play on the combined place: all pass.** See the results log.
+- **Sound:** none added, on purpose (Lord, 6 December). Sounds stay as logging no-ops.
+
+**For Lord (numbers, your call):**
+- World 2's placeholder curve is far off the mold ladder. Zone 21 pays 104B coins per clear, and the Zone 21 teleport costs 37.8B, but mold 20 costs only 30B, so the whole World 2 shop is bought after one clear.
+- From Zone 33 on, the payout is above 2^53 (about 9.0e15), the largest whole number a Luau number holds exactly. Coins there stop counting in single coins. Zone 40 pays 2.3e19.
+- Retune the Zones and Molds tabs (D8) before shipping.
+
+**For Selim (UI, small):**
+- In the Teleport menu, "PLANET STERILIA (LOCKED)" runs past the right edge of its tab.
+- In both hubs, the HATCH SPORES title sits on top of the EGG 2 sign.

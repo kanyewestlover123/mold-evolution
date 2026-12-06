@@ -28,6 +28,7 @@ export type EventName =
 	| "TrainingTap" -- () bonus rep on the current pad
 	| "LeaveZone" -- ()
 	| "TeleportZone" -- (zone: number) start a paid run at a later zone (Teleport Station)
+	| "TravelWorld" -- (world: number) go to an opened world's hub (Teleport Station world switch)
 	| "BuyProduct" -- (kind: string) "vip" | "hatch3x" | "autoHatch" | "slotFill" | "trainingBoost" | "coinBoost"
 	-- server -> client
 	| "State" -- (snapshot) everything the HUD shows
@@ -55,6 +56,7 @@ local ALL: { EventName } = {
 	"TrainingTap",
 	"LeaveZone",
 	"TeleportZone",
+	"TravelWorld",
 	"BuyProduct",
 	"State",
 	"FightStart",

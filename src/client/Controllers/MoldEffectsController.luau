@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Aura = require(Shared.Core.Aura)
-local Balance = require(Shared.Config.Balance)
+local Molds = require(Shared.Core.Molds)
 local GameConfig = require(Shared.Config.GameConfig)
 local Effects = require(script.Parent.Parent.MoldEffects)
 local MoldThemes = require(script.Parent.Parent.MoldThemes)
@@ -815,7 +815,7 @@ function MoldEffectsController.start()
 			and not player:GetAttribute("ZoneExitOpen")
 		local target = if inCombat and Effects.auraContact then 1 else 0
 		contact += (target - contact) * (1 - math.exp(-8 * dt))
-		local rank = (tier - 1) / math.max(1, #Balance.molds - 1)
+		local rank = (tier - 1) / math.max(1, Molds.count - 1)
 		local spin = now * (0.52 + rank * 0.37)
 
 		-- Shaded disc: the light side turns slowly, the rim brightens on contact.

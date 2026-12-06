@@ -5,23 +5,22 @@ local Balance = if script
 local GameConfig = if script
 	then require(script.Parent.Parent.Config.GameConfig)
 	else require("../Config/GameConfig")
+local Molds = if script then require(script.Parent.Molds) else require("./Molds")
+local Worlds = if script then require(script.Parent.Worlds) else require("./Worlds")
 
 local Aura = {}
-local tiers: { [string]: number } = {}
-for i, mold in Balance.molds do
-	tiers[mold.id] = i
-end
-
+-- Aura size runs over the active molds of every world (Core/Molds, D4): mold 1
+-- is the smallest, the last active mold (mold 20) the largest.
 function Aura.tier(moldId: string): number
-	return tiers[moldId] or 1
+	return Molds.tier(moldId) or 1
 end
 
 function Aura.radius(tier: number): number
 	local player = GameConfig.player
 	return player.minAuraRadius
 		+ (player.auraRadius - player.minAuraRadius)
-			* (math.clamp(tier, 1, #Balance.molds) - 1)
-			/ (#Balance.molds - 1)
+			* (math.clamp(tier, 1, Molds.count) - 1)
+			/ math.max(1, Molds.count - 1)
 end
 
 -- The aura reaches the enemy's body as soon as their ground footprints touch.
@@ -30,8 +29,17 @@ function Aura.overlaps(dx: number, dz: number, auraRadius: number, unitRadius: n
 	return dx * dx + dz * dz <= reach * reach
 end
 
+-- Each world's zones step through that world's molds, one mold per
+-- zonesPerMoldStep zones: zones 1-2 suggest mold 1, zones 21-22 mold 11. Tiers are
+-- global, so a World 1 mold in World 2 is many tiers under (D3).
 function Aura.recommendedTier(zone: number): number
-	return math.ceil(zone / GameConfig.fight.zonesPerMoldStep)
+	local w = Worlds.ofZone(zone)
+	local def = w and Worlds.get(w)
+	if not def then
+		return math.ceil(zone / GameConfig.fight.zonesPerMoldStep)
+	end
+	local inWorld = zone - def.firstZone + 1
+	return def.firstMold - 1 + math.ceil(inWorld / GameConfig.fight.zonesPerMoldStep)
 end
 
 -- Estimate a full clear and a boss kill using the same DPS conversion as combat.

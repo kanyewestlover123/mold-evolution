@@ -76,7 +76,7 @@ In either test, confirm the server and client build stamps and check that the mo
 | 4.5 | Zone 1 at suggested IS | The boss takes about eight seconds of sustained aura contact. Collision damage still applies if you touch it. |
 | 4.6 | Infect | Empty bar removes a unit and grants XP. The coin balance stays the same throughout the fight. |
 | 4.7 | Collision and health | Touching a unit costs health and grants short invulnerability. There is no regeneration during the fight. |
-| 4.8 | First-zone disinfection | Return to the entrance with full health. Already infected units stay gone and survivors refill. |
+| 4.8 | Disinfection | In any zone, including Zone 1, the run ends and you return to the hub with full health after the DISINFECTED! text. |
 | 4.9 | Clear | The last infection updates highest cleared zone. The payout appears on the pad and the next gate opens without a popup. |
 | 4.10 | Cash out | Stepping onto the gold pad pays the shown amount once and returns you to the hub. |
 | 4.11 | Continue | The next gate shows recommended IS and the amount at risk. Clearing the next zone replaces the previous offer. |
@@ -132,6 +132,23 @@ In either test, confirm the server and client build stamps and check that the mo
 | 9.1 | Save on leave | Stop, Play again: coins, molds, spores, zones, purchases are back |
 | 9.2 | Offline mode | With API access off, a single warning and play continues |
 
+## 10. World 2: Planet Sterilia
+
+Dev shortcuts (Studio command bar, server view): `DevCommand:Invoke("clear", 20)` opens World 2, `("world", 2)` goes to its hub, `("zone", 21)` starts a run in Zone 21, `("mold", 11)` wears mold 11.
+
+| # | Check | Pass when |
+| --- | --- | --- |
+| 10.1 | Portal closed | In Zone 20 before any Zone 20 clear: the far-wall World Portal sign is red "Clear Zone 20 to open"; walking in says "Clear Zone 20 to open the portal." and nothing else happens |
+| 10.2 | Portal open | Clear Zone 20, walk into the portal without cashing out: the payout is banked ("Banked N coins."), then "Welcome to Planet Sterilia!" and you stand in the World 2 hub facing its gate |
+| 10.3 | Hub layout | From the World 2 spawn: mold shop deck on the left (molds 11-20, 2 rows of 5, cheapest nearest spawn), training on the right, eggs behind, Fuse / Rebirth / Teleport in the back corners, teal floor and lavender cliffs |
+| 10.4 | Stations | World 2's eggs hatch, its Fuse Station fuses, its Rebirth Station rebirths, its training pads train (same tiers as World 1) |
+| 10.5 | Zone 21 run | The hub gate shows ZONE 21 - CRASH CRATER and is open; walk in, clear it, the next gate opens to Zone 22; cash out returns you to the **World 2** hub |
+| 10.6 | Death in World 2 | Get disinfected in Zone 21+: back to the **World 2** hub. Reset the character (Esc > Reset) in World 2: you respawn in the World 2 hub |
+| 10.7 | World switch | Teleport menu: two world tabs. World 2's tab says LOCKED before Zone 20 is cleared, and its hub row cannot be pressed. After: World 1 hub row takes you back to World 1, World 2 hub row takes you to World 2, both free. Zones 21-40 rows unlock one by one and cost coins |
+| 10.8 | Molds 11-20 | Buy and wear mold 11 in the World 2 shop: the aura grows; mold 20's aura is the largest; any owned mold can be worn in either world; the inventory shows all 20 |
+| 10.9 | Tiers | Zone 21-22 gates suggest mold tier 11, Zone 39-40 tier 20; wearing mold 10 in Zone 21 still drains units, only slower |
+| 10.10 | World 1 unchanged | World 1's hub, gates 1-20, cash-outs and teleports behave exactly as before |
+
 ## Results log
 
 Record each run: date, build stamp, who ran it, failures with the check number.
@@ -166,3 +183,19 @@ Known and left as is:
 - Verified that disinfection after continuing returned the player to the hub with their banked balance intact.
 - Checked 895 floor locations across the hub route and all 20 arenas.
 - Mobile touch, multiplayer and published DataStore persistence remain to be tested.
+
+### 2026-12-06, BUILD combined-handoff (World 2), Studio solo, run by Claude on Lord's PC
+
+Combined place packed from `MoldEvolution-art.rbxl`. Both build stamps show and boot reports 0 placeholders. Section 10 all pass:
+
+- 10.1-10.2: before the Zone 20 clear, walking into the World Portal keeps you in Zone 20. After the clear, it moves you to the World 2 hub at (4000, 3, 22).
+- 10.3: the World 2 hub matches World 1's layout from spawn, with a teal floor and lavender cliffs. The shop holds molds 11-20.
+- 10.4: in World 2, training gave +12 in 3 s on pad 1. Egg 1 hatched 3 times. The Fuse Station gave the copies message next to it and "Fuse at the Fuse Station" away from it. Rebirth 1 went through. Buying and wearing mold 11 worked.
+- 10.5: the gate shows ZONE 21 - CRASH CRATER. The run cleared and the next gate opened. Cash-out banked the payout and returned you to the World 2 hub.
+- 10.6: being disinfected in Zone 23 and a character reset both return you to the World 2 hub.
+- 10.7: both world tabs show. Before the Zone 20 clear, World 2 shows LOCKED with "Clear Zone 20 to open this world". The server refuses `TravelWorld(2)` and moves back a client that teleports itself into World 2. Once open, the hub rows travel both ways for free, and zone rows 21+ unlock one at a time with prices.
+- 10.8-10.9: aura radius is 7.5 on mold 1, 14.8 on mold 10, 15.7 on mold 11 and 23.0 on mold 20. Zones 21-22 recommend tier 11 and zones 39-40 tier 20. Mold 10 in Zone 21 deals half damage.
+- 10.10: World 1's Zone 1 run, clear and 170-coin cash-out still return you to the World 1 hub.
+- No script errors. Only the placeholder sound logs and the old `rbxassetid://203785492` warning appear.
+
+Not run: phone layout, multiplayer, DataStore persistence. Balance and UI notes are in HANDOFF (6 December).

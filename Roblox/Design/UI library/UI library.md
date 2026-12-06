@@ -24,7 +24,9 @@ Add a new piece like this: put its note and its screenshots (named `UI library -
 | ![[UI library - World signs.png\|200]] | [[World signs (Mold Evolution)]] | [[Stud UI kit (Mold Evolution)]] | 2026-12-02 |
 | ![[UI library - Icons.png\|200]] | [[Icons (Mold Evolution)]] | Shop UI tutorial references | waiting for review |
 
-Related: [[References]], [[S13 stud UI and juice]], [[Throw Seeds for Plants]]
+Colours for every piece: [[Mold Evolution color theory]].
+
+Related: [[References]], [[S13 stud UI and juice]], [[Throw Seeds for Plants]], [[Mold Evolution color theory]]
 
 ## Full UI remake: inventory (2026-12-02)
 

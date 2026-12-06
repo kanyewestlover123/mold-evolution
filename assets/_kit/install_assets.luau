@@ -32,6 +32,7 @@ local TYPES = {
 	{ "^zone_.+_portal$", "zone_portal" },
 	{ "^zone_", "zone_arena" },
 	{ "^hub_", "hub" },
+	{ "^hub2_", "hub" }, -- World 2 hub pieces (Lord, 4 December 2026)
 	{ "^mold_", "mold" },
 }
 
@@ -192,7 +193,7 @@ for id, list in groups do
 	end
 	model:PivotTo(CFrame.new())
 	local kind = typeOf(id) :: string
-	if kind == "zone_arena" or id == "hub_ground" then
+	if kind == "zone_arena" or id == "hub_ground" or id == "hub2_ground" then
 		local s = if kind == "zone_arena" then FLOOR.arena else FLOOR.hub
 		local floor = Instance.new("Part")
 		floor.Name = "Floor"
