@@ -293,7 +293,9 @@ function Assets.playMusic(id: string)
 end
 
 --- Play an effect at a part or attachment. A real effect is any Instance; its
---- ParticleEmitters are emitted once and it is cleaned up after `life` seconds.
+--- ParticleEmitters are emitted once and it is cleaned up after `life` seconds
+--- (default 3). Pass math.huge for an effect that lives as long as `at`: no
+--- timer is left waiting, and it goes when its owner is destroyed.
 --- Cosmetic: never errors. Returns the spawned effect (nil for a placeholder)
 --- so a long-lived effect can be destroyed early by its owner.
 function Assets.playEffect(id: string, at: Instance, life: number?): Instance?
@@ -309,9 +311,12 @@ function Assets.playEffect(id: string, at: Instance, life: number?): Instance?
 					d:Emit(d:GetAttribute("EmitCount") or 20)
 				end
 			end
-			task.delay(life or 3, function()
-				fx:Destroy()
-			end)
+			local seconds = life or 3
+			if seconds ~= math.huge then
+				task.delay(seconds, function()
+					fx:Destroy()
+				end)
+			end
 		else
 			logOnce("effect", id)
 		end

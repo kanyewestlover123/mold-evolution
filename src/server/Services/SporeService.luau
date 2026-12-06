@@ -110,7 +110,8 @@ local function hatch(player: Player, eggIndex: number, count: number, quiet: boo
 			reveal = Hatch.isReveal(spore.rarity, rarityOrder, GameConfig.hatch.revealFrom),
 		})
 	end
-	Assets.playSound("sfx_hatch")
+	-- Only the hatching player hears it (Assets.playSound on the server plays for everyone).
+	PlayerService.playSound(player, "sfx_hatch")
 	Net.server("Hatched"):FireClient(player, results, eggIndex)
 	DataService.changed(player)
 	return true
