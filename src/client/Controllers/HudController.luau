@@ -161,13 +161,15 @@ function HudController.start()
 	local stats = View.plate(root, "Stats", "Mold", size(12, 10), size(224, 56))
 	Ui.icon(stats, "infection", "", size(-10, -10), size(64, 64), color.green)
 	View.label(stats, "StrengthLabel", "STRENGTH", size(58, 5), size(150, 12), 14, nil, left)
+	-- Sits 4 px higher and a size smaller than the coins number so long values
+	-- ("1.25M") clear the tilted multiplier chip under them.
 	local strength = View.label(
 		stats,
 		"InfectionStrength",
 		"-",
-		size(58, 20),
+		size(58, 16),
 		size(158, 22),
-		39,
+		36,
 		color.text,
 		left
 	)

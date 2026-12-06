@@ -714,7 +714,8 @@ local function buildHub(worldIndex: number)
 			hub
 		)
 	end
-	marker("HatchSign", Vector3.new(0, y + 11, 56), "HATCH SPORES", 22, hub)
+	-- High enough to read above the egg signs (their tops are ~12.5 studs up) from the plaza.
+	marker("HatchSign", Vector3.new(0, y + 16, 56), "HATCH SPORES", 22, hub)
 	for i, e in Balance.eggs do
 		local stand = place(e.id, Vector3.new(18 - (i - 1) * 18, y + 0.3, 45), hub)
 		sign(

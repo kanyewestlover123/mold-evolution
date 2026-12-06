@@ -200,9 +200,9 @@ local function makeHighlight(model: Model): Highlight
 end
 
 local function showObjective(view: View)
-	local risk = if view.info.stake > 0 then `\n{Ui.short(view.info.stake)} coins at risk` else ""
-	local target = if view.remaining == 1 then "enemy" else "enemies"
-	objective.Text = `{view.remaining} {target} left{risk}`
+	local risk = if view.info.stake > 0 then `\n{Ui.short(view.info.stake)} COINS AT RISK` else ""
+	local target = if view.remaining == 1 then "ENEMY" else "ENEMIES"
+	objective.Text = `{view.remaining} {target} LEFT{risk}`
 	objective.TextColor3 = color.text
 end
 
@@ -276,7 +276,7 @@ local function onStart(info: any)
 	objectivePanel.Visible = true
 	healthPanel.Visible = true
 	drawHealth(info.maxHealth, info.maxHealth)
-	zoneTitle.Text = `Zone {info.zone} - {info.name}`
+	zoneTitle.Text = `ZONE {info.zone} - {string.upper(info.name)}`
 	Assets.playMusic(musicFor(info.zone))
 end
 
@@ -373,8 +373,8 @@ local function onEvent(kind: string, arg: any)
 			SignText.setState(board, true)
 		end
 		objective.Text = if v.info.finalZone
-			then `Cash out to bank {payout} coins`
-			else `Cash out {payout} coins\nor enter the next zone`
+			then `CASH OUT TO BANK {payout} COINS`
+			else `CASH OUT {payout} COINS\nOR ENTER THE NEXT ZONE`
 		objective.TextColor3 = color.yellow
 	end
 end

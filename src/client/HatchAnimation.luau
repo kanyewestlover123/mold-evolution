@@ -355,7 +355,7 @@ local function play(batch: Batch)
 		Ui.text(
 			plaque,
 			"Details",
-			`{result.rarity} - +{Ui.short(rarity.power)} POWER`,
+			`{string.upper(result.rarity)} - +{Ui.short(rarity.power)} POWER`,
 			size(6, 33),
 			UDim2.new(1, -12, 0, 22),
 			17
