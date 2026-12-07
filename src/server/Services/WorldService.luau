@@ -33,7 +33,7 @@ local world: Folder
 WorldService.moldStands = {} :: { [string]: Model }
 -- Every hub has its own eggs, training pads and stations (D6): one entry per hub.
 WorldService.eggStands = {} :: { { index: number, world: number, stand: Model } }
-WorldService.trainingPads = {} :: { { key: string, world: number, pad: BasePart } }
+WorldService.trainingPads = {} :: { { key: string, world: number, pad: BasePart, display: Model } }
 WorldService.cashPads = {} :: { [number]: BasePart }
 WorldService.stations = {
 	fuse = {} :: { Model },
@@ -646,8 +646,12 @@ local function buildHub(worldIndex: number)
 			P.vivid(tint),
 			training
 		)
-		table.insert(WorldService.trainingPads, { key = key, world = worldIndex, pad = pad })
 		local display = trainingDisplay(id, pad, rank, tint)
+		display:SetAttribute("Accent", tint) -- colours the absorb orbs (AbsorbController)
+		table.insert(
+			WorldService.trainingPads,
+			{ key = key, world = worldIndex, pad = pad, display = display }
+		)
 		sign(display, lines, nil, 13, 60, 1.6, {
 			SignKind = "training",
 			RebirthsNeeded = rebirthsNeeded,

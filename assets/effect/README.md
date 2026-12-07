@@ -13,6 +13,12 @@ finds them. Running it again is safe.
 **Nothing to upload.** Every texture is one of Roblox's built-in particle textures
 (`rbxasset://textures/particles/...`), so the effects work the moment they are installed.
 
+## Training absorb pieces
+
+`install_effects_train.luau` builds the training animation's orb, trail, ring flash, landing pop and
+blip (`fx_train_*`, `sfx_train_absorb`). It is written by hand, not generated. Its header says what
+the game expects from each piece.
+
 ## How an effect works
 
 The game clones the effect into a part (a unit's PrimaryPart, or the character's root), calls

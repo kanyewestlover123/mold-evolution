@@ -36,6 +36,7 @@ for _, name in
 		"HudController",
 		"FightController",
 		"MoldEffectsController",
+		"AbsorbController",
 		"SparkleController",
 		"SpinController",
 		"ExpeditionController",

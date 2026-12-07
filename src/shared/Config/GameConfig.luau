@@ -109,6 +109,33 @@ GameConfig.training = {
 	padSize = 12,
 }
 
+-- Absorb animation (Core/Absorb, client AbsorbController): looks only, never strength.
+-- One wave of orbs per gain the server confirms. The VIP altar looks like the top tier.
+GameConfig.absorb = {
+	orbs = { 2, 3, 5, 6, 7, 8, 9, 10, 12, 14 }, -- per tier
+	orbSize = { 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.95, 1.05, 1.15 }, -- studs
+	trailTier = 4, -- orbs leave trails from this tier
+	bigTier = 8, -- ring flash and screen shake from this tier
+	maxInFlight = 24,
+	-- Gains closer together than this share one wave's worth of orbs. Just under the
+	-- passive second, so standing still always gets the full wave.
+	busySeconds = 0.9,
+	launchDelay = 0.06, -- after the object starts to squash
+	stagger = 0.13, -- longest gap between two orbs of a wave
+	streamSeconds = 0.5, -- the whole wave leaves within this
+	flightSeconds = 0.42,
+	swell = 0.06, -- the mold grows by this share when an orb lands
+	swellRise = 0.04,
+	swellFall = 0.12,
+	mergeSeconds = 0.09, -- landings closer than this share one pulse and one blip
+	squash = 0.2, -- how far the object flattens
+	squashSeconds = 0.4,
+	shakeStuds = 0.07,
+	shakeSeconds = 0.16,
+	pitchLow = 0.9, -- blip playback speed at tier 1
+	pitchHigh = 1.7, -- and at the top tier
+}
+
 -- Worlds (CLAUDE.md "World 2: Planet Sterilia", approved by Lord 4 December 2026).
 -- Every world copies World 1's structure: a hub with the same layout and 20 zones
 -- of 7 units. Zones are numbered globally (World 2 is zones 21-40, the sheet's

@@ -7,6 +7,7 @@
 --   Assets.ui(id)             -> GuiObject clone, or a plain labelled Frame.
 --   Assets.playSound(id, at?) -> plays the real Sound, or logs the ID once.
 --   Assets.playEffect(id, at) -> plays the real effect, or logs the ID once.
+--   Assets.piece(id)          -> clone of a real effect or sound to pool, or nil.
 --   Assets.ensurePlaceholders() (server, at boot) fills ReplicatedStorage/Assets
 --                                with a placeholder for every manifest ID that
 --                                has no real asset. It never replaces anything.
@@ -325,6 +326,17 @@ function Assets.playEffect(id: string, at: Instance, life: number?): Instance?
 		warn(`[Assets] effect {id} failed: {err}`)
 	end
 	return spawned
+end
+
+--- A clone of a real effect or sound for a caller that pools it instead of
+--- playing it once. nil (and logged once) while it is a placeholder.
+function Assets.piece(id: string): Instance?
+	local inst = stored(id)
+	if inst and inst:GetAttribute(PLACEHOLDER_ATTR) ~= true then
+		return inst:Clone()
+	end
+	logOnce("piece", id)
+	return nil
 end
 
 --- Server only: make sure every model-type manifest ID has something at

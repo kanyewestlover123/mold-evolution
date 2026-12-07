@@ -41,7 +41,7 @@ export type EventName =
 	| "AutoHatch" -- (eggIndex: number | nil) auto-hatch is running on that egg, or stopped
 	| "Notify" -- (text) short message for the player
 	| "Sfx" -- (soundId) a sound only this player hears (purchase, rebirth)
-	| "TrainingGain" -- (strength gained this second: number) display only
+	| "TrainingGain" -- (amount: number, pad: string, display: Model) one confirmed gain, display only
 
 local ALL: { EventName } = {
 	"EquipMold",

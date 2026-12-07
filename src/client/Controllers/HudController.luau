@@ -292,42 +292,6 @@ function HudController.start()
 	)
 	offline.Visible = false
 	local previousTrained: number?
-	local gainBillboard: BillboardGui?
-	local function gain(amount: number)
-		local character = player.Character
-		local part = character and character:FindFirstChild("HumanoidRootPart")
-		if not (part and part:IsA("BasePart")) then
-			return
-		end
-		if not gainBillboard or gainBillboard.Parent ~= part then
-			local board = Instance.new("BillboardGui")
-			board.Name = "TrainingGain"
-			board.Size = size(132, 84)
-			board.AlwaysOnTop = true
-			board.Parent = part
-			gainBillboard = board
-		end
-		local mold = character and character:FindFirstChild("MoldBody")
-		local height = 3.2
-		if mold and mold:IsA("Model") then
-			local bounds, extent = mold:GetBoundingBox()
-			height = math.max(height, bounds.Y + extent.Y / 2 - part.Position.Y + 1.1)
-		end
-		gainBillboard.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
-		-- One pop a second: pop in lime, rise, fade before the next one lands.
-		StudMotion.floatText(
-			gainBillboard,
-			`+{Ui.short(amount)}`,
-			UDim2.new(0.5, 0, 0, 58),
-			size(132, 42),
-			Color3.fromHex("B6FF6E"),
-			function(label)
-				Theme.type(label, 42)
-			end
-		).Name =
-			"FloatingGain"
-		Ui.pop(strength)
-	end
 	ClientState.onChange(function(s)
 		level.Text = tostring(s.level)
 		xp.Text = `{Ui.short(s.xp)} / {Ui.short(s.xpToMax)}`
@@ -358,22 +322,11 @@ function HudController.start()
 		accept.Text = if s.canRebirth then "REBIRTH!" else `NEED LEVEL {requiredLevel}`
 		accept.Interactable = s.canRebirth
 		offline.Visible = s.offline == true
-		-- Bonus clicks only bump the counter; the "+N" pop comes once a second
-		-- from the server (TrainingGain below).
+		-- The "+N" itself floats up from the training object (AbsorbController).
 		if previousTrained and s.trainedIS > previousTrained then
 			Ui.pop(strength)
 		end
 		previousTrained = s.trainedIS
-	end)
-	task.spawn(function()
-		local remote = Net.client("TrainingGain")
-		if remote then
-			remote.OnClientEvent:Connect(function(amount: unknown)
-				if typeof(amount) == "number" and amount > 0 then
-					gain(amount)
-				end
-			end)
-		end
 	end)
 	local toastPanel =
 		View.plate(root, "Notification", "Purple", at(0.5, -213, 1, -54), size(426, 42))

@@ -56,6 +56,7 @@ Gain per rep  = pad tier x training boost x Multiplier
 ```
 
 - `Trained` grows while standing on an unlocked pad. Each second grants four training reps. Click or tap to add one rep at a time, up to two per second. A rep scales with pad tier, training boost and the multiplier. **Only training raises strength.** Molds, spores, rebirths and VIP never add strength directly; they raise the multiplier, so each rep is worth more. Strength and the multiplier are shown to the player.
+- Each confirmed gain plays the **absorb animation**: orbs fly from the training object into the mold, and one green "+N" floats up (`Core/Absorb`, `GameConfig.absorb`). Looks only.
 - `MoldMultiplier` is the multiplier of the mold the player wears. Mold multipliers are visible in the shop and inventory.
 - `SporePower` is the sum of equipped spores' power, including Gold (x2) and Rainbow (x4) versions.
 - `Level` comes from XP earned by infecting units. Level adds **no** strength: it only gates rebirth, so clearing zones never raises IS. The level cap is the current rebirth target: 100 before the first rebirth, then 125, 175, 225 (+50 per rebirth).

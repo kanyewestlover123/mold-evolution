@@ -6,6 +6,12 @@ Everything below this section is history. This section is what you need now.
 
 ### What changed since your last pass
 
+- **Training absorb animation (7 December, Lord's spec).** Every gain the server confirms squashes the training object and streams glowing orbs from it into the mold. The mold swells about 6% as orbs land, with a spark and a blip, and one green "+N" floats up from the object.
+  - Tiers 1-3: 2 to 5 plain orbs. Tiers 4-7: 6 to 9 with trails. Tiers 8-10: 10 to 14 big ones with trails, a ring flash and a very slight screen shake. The VIP altar is tier 10 in gold.
+  - Clicking fast splits one wave's orbs between the gains and merges the pulses. Pulses restart, so the mold never balloons.
+  - It replaces the old "+N" over your head and the floor waves and sparks around the mold. The mold's hop stays. Only you see your own orbs.
+  - New assets: `fx_train_orb`, `fx_train_trail`, `fx_train_ring`, `fx_train_pop` and `sfx_train_absorb`, built by `assets/effect/install_effects_train.luau`. Its header says what each piece must be if you replace one under the same ID.
+  - Tuning is `GameConfig.absorb`, the rules are `Core/Absorb`, and the drawing is `AbsorbController`.
 - **World 2, Planet Sterilia, is in and playable.**
   - Clear Zone 20, then walk into the World Portal in Zone 20's far wall to reach the World 2 hub (Spore Pod Colony).
   - World 2 has zones 21-40, and its hub shop sells molds 11-20.
@@ -57,7 +63,7 @@ Everything below this section is history. This section is what you need now.
    - `ui_teleport` has no designed shell yet. It is still a placeholder row and the menu uses the built-in look.
    - `assets/ui/_build/juice.luau` still has the "ambiguous syntax" lines (116-123, `(inst :: X).Prop = ...`), so the shell animations do not run. The fix is described under "Selim's UI shells are now used in game" below.
 4. **Check the HUD and menus on a phone layout** (Studio Device Emulator). Nobody has checked this yet.
-5. **Sound is on hold.** Lord said not to add sound yet. The 16 `sfx_*` and `music_*` rows stay `placeholder` until he asks.
+5. **Sound is on hold, except the training blip** (`sfx_train_absorb`), which Lord asked for. Lord said not to add other sound yet. The other 16 `sfx_*` and `music_*` rows stay `placeholder` until he asks.
 
 ### If you rebuild or re-import a model
 
