@@ -169,7 +169,8 @@ Server Command Bar helpers: `game.ServerStorage.DevCommand:Invoke("playtime", 60
 - [ ] 11.4 Gift 10 is a Gold Legendary and gift 12 is a Mythic.
 - [ ] 11.5 During a run the CLAIM buttons are grey and the server refuses claims.
 - [ ] 11.6 After `newgifts`, ready gifts you had not opened are added once and the countdown restarts at 5:00.
-- [ ] 11.7 In a place that saves: leave and rejoin. Time played and opened gifts are kept.
+- [ ] 11.7 In a place that saves: leave and rejoin. Time played, opened gifts and boost time left are kept.
+- [ ] 11.8 Gifts 1, 5, 7 and 11 start timed boosts. Each shows a countdown beside the strength plate, and training, cash-out or XP goes up by that much until it ends. `Invoke("skipboosts", 4)` runs them down by 4 minutes.
 
 ## Results log
 
@@ -252,3 +253,11 @@ Not run: phone layout and multiplayer. How the blip sounds needs a listen: only 
 - No script errors. Only the placeholder sound logs and the old `rbxassetid://203785492` warning appear.
 
 Not run: 11.7 (Studio does not save this place) and multiplayer.
+
+### 2026-12-07, timed boost gifts, Studio solo, run by Claude on Lord's PC
+
+- 11.8: at the Petri Dish, training went from 4 to 8 a second with gift 1, then 12 with gift 11. When the 3x ended the 2x carried on, then training was back to 4.
+- A Zone 1 clear with both boosts offered 340 coins (170 without) and gave 170 XP (85 without).
+- No script errors.
+
+Not run: 11.7 and the boost plates on a phone.

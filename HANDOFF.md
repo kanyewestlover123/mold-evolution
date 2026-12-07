@@ -7,7 +7,8 @@ Everything below this section is history. This section is what you need now.
 ### What changed since your last pass
 
 - **Playtime gifts (7 December, Lord's request).** A new REWARDS button opens FREE GIFTS: 12 free gifts for time played, from 5 minutes to 3.5 hours, each with a live countdown.
-  - Gifts give coins, egg hatches or a guaranteed spore (the last is a Mythic). Never strength. They open in the hub only, and a new set starts 20 hours after the last one started.
+  - Gifts give timed boosts (like 2x training speed for 5 minutes), coins, egg hatches or a guaranteed spore (the last is a Mythic). Running boosts count down beside the strength plate.
+  - They open in the hub only, and a new set starts 20 hours after the last one started.
   - The button counts down to the next gift, then shows how many are ready.
   - The HUD now has 5 buttons: one column on PC, two rows (3 and 2) on touch screens.
   - The five gift boxes are in `assets/ui/gifts/`. Its README says how to replace one without touching code.
