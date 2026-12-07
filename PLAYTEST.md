@@ -13,6 +13,7 @@ Run this before calling a build playable. Every line is a pass/fail check.
    game.ServerStorage.DevCommand:Invoke("coins", 35000000000) -- enough to try Bread, Pink and King Cosmic
    game.ServerStorage.DevCommand:Invoke("xp", 99999)     -- jumps to Level 100
    game.ServerStorage.DevCommand:Invoke("trained", 5000)
+   game.ServerStorage.DevCommand:Invoke("rebirths", 500) -- opens every training tier
    game.ServerStorage.DevCommand:Invoke("clear", 5)      -- zonesCleared = 5
    ```
    Without "Enable Studio Access to API Services", data is not saved (Output warns once). That is expected.
@@ -26,6 +27,12 @@ $build = Join-Path $env:TEMP ("mold-handoff-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $build | Out-Null
 rojo build -o "$build/Code.rbxl"
 lune run scripts/package_place playtest/MoldEvolution-Combined-Handoff.rbxl "$build/Code.rbxl" "$build/MoldEvolution-Combined-Handoff.rbxl"
+```
+
+If the packer says `Incomplete asset base: effect` or `audio`, the base place is older than the training absorb pieces. Add them without Studio, then pack from the new file:
+
+```powershell
+lune run scripts/install_into_place assets/effect/install_effects_train.luau <old place> <new place>
 ```
 
 The designer is a Roblox Studio collaborator. For a file-based test, share the combined .rbxl so they can open it directly in Studio and press Play. For a shared test, update the intended Team Create test place with the combined build, then have the designer open that place in Studio. Coordinate with them first if they have edits in progress.
@@ -64,6 +71,9 @@ In either test, confirm the server and client build stamps and check that the mo
 | 3.3 | Leaving or opening a menu | Stepping off immediately stops gains. Clicking or tapping an open menu does not count as bonus input. |
 | 3.4 | Locked tier | Wet Sponge at 0 rebirths shows the 2-rebirth requirement and grants no gains. The VIP altar requires VIP. |
 | 3.5 | Strength shown | HUD strength = Trained. Buying or wearing a mold, equipping spores, rebirthing and VIP leave strength unchanged and raise the "Training multiplier" line; training then gains rep x multiplier. Level adds nothing. |
+| 3.6 | Absorb | Each gain squashes the object, sends orbs into the mold one after another and floats one green "+N" up from the object. The mold swells slightly per landing with a spark and a blip. The "+N" amounts add up to the strength gained. |
+| 3.7 | Absorb by tier | Tiers 1-3: 2 to 5 plain orbs. Tiers 4-7: trails. Tiers 8-10: 10 to 14 big orbs, a ring flash and a very slight shake. VIP altar: the same in gold. The blip is higher at higher tiers. |
+| 3.8 | Absorb while clicking fast | Fewer orbs per gain, no lag, readable numbers. After stepping off: no orbs left, and the mold and the object are back to normal size. |
 
 ## 4. Zones and fights
 
@@ -209,3 +219,15 @@ Changed scripts loaded into the combined place, then repacked with `scripts/pack
 - Hub: spinning rings turn, and all 22 signs in range bob.
 - `zone 21` with mold 11: the World 2 run starts at x = 4000 with 7 units. The HUD and the gate popup show the shared number format (10M, 43B, x61K).
 - No script errors. Only the placeholder sound logs and the old `rbxassetid://203785492` warning appear.
+
+### 2026-12-07, training absorb animation, Studio solo, run by Claude on Lord's PC
+
+Checks 3.6-3.8 at Petri Dish, Sewer Grate, Cosmic Spore Reactor and the VIP altar, standing still and sending ten taps a second. Real mouse clicks were also checked at the Reactor.
+
+- The "+N" amounts matched the trained strength exactly at each pad.
+- Most orbs in the air at once: 2, 8, 13 and 13. The mold never passed 1.06x. The slowest frame was 45 ms, and most runs stayed at 60 fps.
+- After stepping off: no orbs left, and the mold, its joint, the object and the camera were back to their exact starting values.
+- Also checked: mold 20 (14 parts) at a World 2 pad, changing mold while training, and dying mid-wave.
+- No script errors. Only the placeholder sound logs and the old `rbxassetid://203785492` warning appear.
+
+Not run: phone layout and multiplayer. How the blip sounds needs a listen: only its loading, length and pitch were measured.
