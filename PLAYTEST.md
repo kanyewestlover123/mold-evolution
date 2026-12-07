@@ -159,6 +159,18 @@ Dev shortcuts (Studio command bar, server view): `DevCommand:Invoke("clear", 20)
 | 10.9 | Tiers | Zone 21-22 gates suggest mold tier 11, Zone 39-40 tier 20; wearing mold 10 in Zone 21 still drains units, only slower |
 | 10.10 | World 1 unchanged | World 1's hub, gates 1-20, cash-outs and teleports behave exactly as before |
 
+## 11. Playtime gifts
+
+Server Command Bar helpers: `game.ServerStorage.DevCommand:Invoke("playtime", 60)` adds 60 minutes, and `Invoke("newgifts")` ends the 20 hours.
+
+- [ ] 11.1 The REWARDS button counts down from 5:00, then shows CLAIM! and the number of ready gifts.
+- [ ] 11.2 FREE GIFTS shows 12 boxes with their prizes and running countdowns. Text fits on PC and phone.
+- [ ] 11.3 Coin gifts pay once, even on a double click. Egg and spore gifts play the hatch animation.
+- [ ] 11.4 Gift 10 is a Gold Legendary and gift 12 is a Mythic.
+- [ ] 11.5 During a run the CLAIM buttons are grey and the server refuses claims.
+- [ ] 11.6 After `newgifts`, ready gifts you had not opened are added once and the countdown restarts at 5:00.
+- [ ] 11.7 In a place that saves: leave and rejoin. Time played and opened gifts are kept.
+
 ## Results log
 
 Record each run: date, build stamp, who ran it, failures with the check number.
@@ -231,3 +243,12 @@ Checks 3.6-3.8 at Petri Dish, Sewer Grate, Cosmic Spore Reactor and the VIP alta
 - No script errors. Only the placeholder sound logs and the old `rbxassetid://203785492` warning appear.
 
 Not run: phone layout and multiplayer. How the blip sounds needs a listen: only its loading, length and pitch were measured.
+
+### 2026-12-07, playtime gifts, Studio solo, run by Claude on Lord's PC
+
+- 11.1-11.6 passed on PC. The button, menu text and a Legendary gift also passed on a simulated Galaxy A06.
+- The server ignored claims for a gift that was not ready, one already opened, and invalid gift numbers.
+- `newgifts` with 9 ready gifts unopened added exactly their 17,340 coins and 5 spores, once.
+- No script errors. Only the placeholder sound logs and the old `rbxassetid://203785492` warning appear.
+
+Not run: 11.7 (Studio does not save this place) and multiplayer.
