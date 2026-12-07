@@ -2304,6 +2304,36 @@ return {
 		status = "in_progress",
 	},
 	{
+		id = "fx_train_orb",
+		type = "effect",
+		name = "Training Orb",
+		status = "in_progress",
+	},
+	{
+		id = "fx_train_trail",
+		type = "effect",
+		name = "Training Orb Trail",
+		status = "in_progress",
+	},
+	{
+		id = "fx_train_ring",
+		type = "effect",
+		name = "Training Ring Flash",
+		status = "in_progress",
+	},
+	{
+		id = "fx_train_pop",
+		type = "effect",
+		name = "Training Landing Pop",
+		status = "in_progress",
+	},
+	{
+		id = "sfx_train_absorb",
+		type = "audio",
+		name = "Sfx Train Absorb",
+		status = "in_progress",
+	},
+	{
 		id = "sfx_infect_tick",
 		type = "audio",
 		name = "Sfx Infect Tick",

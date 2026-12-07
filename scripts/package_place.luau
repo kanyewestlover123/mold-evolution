@@ -99,7 +99,8 @@ for category, count in
 		zone_portal = 40,
 		zone_arena = 40,
 		hub = 14, -- 7 per hub (floor and World Portal included)
-		effect = 46,
+		effect = 50,
+		audio = 1,
 		ui = 18,
 	}
 do

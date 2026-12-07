@@ -382,6 +382,11 @@ fx_unit_infected,effect,Fx Unit Infected,Unit becomes infected,in_progress,asset
 fx_rebirth,effect,Fx Rebirth,Rebirth burst,in_progress,assets/effect/install_effects.luau,Selim
 fx_fuse,effect,Fx Fuse,Fusing effect,in_progress,assets/effect/install_effects.luau,Selim
 fx_levelup,effect,Fx Levelup,Level up,in_progress,assets/effect/install_effects.luau,Selim
+fx_train_orb,effect,Training Orb,"Absorb: glowing orb that flies from the training object into the mold. One Part 1 stud wide; code sizes and tints it per tier",in_progress,assets/effect/install_effects_train.luau,Selim
+fx_train_trail,effect,Training Orb Trail,"Absorb: Trail behind each orb, tier 4 and up. Code tints it",in_progress,assets/effect/install_effects_train.luau,Selim
+fx_train_ring,effect,Training Ring Flash,"Absorb: ring bursting from the training object, tier 8 and up and VIP. Code tints it",in_progress,assets/effect/install_effects_train.luau,Selim
+fx_train_pop,effect,Training Landing Pop,Absorb: small spark on the mold where an orb lands. Code tints it,in_progress,assets/effect/install_effects_train.luau,Selim
+sfx_train_absorb,audio,Sfx Train Absorb,"Absorb: tiny blip when an orb lands. Code raises the pitch with the tier",in_progress,assets/effect/install_effects_train.luau,Selim
 sfx_infect_tick,audio,Sfx Infect Tick,Aura drain loop,placeholder,,
 sfx_hit,audio,Sfx Hit,Player hit,placeholder,,
 sfx_zone_clear,audio,Sfx Zone Clear,Zone cleared,placeholder,,
