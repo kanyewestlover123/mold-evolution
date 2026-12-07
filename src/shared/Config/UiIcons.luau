@@ -22,6 +22,11 @@ local UiIcons: { [string]: string } = {
 	slotFill = "rbxassetid://124582524884868", -- gold padlock with a plus (from the reference padlock)
 	hatch3x = "rbxassetid://75084770447054", -- three eggs
 	autoHatch = "rbxassetid://77327550978019", -- egg with cycle arrows
+	gift1 = "rbxassetid://112494948107177", -- playtime gift boxes, plain to best (assets/ui/gifts/)
+	gift2 = "rbxassetid://129267639717838",
+	gift3 = "rbxassetid://85778819390245",
+	gift4 = "rbxassetid://89158814415785",
+	gift5 = "rbxassetid://82785019288396",
 }
 
 return UiIcons

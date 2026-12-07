@@ -52,6 +52,7 @@ local palette: { [string]: string } = {
 	ui_rebirth = "Rainbow",
 	ui_portal_recommended = "Purple",
 	ui_teleport = "Rainbow",
+	ui_rewards = "Rainbow",
 }
 
 -- One canvas per layer, both laid out on the 844 x 390 design frame. The HUD canvas (what shows

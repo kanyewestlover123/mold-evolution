@@ -234,19 +234,19 @@ function HatchController.start()
 	local hatchEvent = Net.client("Hatched")
 	if hatchEvent then
 		hatchEvent.OnClientEvent:Connect(
-			function(results: { HatchAnimation.Result }, fromEgg: number?)
+			function(results: { HatchAnimation.Result }, fromEgg: number?, gift: number?)
 				local names = {}
 				for _, result in results do
 					table.insert(names, string.upper(`{result.name} ({result.rarity})`))
 				end
 				resultLine.Text = "LAST HATCH: " .. table.concat(names, ", ")
 				local origin = fromEgg or activeAutoEgg or eggIndex
-				local stopAuto = if activeAutoEgg == origin
+				local stopAuto = if activeAutoEgg == origin and not gift
 					then function()
 						Net.send("SetAutoHatch", nil)
 					end
 					else nil
-				HatchAnimation.enqueue(origin, results, stopAuto)
+				HatchAnimation.enqueue(origin, results, stopAuto, gift)
 			end
 		)
 	end

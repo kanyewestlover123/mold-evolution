@@ -13,7 +13,7 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 
 1. **You build mechanics only.** Never make final art. Every visual or audio asset is a **placeholder** under a fixed ID from `design/asset_manifest.csv`. The friend replaces the placeholder under the same ID, so no code changes when art lands.
 2. **Numbers live in `balance/balance.xlsx`.** Export its tabs to CSV or Luau tables under `src/shared/Config/` and read them from there. Do not hard-code tunable numbers anywhere else.
-3. **The lists are contracts:** 20 zones per world (2 worlds, 40 zones), 20 molds (10 per world), 23 spores, 10 training objects plus 1 VIP object, 3 eggs. World 1 sells molds 1 to 10. Molds 11 to 20 are World 2's molds (Lord, 4 December 2026), sold in the World 2 hub. `GameConfig.worlds` lists each world's zones, molds, origin and hub art (`Core/Worlds`, `Core/Molds`). Never delete mold files. To change a list, update the design doc first, then `design/asset_manifest.csv`, then the code, and tell Lord.
+3. **The lists are contracts:** 20 zones per world (2 worlds, 40 zones), 20 molds (10 per world), 23 spores, 10 training objects plus 1 VIP object, 3 eggs, 12 playtime gifts. World 1 sells molds 1 to 10. Molds 11 to 20 are World 2's molds (Lord, 4 December 2026), sold in the World 2 hub. `GameConfig.worlds` lists each world's zones, molds, origin and hub art (`Core/Worlds`, `Core/Molds`). Never delete mold files. To change a list, update the design doc first, then `design/asset_manifest.csv`, then the code, and tell Lord.
 4. **Server-authoritative.** The client sends intent only. The server validates and owns coins, strength, health, hatch rolls, purchases and zone state. Never trust a client number.
 5. **Never touch the friend's art folders** except to add a missing placeholder. Never delete a placeholder until its manifest status is `final`.
 6. Use strict Luau, ModuleScripts (no `_G`), Rojo project layout, and Roblox-dev skills if they are installed (architecture, security, datastores, performance, UI, testing).
@@ -82,7 +82,7 @@ Gain per rep  = pad tier x training boost x Multiplier
 
 ## Coins, molds, eggs, spores
 
-- **Coins** are banked by stepping on the gold cash-out pad after clearing a zone. Continuing puts the current payout at risk and a deeper clear replaces that offer with the deeper zone payout. Cashing out returns the player to the hub. Coins are spent **only on molds, spore eggs and Teleport Station runs**.
+- **Coins** are banked by stepping on the gold cash-out pad after clearing a zone. Playtime gifts are the only other source. Continuing puts the current payout at risk and a deeper clear replaces that offer with the deeper zone payout. Cashing out returns the player to the hub. Coins are spent **only on molds, spore eggs and Teleport Station runs**.
 - **Molds:** 20 in the sheet, of which the first 10 are in the game for now. The mold shop shows them in 2 rows of 5, read left to right, with price and multiplier visible. Nothing is locked, so any mold can be bought if affordable. The player wears one at a time and can switch freely among owned molds. Mold 1 (Bread) is free. VIP gives a small discount (placeholder 10%). Exact numbers are in the `Molds` tab.
 - **Eggs:** 3, all in the hub, none locked. They hatch **spores** (not molds). Spore rarities: Common, Uncommon, Rare, Epic, Legendary, Mythic, Secret.
 
@@ -95,6 +95,14 @@ Gain per rep  = pad tier x training boost x Multiplier
 - **Spores:** 23, listed in the manifest. The player starts with **3 equip slots**, and the cap is **always 6**. Duplicates stack freely. Rolls happen on the server only.
 - **Fusing** is free: 5 identical spores become 1 Gold (x2 power), and 5 Golds become 1 Rainbow (x4 power). Fusing happens only at the hub's Fuse Station; the Spores menu has no fuse button.
 - **Hatching:** 1x is free. 3x hatch and auto-hatch are paid gamepasses. Legendary and above get a reveal animation.
+
+## Playtime gifts (Lord, 7 December 2026)
+
+Design note: `Roblox/Design/UI library/Playtime gifts (Mold Evolution).md`. Numbers: the `Rewards` tab.
+
+- 12 free gifts for time played, from 5 minutes to 3.5 hours, each better than the last of its kind. They give coins (a number of cash-outs of the player's best cleared zone), free egg hatches or guaranteed spores. Never strength.
+- The server counts play time and saves it. A new set starts `rewardResetHours` (placeholder 20) after the current one started. Ready gifts that were not opened are added first, so none are lost.
+- Gifts open in the hub only. Rules: `Core/Rewards`, `RewardService`. Menu: `RewardsController`.
 
 ## Monetization (Robux)
 
@@ -183,6 +191,7 @@ Use safe persistence: retry with backoff, session locking, autosave, save on lea
 - `ownedMolds` (set), `equippedMold`
 - `spores` (counts by spore ID and variant: normal, gold, rainbow), `equippedSpores` (up to the slot cap)
 - `zonesCleared` (highest cleared zone across all runs)
+- `rewards` (playtime gifts: seconds played in this set, when it started, gifts opened)
 - purchases: VIP, boost steps owned, hatch passes, slot count
 - `schemaVersion`
 

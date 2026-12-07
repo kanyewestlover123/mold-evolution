@@ -29,3 +29,6 @@ __pycache__/
 # Intermediate hero renders for the icon/thumbnails (rebuilt by assets/ui/_build/icon_renders.py)
 assets/ui/icons/_renders/
 assets/_packs/
+
+# Raw gift renders (rebuilt by assets/ui/gifts/_build/gifts.py)
+assets/ui/gifts/_build/_renders/

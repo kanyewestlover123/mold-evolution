@@ -44,6 +44,7 @@ for _, name in
 		"HatchController",
 		"StoreController",
 		"TeleportController",
+		"RewardsController",
 		"SignController",
 	}
 do

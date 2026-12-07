@@ -14,6 +14,8 @@
 --   game.ServerStorage.DevCommand:Invoke("zone", 5)       -- start a run in Zone 5
 --   game.ServerStorage.DevCommand:Invoke("mold", 3)       -- own and wear mold 3
 --   game.ServerStorage.DevCommand:Invoke("world", 2)      -- go to World 2's hub (no unlock check)
+--   game.ServerStorage.DevCommand:Invoke("playtime", 60)  -- 60 more minutes toward the playtime gifts
+--   game.ServerStorage.DevCommand:Invoke("newgifts")      -- replace the gift set as if its 20 hours were up
 --   game.ServerStorage.DevCommand:Invoke("dump")          -- returns a summary
 --
 -- Applies to the first player in the server (Studio solo testing).
@@ -29,6 +31,7 @@ local Worlds = require(ReplicatedStorage:WaitForChild("Shared").Core.Worlds)
 
 local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
+local RewardService = require(script.Parent.RewardService)
 local ZoneService = require(script.Parent.ZoneService)
 
 local DevService = {}
@@ -63,6 +66,10 @@ local function handle(cmd: string, amount: number?): any
 		d.ownedMolds[mold.id] = true
 		d.equippedMold = mold.id
 		PlayerService.refreshAppearance(player)
+	elseif cmd == "playtime" then
+		RewardService.devAddPlaytime(player, n * 60)
+	elseif cmd == "newgifts" then
+		RewardService.devExpire(player)
 	elseif cmd ~= "dump" then
 		return `unknown command {cmd}`
 	end

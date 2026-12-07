@@ -23,6 +23,7 @@ Add a new piece like this: put its note and its screenshots (named `UI library -
 | ![[UI library - Zone screens Disinfected.png\|200]] | [[Zone screens (Mold Evolution)]] | [[Stud UI kit (Mold Evolution)]] | 2026-12-02 |
 | ![[UI library - World signs.png\|200]] | [[World signs (Mold Evolution)]] | [[Stud UI kit (Mold Evolution)]] | 2026-12-02 |
 | ![[UI library - Icons.png\|200]] | [[Icons (Mold Evolution)]] | Shop UI tutorial references | waiting for review |
+| ![[UI library - Playtime gift boxes.png\|200]] | [[Playtime gifts (Mold Evolution)]] | [[Stud UI kit (Mold Evolution)]] | waiting for review |
 
 Colours for every piece: [[Mold Evolution color theory]].
 

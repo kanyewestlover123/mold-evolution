@@ -2232,6 +2232,12 @@ return {
 		status = "placeholder",
 	},
 	{
+		id = "ui_rewards",
+		type = "ui",
+		name = "Ui Rewards",
+		status = "placeholder",
+	},
+	{
 		id = "ui_disinfected",
 		type = "ui",
 		name = "Ui Disinfected",

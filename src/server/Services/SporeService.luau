@@ -74,6 +74,83 @@ local function nearAny(player: Player, models: { Model }, slack: number): boolea
 	return false
 end
 
+-- Put one spore in the inventory and describe it for the hatch animation.
+local function award(d: DataService.Data, spore: Hatch.Spore, variant: Inventory.Variant)
+	Inventory.add(d.spores, spore.id, variant, 1)
+	local known = PlayerService.sporeById[spore.id]
+	local id, name = spore.id, spore.name
+	if variant == "gold" then
+		id, name = known.goldId, `Gold {name}`
+	elseif variant == "rainbow" then
+		id, name = known.rainbowId, `Rainbow {name}`
+	end
+	return {
+		id = id,
+		name = name,
+		rarity = spore.rarity,
+		power = sporePower[spore.id] * Strength.variantMultiplier(variant, Balance.params),
+		reveal = Hatch.isReveal(spore.rarity, rarityOrder, GameConfig.hatch.revealFrom),
+	}
+end
+
+-- Add the spores' animation and sound. Only the hatching player hears it
+-- (Assets.playSound on the server plays for everyone).
+local function present(player: Player, results: { any }, eggIndex: number, gift: number?)
+	PlayerService.playSound(player, "sfx_hatch")
+	Net.server("Hatched"):FireClient(player, results, eggIndex, gift)
+end
+
+local function hatchFree(
+	player: Player,
+	d: DataService.Data,
+	eggIndex: number,
+	count: number,
+	silent: boolean?
+)
+	local results = {}
+	for _ = 1, count do
+		local spore = Hatch.hatch(Balance.eggs[eggIndex], rarityOrder, Balance.spores, roll)
+		table.insert(results, award(d, spore, "normal"))
+	end
+	if not silent then
+		present(player, results, eggIndex)
+	end
+	DataService.changed(player)
+end
+
+--- Free hatches from a playtime gift, with the egg's normal odds. `silent` adds
+--- the spores without the animation.
+function SporeService.giveEggs(player: Player, eggIndex: number, count: number, silent: boolean?)
+	local d = DataService.get(player)
+	if d then
+		hatchFree(player, d, eggIndex, count, silent)
+	end
+end
+
+--- Guaranteed spores of one rarity from playtime gift `gift`, shown hatching
+--- from the best egg.
+function SporeService.giveSpores(
+	player: Player,
+	gift: number,
+	rarity: string,
+	variant: Inventory.Variant,
+	count: number,
+	silent: boolean?
+)
+	local d = DataService.get(player)
+	if not d then
+		return
+	end
+	local results = {}
+	for _ = 1, count do
+		table.insert(results, award(d, Hatch.pickSpore(Balance.spores, rarity, roll), variant))
+	end
+	if not silent then
+		present(player, results, #Balance.eggs, gift)
+	end
+	DataService.changed(player)
+end
+
 --- Hatch `count` eggs. Returns false if nothing was hatched. `quiet` skips
 --- the "costs X coins" message (auto-hatch reports its own stop instead).
 local function hatch(player: Player, eggIndex: number, count: number, quiet: boolean?): boolean
@@ -99,21 +176,7 @@ local function hatch(player: Player, eggIndex: number, count: number, quiet: boo
 		return false
 	end
 	d.coins -= cost
-	local results = {}
-	for _ = 1, count do
-		local spore = Hatch.hatch(egg, rarityOrder, Balance.spores, roll)
-		Inventory.add(d.spores, spore.id, "normal", 1)
-		table.insert(results, {
-			id = spore.id,
-			name = spore.name,
-			rarity = spore.rarity,
-			reveal = Hatch.isReveal(spore.rarity, rarityOrder, GameConfig.hatch.revealFrom),
-		})
-	end
-	-- Only the hatching player hears it (Assets.playSound on the server plays for everyone).
-	PlayerService.playSound(player, "sfx_hatch")
-	Net.server("Hatched"):FireClient(player, results, eggIndex)
-	DataService.changed(player)
+	hatchFree(player, d, eggIndex, count)
 	return true
 end
 

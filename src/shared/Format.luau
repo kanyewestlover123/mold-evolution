@@ -22,4 +22,16 @@ function Format.short(n: number): string
 	return oneDecimal(n) .. SUFFIXES[i]
 end
 
+--- Countdown text: 59 -> "0:59", 754 -> "12:34", 12599 -> "3:29:59".
+--- Rounds up, so "0:00" only shows when the wait is really over.
+function Format.clock(seconds: number): string
+	local total = math.max(0, math.ceil(seconds))
+	local hours = total // 3600
+	local minutes = total % 3600 // 60
+	if hours > 0 then
+		return string.format("%d:%02d:%02d", hours, minutes, total % 60)
+	end
+	return string.format("%d:%02d", minutes, total % 60)
+end
+
 return Format

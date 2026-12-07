@@ -2,7 +2,10 @@
 -- Profile: the saved player data shape, defaults and migrations.
 --
 -- To change the shape: bump SCHEMA_VERSION and add a migration that turns
--- version N-1 data into version N. Never edit old migrations.
+-- version N-1 data into version N. Never edit old migrations. A new field with a
+-- safe default needs neither: fillMissing adds it on load.
+
+local Rewards = if script then require(script.Parent.Rewards) else require("./Rewards")
 
 local Profile = {}
 
@@ -33,6 +36,7 @@ export type Data = {
 	equippedSpores: { { id: string, variant: Variant } },
 	zonesCleared: number,
 	purchases: Purchases,
+	rewards: Rewards.State, -- playtime gifts
 }
 
 Profile.MAX_RECEIPTS = 50
@@ -59,6 +63,7 @@ function Profile.default(startingTrained: number, firstMoldId: string): Data
 			slotsFilled = false,
 			receipts = {},
 		},
+		rewards = Rewards.newState(),
 	}
 end
 
@@ -100,6 +105,7 @@ function Profile.load(raw: unknown, startingTrained: number, firstMoldId: string
 	end
 	fillMissing(data, defaults)
 	fillMissing(data.purchases, defaults.purchases)
+	fillMissing(data.rewards, defaults.rewards)
 	if next(data.ownedMolds) == nil then
 		data.ownedMolds[firstMoldId] = true
 	end

@@ -16,8 +16,15 @@ local HatchAnimation = {}
 local at, size = UDim2.new, UDim2.fromOffset
 local color = Ui.colors
 
-export type Result = { id: string, name: string, rarity: string, reveal: boolean }
-type Batch = { egg: number, results: { Result }, stopAuto: (() -> ())? }
+export type Result = {
+	id: string,
+	name: string,
+	rarity: string,
+	reveal: boolean,
+	power: number,
+}
+-- gift: these are guaranteed spores from that playtime gift, so no odds are shown.
+type Batch = { egg: number, results: { Result }, stopAuto: (() -> ())?, gift: number? }
 local queue: { Batch } = {}
 local running = false
 local closePresentation: (() -> ())?
@@ -171,7 +178,7 @@ local function play(batch: Batch)
 	local header = Ui.text(
 		stage,
 		"Rarity",
-		`HATCHING EGG {batch.egg}`,
+		if batch.gift then `OPENING GIFT {batch.gift}` else `HATCHING EGG {batch.egg}`,
 		at(0.5, -300, 0, 26),
 		size(600, 58),
 		34
@@ -352,11 +359,10 @@ local function play(batch: Batch)
 			12
 		)
 		Ui.text(plaque, "Name", string.upper(result.name), size(6, 5), UDim2.new(1, -12, 0, 27), 22)
-		local rarity = Balance.rarities[rarityIndex[result.rarity] or 1]
 		Ui.text(
 			plaque,
 			"Details",
-			`{string.upper(result.rarity)} - +{Ui.short(rarity.power)} POWER`,
+			`{string.upper(result.rarity)} - +{Ui.short(result.power)} POWER`,
 			size(6, 33),
 			UDim2.new(1, -12, 0, 22),
 			17
@@ -371,7 +377,7 @@ local function play(batch: Batch)
 			})
 		end
 	end
-	if rare then
+	if rare and not batch.gift then
 		local chance = (egg.odds :: { [string]: number })[best.rarity]
 		if chance and chance > 0 then
 			local odds = Ui.text(
@@ -411,7 +417,12 @@ local function play(batch: Batch)
 	stage:Destroy()
 end
 
-function HatchAnimation.enqueue(egg: number, results: { Result }, stopAuto: (() -> ())?)
+function HatchAnimation.enqueue(
+	egg: number,
+	results: { Result },
+	stopAuto: (() -> ())?,
+	gift: number?
+)
 	if #results == 0 or not Balance.eggs[egg] then
 		return
 	end
@@ -424,7 +435,7 @@ function HatchAnimation.enqueue(egg: number, results: { Result }, stopAuto: (() 
 			return
 		end
 	end
-	table.insert(queue, { egg = egg, results = results, stopAuto = stopAuto })
+	table.insert(queue, { egg = egg, results = results, stopAuto = stopAuto, gift = gift })
 	if running then
 		return
 	end

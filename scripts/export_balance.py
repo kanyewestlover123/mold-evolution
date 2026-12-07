@@ -17,7 +17,7 @@ is updated, which is deliberate: a silent miss would ship a wrong number.
 Contract counts from CLAUDE.md are checked: 20 zones per world (zones are
 numbered globally, World 2 is zones 21-40, read from the Zones tab's World
 column), 20 molds (10 per world), 23 spores, 10 training objects plus 1 VIP
-object, 3 eggs.
+object, 3 eggs, 12 playtime gifts.
 """
 
 import csv
@@ -62,10 +62,14 @@ PARAMS = {
     "Rainbow power multiplier": "rainbowPowerMult",
     "Base gain per training rep": "baseGainPerRep",
     "Reps per second (assumed)": "repsPerSecond",
+    "Playtime gifts reset after (hours)": "rewardResetHours",
 }
 
 ZONES_PER_WORLD = 20
 MOLDS_PER_WORLD = 10
+
+REWARD_COUNT = 12
+MAX_REWARD_SPORES = 3  # the hatch reveal shows at most 3 spores
 
 RARITIES = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret"]
 
@@ -100,6 +104,9 @@ def read_workbook(path: Path) -> dict[str, list[list[object]]]:
             target = "xl/" + target
         rows: list[list[object]] = []
         for row in ET.fromstring(z.read(target)).iter(f"{{{NS['m']}}}row"):
+            # Excel leaves out rows that are fully empty; keep them as gaps.
+            while len(rows) < int(row.get("r", len(rows) + 1)) - 1:
+                rows.append([])
             values: list[object] = []
             for c in row.findall("m:c", NS):
                 ref = c.get("r")
@@ -378,6 +385,38 @@ def build(sheets, manifest):
     if vip is None:
         raise ExportError("Training: VIP row missing")
 
+    # Playtime gifts: minutes rise from gift to gift; each kind uses its own columns.
+    rewards = []
+    for i, r in enumerate(table(sheets, "Rewards")):
+        w = f"Rewards row {i + 2}"
+        if int(num(r, "Gift", w)) != i + 1:
+            raise ExportError(f"{w}: gifts must run 1, 2, 3...")
+        kind = need(r, "Kind", w)
+        entry = {
+            "index": i + 1,
+            "minutes": num(r, "Minutes played", w),
+            "kind": kind,
+            "amount": num(r, "Amount", w),
+        }
+        if rewards and entry["minutes"] <= rewards[-1]["minutes"]:
+            raise ExportError(f"{w}: minutes must rise from gift to gift")
+        if kind == "egg":
+            entry["egg"] = int(num(r, "Egg", w))
+            if not 1 <= entry["egg"] <= len(eggs):
+                raise ExportError(f"{w}: there is no Egg {entry['egg']}")
+        elif kind == "spore":
+            entry["rarity"] = need(r, "Rarity", w)
+            entry["variant"] = need(r, "Variant", w)
+            if entry["rarity"] not in RARITIES:
+                raise ExportError(f"{w}: unknown rarity {entry['rarity']!r}")
+            if entry["variant"] not in ("normal", "gold", "rainbow"):
+                raise ExportError(f"{w}: variant must be normal, gold or rainbow")
+        elif kind != "coins":
+            raise ExportError(f"{w}: kind must be coins, egg or spore (got {kind!r})")
+        if kind != "coins" and entry["amount"] not in range(1, MAX_REWARD_SPORES + 1):
+            raise ExportError(f"{w}: amount must be 1 to {MAX_REWARD_SPORES} for {kind}")
+        rewards.append(entry)
+
     # Contracts: 20 zones per world, worlds numbered 1, 2... in zone order.
     worlds = sorted({z["world"] for z in zones})
     if worlds != list(range(1, len(worlds) + 1)):
@@ -396,6 +435,7 @@ def build(sheets, manifest):
         ("spores", len(spores), 23),
         ("training objects", len(training), 10),
         ("eggs", len(eggs), 3),
+        ("playtime gifts", len(rewards), REWARD_COUNT),
     ]
     for what, got, want in checks:
         if got != want:
@@ -410,6 +450,7 @@ def build(sheets, manifest):
         "spores": spores,
         "training": training,
         "vipTraining": vip,
+        "rewards": rewards,
     }
     assets = [
         {"id": r["id"], "type": r["type"], "name": r["name"], "status": r["status"]}
@@ -448,7 +489,7 @@ def main() -> int:
     print(
         f"exported {len(balance['zones'])} zones, {len(balance['molds'])} molds, "
         f"{len(balance['spores'])} spores, {len(balance['training'])}+1 training objects, "
-        f"{len(balance['eggs'])} eggs, {len(assets)} manifest IDs"
+        f"{len(balance['eggs'])} eggs, {len(balance['rewards'])} playtime gifts, {len(assets)} manifest IDs"
     )
     return 0
 

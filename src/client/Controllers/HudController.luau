@@ -20,6 +20,14 @@ local at, size = UDim2.new, UDim2.fromOffset
 local color = Ui.colors
 
 local refreshActions: (() -> ())? = nil
+local showRewards: ((ready: number, countdown: string) -> ())? = nil
+
+--- RewardsController: gifts ready to open, and the time to the next one.
+function HudController.setRewards(ready: number, countdown: string)
+	if showRewards then
+		showRewards(ready, countdown)
+	end
+end
 
 function HudController.registerScreen(name: string, open: () -> (), panel: GuiObject)
 	screens[name] = { open = open, panel = panel }
@@ -204,10 +212,10 @@ function HudController.start()
 	StudMotion.wiggle(vipChip, 6)
 	vip.Visible = false
 
-	local dock = Ui.layer(root, "Actions", at(1, -12, 0, 12), size(76, 312))
+	local dock = Ui.layer(root, "Actions", at(1, -12, 0, 12), size(76, 382))
 	dock.AnchorPoint = Vector2.new(1, 0)
-	-- One column on PC. On touch screens a column of four reaches down into the
-	-- jump button, so the tiles sit in a 2 x 2 block in the top-right corner.
+	-- One column on PC. On touch screens a column reaches down into the jump
+	-- button, so the tiles sit in two rows of up to 3 in the top-right corner.
 	local layout = Instance.new("UIGridLayout")
 	layout.CellSize = size(76, 70)
 	layout.CellPadding = size(8, 8)
@@ -216,18 +224,18 @@ function HudController.start()
 	layout.Parent = dock
 	local function layoutDock()
 		if Input.TouchEnabled then
-			dock.Size = size(160, 148)
+			dock.Size = size(244, 148)
 			layout.FillDirection = Enum.FillDirection.Horizontal
-			layout.FillDirectionMaxCells = 2
+			layout.FillDirectionMaxCells = 3
 		else
-			dock.Size = size(76, 312)
+			dock.Size = size(76, 382)
 			layout.FillDirection = Enum.FillDirection.Vertical
-			layout.FillDirectionMaxCells = 4
+			layout.FillDirectionMaxCells = 5
 		end
 	end
 	layoutDock()
 	Input:GetPropertyChangedSignal("TouchEnabled"):Connect(layoutDock)
-	local function action(name: string, tint: Color3, screen: string, order: number)
+	local function action(name: string, tint: Color3, screen: string, order: number, icon: string?)
 		local caption = string.upper(name)
 		local button = Ui.button(dock, name, caption, UDim2.new(), size(76, 70), function()
 			HudController.open(screen)
@@ -239,20 +247,40 @@ function HudController.start()
 			label.Size = size(76, 14)
 			label.ZIndex = 4
 		end
-		Ui.icon(button, string.lower(name), "", size(12, -4), size(52, 52))
+		Ui.icon(button, icon or string.lower(name), "", size(12, -4), size(52, 52))
 		return button
 	end
-	action("Store", Color3.fromHex("F5AA56"), "store", 1)
-	action("Spores", Color3.fromHex("70C355"), "inventory", 2)
-	local rebirth = action("Rebirth", Color3.fromHex("52AFEC"), "rebirth", 3)
-	local teleport = action("Teleport", Color3.fromHex("C98BFF"), "teleport", 4)
-	local ready = Ui.layer(rebirth, "ReadyBadge", size(56, -8), size(26, 26))
-	ready.BackgroundTransparency = 0
-	ready.ZIndex = 5
-	Ui.block(ready, color.red, false, 13)
-	Ui.text(ready, "Ready", "!", UDim2.new(), size(26, 23), 23).ZIndex = 6
-	ready.Visible = false
-	StudMotion.wiggle(ready)
+	local rewards = action("Rewards", Color3.fromHex("FF6CB5"), "rewards", 1, "gift1")
+	action("Store", Color3.fromHex("F5AA56"), "store", 2)
+	action("Spores", Color3.fromHex("70C355"), "inventory", 3)
+	local rebirth = action("Rebirth", Color3.fromHex("52AFEC"), "rebirth", 4)
+	local teleport = action("Teleport", Color3.fromHex("C98BFF"), "teleport", 5)
+	local function readyBadge(button: TextButton): (Frame, TextLabel)
+		local dot = Ui.layer(button, "ReadyBadge", size(56, -8), size(26, 26))
+		dot.BackgroundTransparency = 0
+		dot.ZIndex = 5
+		Ui.block(dot, color.red, false, 13)
+		local mark = Ui.text(dot, "Ready", "!", UDim2.new(), size(26, 23), 23)
+		mark.ZIndex = 6
+		dot.Visible = false
+		StudMotion.wiggle(dot)
+		return dot, mark
+	end
+	local ready = readyBadge(rebirth)
+	-- The rewards tile counts down to the next gift, then shows how many are ready.
+	local giftBadge, giftCount = readyBadge(rewards)
+	giftCount.Size = size(26, 22)
+	local countdown = Ui.text(rewards, "Countdown", "", size(0, 32), size(76, 14), 13)
+	countdown.TextColor3 = Color3.fromHex("FFE27A")
+	countdown.ZIndex = 4
+	showRewards = function(readyGifts: number, timeLeft: string)
+		countdown.Text = if readyGifts > 0 then "CLAIM!" else timeLeft
+		giftCount.Text = tostring(readyGifts)
+		if readyGifts > 0 and not giftBadge.Visible then
+			Ui.pop(giftBadge)
+		end
+		giftBadge.Visible = readyGifts > 0
+	end
 
 	local boosts = Ui.layer(root, "Boosts", size(12, 140), size(224, 44))
 	local function boost(kind: string, name: string, x: number, tint: Color3)

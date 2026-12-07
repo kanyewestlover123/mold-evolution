@@ -18,6 +18,7 @@ local order = {
 	"SporeService",
 	"RebirthService",
 	"ZoneService",
+	"RewardService",
 	"StoreService",
 	"DevService", -- Studio only, does nothing on live servers
 }

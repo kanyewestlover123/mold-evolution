@@ -30,6 +30,7 @@ export type EventName =
 	| "TeleportZone" -- (zone: number) start a paid run at a later zone (Teleport Station)
 	| "TravelWorld" -- (world: number) go to an opened world's hub (Teleport Station world switch)
 	| "BuyProduct" -- (kind: string) "vip" | "hatch3x" | "autoHatch" | "slotFill" | "trainingBoost" | "coinBoost"
+	| "ClaimReward" -- (gift: number) open a playtime gift that is ready
 	-- server -> client
 	| "State" -- (snapshot) everything the HUD shows
 	| "FightStart" -- (info) zone, server start time, units, initial snapshot
@@ -37,7 +38,8 @@ export type EventName =
 	| "FightUnits" -- (snapshot: buffer) owner only, unreliable
 	| "FightEvent" -- (kind, data) infected / hit / disinfected / cleared
 	| "FightEnd" -- ()
-	| "Hatched" -- (results[])
+	| "Hatched" -- (results[], eggIndex, giftIndex?) giftIndex: guaranteed spores from a playtime gift
+	| "Rewards" -- (info) playtime gifts: playStart, resetAt (server time), claimed
 	| "AutoHatch" -- (eggIndex: number | nil) auto-hatch is running on that egg, or stopped
 	| "Notify" -- (text) short message for the player
 	| "Sfx" -- (soundId) a sound only this player hears (purchase, rebirth)
@@ -58,6 +60,7 @@ local ALL: { EventName } = {
 	"TeleportZone",
 	"TravelWorld",
 	"BuyProduct",
+	"ClaimReward",
 	"State",
 	"FightStart",
 	"FightUpdate",
@@ -65,6 +68,7 @@ local ALL: { EventName } = {
 	"FightEvent",
 	"FightEnd",
 	"Hatched",
+	"Rewards",
 	"AutoHatch",
 	"Notify",
 	"Sfx",

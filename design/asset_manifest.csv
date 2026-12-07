@@ -370,6 +370,7 @@ ui_fuse,ui,Ui Fuse,Fusing screen,in_progress,assets/ui/install_ui.luau,Selim
 ui_rebirth,ui,Ui Rebirth,Rebirth screen,in_progress,assets/ui/install_ui.luau,Selim
 ui_portal_recommended,ui,Ui Portal Recommended,Recommended IS popup,in_progress,assets/ui/install_ui.luau,Selim
 ui_teleport,ui,Ui Teleport,"Teleport menu: zones 2-20 with coin price, locked until the zone before is cleared",placeholder,,Selim
+ui_rewards,ui,Ui Rewards,"Playtime gifts menu: 12 gifts with countdowns, 5 minutes to 3.5 hours",placeholder,,Selim
 ui_disinfected,ui,Ui Disinfected,Disinfected / respawn screen,in_progress,assets/ui/install_ui.luau,Selim
 ui_zone_cleared,ui,Ui Zone Cleared,Zone cleared screen,in_progress,assets/ui/install_ui.luau,Selim
 ui_store,ui,Ui Store,Robux store,in_progress,assets/ui/install_ui.luau,Selim
