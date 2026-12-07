@@ -35,7 +35,8 @@ type Product = {
 -- Layout follows the FigCraft frame "Robux store (remake)": a Sunset VIP card on the left and
 -- five coloured product rows on the right. Positions are panel pixels. Cards sit GAP apart so
 -- the grey panel shows between their black outlines (4 px each, drawn outside the card).
-local TOP, ROW, GAP = 78, 40, 14
+-- GAP 12 keeps the panel inside a landscape phone's 390-pixel design height with room to spare.
+local TOP, ROW, GAP = 78, 40, 12
 local function slab(
 	parent: Instance,
 	name: string,
@@ -225,7 +226,7 @@ end
 function StoreController.start()
 	panel = Ui.screen(
 		"ui_store",
-		UDim2.new(0.5, -340, 0.5, -156),
+		UDim2.new(0.5, -340, 0.5, -164),
 		size(680, TOP + 5 * ROW + 4 * GAP + 12)
 	)
 	Ui.heading(panel, "STORE", function()

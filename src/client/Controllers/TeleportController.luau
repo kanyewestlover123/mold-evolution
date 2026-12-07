@@ -66,9 +66,9 @@ local function render()
 			"BaseVariant",
 			if w == selectedWorld then "Lime" elseif open then "Blue" else "Dark"
 		)
-		tab.Text = if open
-			then string.upper(Worlds.list[w].name)
-			else `{string.upper(Worlds.list[w].name)} (LOCKED)`
+		-- A locked world's tab is Dark and its hub row says how to open it, so the
+		-- tab shows the name only ("(LOCKED)" ran past the tab's edge).
+		tab.Text = string.upper(Worlds.list[w].name)
 	end
 
 	for w, row in hubRows do

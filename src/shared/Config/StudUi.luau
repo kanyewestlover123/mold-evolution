@@ -145,7 +145,6 @@ StudUi.motion = {
 	popTime = 0.35,
 	floatRise = 40,
 	floatTime = 0.9,
-	countUpTime = 0.6,
 	shakeAmount = 6,
 	shakeTime = 0.35,
 	blinkPeriod = 1.2,

@@ -90,32 +90,44 @@ local function serverFolder(): Folder
 	return folder :: Folder
 end
 
+-- Remotes are looked up every tick (FightUnits, FightUpdate) and on every
+-- notify, so each side keeps the ones it has found instead of searching again.
+local remotes: { [string]: Instance } = {}
+
+local function cached(name: string, className: string): Instance?
+	local remote = remotes[name]
+	if remote and remote.Parent and remote:IsA(className) then
+		return remote
+	end
+	return nil
+end
+
+local function serverRemote(name: EventName, className: string): Instance
+	local found = cached(name, className)
+	if found then
+		return found
+	end
+	local folder = serverFolder()
+	local remote = folder:FindFirstChild(name)
+	if not remote or not remote:IsA(className) then
+		remote = Instance.new(className)
+		remote.Name = name
+		remote.Parent = folder
+	end
+	remotes[name] = remote :: Instance
+	return remote :: Instance
+end
+
 --- Server: get (or create) a remote.
 function Net.server(name: EventName): RemoteEvent
 	assert(not UNRELIABLE[name], `{name} is unreliable: use Net.serverUnreliable`)
-	local folder = serverFolder()
-	local existing = folder:FindFirstChild(name)
-	if existing and existing:IsA("RemoteEvent") then
-		return existing
-	end
-	local remote = Instance.new("RemoteEvent")
-	remote.Name = name
-	remote.Parent = folder
-	return remote
+	return serverRemote(name, "RemoteEvent") :: RemoteEvent
 end
 
 --- Server: get (or create) an unreliable remote (names in UNRELIABLE only).
 function Net.serverUnreliable(name: EventName): UnreliableRemoteEvent
 	assert(UNRELIABLE[name], `{name} is not an unreliable remote`)
-	local folder = serverFolder()
-	local existing = folder:FindFirstChild(name)
-	if existing and existing:IsA("UnreliableRemoteEvent") then
-		return existing
-	end
-	local remote = Instance.new("UnreliableRemoteEvent")
-	remote.Name = name
-	remote.Parent = folder
-	return remote
+	return serverRemote(name, "UnreliableRemoteEvent") :: UnreliableRemoteEvent
 end
 
 --- Server: create every remote up front so clients never wait on a missing one.
@@ -157,31 +169,34 @@ function Net.forget(player: Player)
 	lastCall[player] = nil
 end
 
---- Client: wait for a remote. Returns nil on timeout so one missing remote
---- degrades one feature instead of erroring the whole client.
-function Net.client(name: EventName): RemoteEvent?
+local function clientRemote(name: EventName, className: string): Instance?
+	local found = cached(name, className)
+	if found then
+		return found
+	end
 	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME, CLIENT_WAIT_TIMEOUT)
 	if not folder then
 		warn(`[Net] no {FOLDER_NAME} after {CLIENT_WAIT_TIMEOUT}s`)
 		return nil
 	end
 	local remote = folder:WaitForChild(name, CLIENT_WAIT_TIMEOUT)
-	if not remote or not remote:IsA("RemoteEvent") then
+	if not remote or not remote:IsA(className) then
 		warn(`[Net] remote {name} never arrived`)
 		return nil
 	end
+	remotes[name] = remote
 	return remote
+end
+
+--- Client: wait for a remote. Returns nil on timeout so one missing remote
+--- degrades one feature instead of erroring the whole client.
+function Net.client(name: EventName): RemoteEvent?
+	return clientRemote(name, "RemoteEvent") :: RemoteEvent?
 end
 
 --- Client: wait for an unreliable remote (server -> client only).
 function Net.clientUnreliable(name: EventName): UnreliableRemoteEvent?
-	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME, CLIENT_WAIT_TIMEOUT)
-	local remote = folder and folder:WaitForChild(name, CLIENT_WAIT_TIMEOUT)
-	if not remote or not remote:IsA("UnreliableRemoteEvent") then
-		warn(`[Net] unreliable remote {name} never arrived`)
-		return nil
-	end
-	return remote
+	return clientRemote(name, "UnreliableRemoteEvent") :: UnreliableRemoteEvent?
 end
 
 --- Client: fire intent to the server, silently skipped if the remote is missing.

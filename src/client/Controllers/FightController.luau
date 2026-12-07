@@ -21,6 +21,7 @@ local Assets = require(Shared.Assets)
 local Net = require(Shared.Net)
 local Aura = require(Shared.Core.Aura)
 local Chase = require(Shared.Core.Chase)
+local Worlds = require(Shared.Core.Worlds)
 
 local Effects = require(script.Parent.Parent.MoldEffects)
 local Ui = require(script.Parent.Parent.Ui)
@@ -50,6 +51,8 @@ type UnitView = {
 	last: Vector3?,
 	highlight: Highlight,
 	strip: BasePart,
+	infection: Highlight, -- coats the unit in the mold's colour as it drains
+	scale: number, -- model scale at spawn, for the infected shrink
 }
 
 type View = {
@@ -75,12 +78,14 @@ local shownHealth: number? = nil -- last health drawn, to spot hits
 local objective: TextLabel
 local zoneTitle: TextLabel
 
+-- By the zone's place in its own world, so World 2 runs early, mid and late too.
 local function musicFor(zone: number?): string
-	if not zone then
+	local step = zone and (Worlds.zoneInWorld(zone) or zone)
+	if not step then
 		return "music_hub"
-	elseif zone <= 7 then
+	elseif step <= 7 then
 		return "music_zone_early"
-	elseif zone <= 14 then
+	elseif step <= 14 then
 		return "music_zone_mid"
 	end
 	return "music_zone_late"
@@ -195,9 +200,9 @@ local function makeHighlight(model: Model): Highlight
 end
 
 local function showObjective(view: View)
-	local risk = if view.info.stake > 0 then `\n{Ui.short(view.info.stake)} coins at risk` else ""
-	local target = if view.remaining == 1 then "enemy" else "enemies"
-	objective.Text = `{view.remaining} {target} left{risk}`
+	local risk = if view.info.stake > 0 then `\n{Ui.short(view.info.stake)} COINS AT RISK` else ""
+	local target = if view.remaining == 1 then "ENEMY" else "ENEMIES"
+	objective.Text = `{view.remaining} {target} LEFT{risk}`
 	objective.TextColor3 = color.text
 end
 
@@ -231,7 +236,8 @@ local function onStart(info: any)
 			end
 		end
 		if model.PrimaryPart then
-			Assets.playEffect(info.attackFxId, model.PrimaryPart, 1e9)
+			-- Lives with the unit; the fight folder takes it away.
+			Assets.playEffect(info.attackFxId, model.PrimaryPart, math.huge)
 		end
 		local infection = Instance.new("Highlight")
 		infection.Name = "InfectionCoating"
@@ -270,7 +276,7 @@ local function onStart(info: any)
 	objectivePanel.Visible = true
 	healthPanel.Visible = true
 	drawHealth(info.maxHealth, info.maxHealth)
-	zoneTitle.Text = `Zone {info.zone} - {info.name}`
+	zoneTitle.Text = `ZONE {info.zone} - {string.upper(info.name)}`
 	Assets.playMusic(musicFor(info.zone))
 end
 
@@ -280,11 +286,11 @@ local function onUpdate(health: number, unitHealth: { number })
 		return
 	end
 	drawHealth(health, v.info.maxHealth)
+	local tint = Effects.tint(player.Character)
 	for i, hp in unitHealth do
 		local u = v.units[i]
 		if u and not u.infected then
 			local unitFraction = math.clamp(hp / u.maxHealth, 0, 1)
-			local tint = Effects.tint(player.Character)
 			u.fill.Size = UDim2.fromScale(unitFraction, 1)
 			u.infection.FillColor = tint
 			u.infection.OutlineColor = tint
@@ -367,8 +373,8 @@ local function onEvent(kind: string, arg: any)
 			SignText.setState(board, true)
 		end
 		objective.Text = if v.info.finalZone
-			then `Cash out to bank {payout} coins`
-			else `Cash out {payout} coins\nor enter the next zone`
+			then `CASH OUT TO BANK {payout} COINS`
+			else `CASH OUT {payout} COINS\nOR ENTER THE NEXT ZONE`
 		objective.TextColor3 = color.yellow
 	end
 end

@@ -19,6 +19,7 @@ type Entry = {
 	model: Model,
 	speed: number,
 	offset: CFrame, -- original part in the model's frame
+	axis: CFrame, -- the model's spin frame relative to its pivot
 }
 
 local entries: { Entry } = {}
@@ -107,6 +108,7 @@ local function track(model: Model)
 			model = model,
 			speed = speed,
 			offset = frame:ToObjectSpace(original.CFrame),
+			axis = model:GetPivot():ToObjectSpace(frame),
 		})
 	end
 	if spec and not folder:FindFirstChild(`{model.Name}.Column`) then
@@ -152,7 +154,8 @@ function SpinController.start()
 			if (entry.original.Position - eye).Magnitude > NEAR then
 				continue
 			end
-			local frame = axisFrame(entry.model)
+			-- GetPivot is cheap; GetBoundingBox every frame on a big set piece is not.
+			local frame = entry.model:GetPivot() * entry.axis
 			-- Spin about the model's up axis, with a gentle bob so the rings float.
 			local bob = math.sin(now * 1.3 + entry.speed) * 0.12
 			entry.copy.CFrame = frame

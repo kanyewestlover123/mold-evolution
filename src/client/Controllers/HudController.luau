@@ -161,13 +161,15 @@ function HudController.start()
 	local stats = View.plate(root, "Stats", "Mold", size(12, 10), size(224, 56))
 	Ui.icon(stats, "infection", "", size(-10, -10), size(64, 64), color.green)
 	View.label(stats, "StrengthLabel", "STRENGTH", size(58, 5), size(150, 12), 14, nil, left)
+	-- Sits 4 px higher and a size smaller than the coins number so long values
+	-- ("1.25M") clear the tilted multiplier chip under them.
 	local strength = View.label(
 		stats,
 		"InfectionStrength",
 		"-",
-		size(58, 20),
+		size(58, 16),
 		size(158, 22),
-		39,
+		36,
 		color.text,
 		left
 	)
@@ -204,11 +206,27 @@ function HudController.start()
 
 	local dock = Ui.layer(root, "Actions", at(1, -12, 0, 12), size(76, 312))
 	dock.AnchorPoint = Vector2.new(1, 0)
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Vertical
+	-- One column on PC. On touch screens a column of four reaches down into the
+	-- jump button, so the tiles sit in a 2 x 2 block in the top-right corner.
+	local layout = Instance.new("UIGridLayout")
+	layout.CellSize = size(76, 70)
+	layout.CellPadding = size(8, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 8)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	layout.Parent = dock
+	local function layoutDock()
+		if Input.TouchEnabled then
+			dock.Size = size(160, 148)
+			layout.FillDirection = Enum.FillDirection.Horizontal
+			layout.FillDirectionMaxCells = 2
+		else
+			dock.Size = size(76, 312)
+			layout.FillDirection = Enum.FillDirection.Vertical
+			layout.FillDirectionMaxCells = 4
+		end
+	end
+	layoutDock()
+	Input:GetPropertyChangedSignal("TouchEnabled"):Connect(layoutDock)
 	local function action(name: string, tint: Color3, screen: string, order: number)
 		local caption = string.upper(name)
 		local button = Ui.button(dock, name, caption, UDim2.new(), size(76, 70), function()

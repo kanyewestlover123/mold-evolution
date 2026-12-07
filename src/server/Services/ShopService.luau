@@ -20,7 +20,11 @@ local ShopService = {}
 
 local function wear(player: Player, moldId: string)
 	local d = DataService.get(player)
-	if not d or not d.ownedMolds[moldId] then
+	-- Owned is not enough: a parked or unknown mold ID can never be worn.
+	if not d or not d.ownedMolds[moldId] or not PlayerService.moldById[moldId] then
+		return
+	end
+	if d.equippedMold == moldId then
 		return
 	end
 	d.equippedMold = moldId

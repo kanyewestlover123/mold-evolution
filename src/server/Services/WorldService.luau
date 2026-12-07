@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Assets)
+local Format = require(Shared.Format)
 local SignText = require(Shared.SignText)
 local StudStyle = require(Shared.StudStyle)
 local Molds = require(Shared.Core.Molds)
@@ -44,8 +45,6 @@ WorldService.gates = {} :: { [number]: BasePart }
 -- Each hub's SpawnLocation; ZoneService points Player.RespawnLocation at the
 -- spawn of the world the player is in, so a respawn lands in that world (D7).
 WorldService.spawns = {} :: { [number]: SpawnLocation }
--- World Portal triggers by the zone whose far wall holds them (D1).
-WorldService.worldPortals = {} :: { [number]: BasePart }
 local exitCallbacks: { (Player) -> () } = {}
 local portalCallbacks: { (Player, number) -> () } = {}
 
@@ -147,36 +146,37 @@ local function sign(
 	CollectionService:AddTag(gui, "StudSign")
 end
 
+-- Touch triggers (exit pads, world portals) fire once per player per second.
+-- One table for every trigger, cleared by a single PlayerRemoving handler.
+local touchCooldowns: { [Player]: { [BasePart]: number } } = {}
+Players.PlayerRemoving:Connect(function(p)
+	touchCooldowns[p] = nil
+end)
+
 local function onTouch(trigger: BasePart, cb: (Player) -> ())
-	local cooldown: { [Player]: number } = {}
 	trigger.Touched:Connect(function(hit)
 		local character = hit.Parent
 		local player = character and Players:GetPlayerFromCharacter(character)
 		if not player then
 			return
 		end
+		local mine = touchCooldowns[player]
+		if not mine then
+			mine = {}
+			touchCooldowns[player] = mine
+		end
 		local now = os.clock()
-		if cooldown[player] and now - cooldown[player] < 1 then
+		local last = mine[trigger]
+		if last and now - last < 1 then
 			return
 		end
-		cooldown[player] = now
+		mine[trigger] = now
 		cb(player)
-	end)
-	Players.PlayerRemoving:Connect(function(p)
-		cooldown[p] = nil
 	end)
 end
 
-local function short(n: number): string
-	local units = { "", "K", "M", "B", "T", "Qa", "Qi" }
-	local i = 1
-	while math.abs(n) >= 1000 and i < #units do
-		n /= 1000
-		i += 1
-	end
-	return (if i == 1 then string.format("%d", n) else string.format("%.1f", n)) .. units[i]
-end
-WorldService.short = short
+-- Same number style as the HUD and the live sign updates (SignController).
+local short = Format.short
 
 -- The hub has one main route. Side decks house the activities; the corridor
 -- ends at a single expedition entrance.
@@ -309,7 +309,6 @@ local function origin(worldIndex: number): Vector3
 	local def = Worlds.get(worldIndex) or Worlds.list[1]
 	return Vector3.new(def.originX, 0, def.originZ)
 end
-WorldService.origin = origin
 
 --- Where players arrive in a world's hub, facing the gate. World 1 by default.
 function WorldService.hubSpawn(worldIndex: number?): CFrame
@@ -715,7 +714,8 @@ local function buildHub(worldIndex: number)
 			hub
 		)
 	end
-	marker("HatchSign", Vector3.new(0, y + 11, 56), "HATCH SPORES", 22, hub)
+	-- High enough to read above the egg signs (their tops are ~12.5 studs up) from the plaza.
+	marker("HatchSign", Vector3.new(0, y + 16, 56), "HATCH SPORES", 22, hub)
 	for i, e in Balance.eggs do
 		local stand = place(e.id, Vector3.new(18 - (i - 1) * 18, y + 0.3, 45), hub)
 		sign(
@@ -769,7 +769,6 @@ local function worldPortal(folder: Instance, center: Vector3, zone: number, next
 	trigger:SetAttribute("TargetWorld", nextWorld)
 	trigger:SetAttribute("TargetName", Worlds.list[nextWorld].name)
 	CollectionService:AddTag(trigger, "WorldPortal")
-	WorldService.worldPortals[zone] = trigger
 	local label = marker(
 		"WorldPortalSign",
 		base + Vector3.new(0, size.Y + 2, 2),
