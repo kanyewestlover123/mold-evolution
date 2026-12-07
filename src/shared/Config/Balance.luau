@@ -1529,8 +1529,10 @@ return {
 		{
 			index = 1,
 			minutes = 5,
-			kind = "coins",
+			kind = "boost",
 			amount = 2,
+			boost = "training",
+			boostMinutes = 5,
 		},
 		{
 			index = 2,
@@ -1555,8 +1557,10 @@ return {
 		{
 			index = 5,
 			minutes = 45,
-			kind = "coins",
-			amount = 8,
+			kind = "boost",
+			amount = 2,
+			boost = "coins",
+			boostMinutes = 10,
 		},
 		{
 			index = 6,
@@ -1568,8 +1572,10 @@ return {
 		{
 			index = 7,
 			minutes = 80,
-			kind = "coins",
-			amount = 15,
+			kind = "boost",
+			amount = 2,
+			boost = "xp",
+			boostMinutes = 15,
 		},
 		{
 			index = 8,
@@ -1596,8 +1602,10 @@ return {
 		{
 			index = 11,
 			minutes = 180,
-			kind = "coins",
-			amount = 50,
+			kind = "boost",
+			amount = 3,
+			boost = "training",
+			boostMinutes = 20,
 		},
 		{
 			index = 12,

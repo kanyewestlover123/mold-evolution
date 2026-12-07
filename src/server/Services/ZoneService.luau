@@ -33,6 +33,7 @@ local Aura = require(Shared.Core.Aura)
 local Fight = require(Shared.Core.Fight)
 local Chase = require(Shared.Core.Chase)
 local Patterns = require(Shared.Core.Patterns)
+local Boosts = require(Shared.Core.Boosts)
 local Economy = require(Shared.Core.Economy)
 local Worlds = require(Shared.Core.Worlds)
 
@@ -217,8 +218,9 @@ local function rewardXp(player: Player, a: Active, unitIndex: number)
 		return
 	end
 	local vipXp = if d.purchases.vip then Monetization.vip.xpMultiplier else 1
+	local boost = Boosts.multiplier(d.boosts, "xp")
 	local kind = a.state.units[unitIndex].kind
-	PlayerService.addXp(player, Economy.unitXp(a.zone, kind, Balance.params, vipXp))
+	PlayerService.addXp(player, Economy.unitXp(a.zone, kind, Balance.params, vipXp * boost))
 end
 
 local function exitRun(player: Player)
@@ -322,6 +324,7 @@ local function tick(player: Player, a: Active, t: number, dt: number)
 				return
 			end
 			local boost = Economy.boostMultiplier(d.purchases.coinBoostSteps)
+				* Boosts.multiplier(d.boosts, "coins")
 			local vip = if d.purchases.vip then Monetization.vip.coinMultiplier else 1
 			player:SetAttribute("ZoneExitOpen", true)
 			a.payout = Economy.zonePayout(Balance.zones[a.zone].coinsPerClear, boost, vip)

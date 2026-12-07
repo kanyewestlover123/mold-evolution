@@ -5,6 +5,7 @@
 -- version N-1 data into version N. Never edit old migrations. A new field with a
 -- safe default needs neither: fillMissing adds it on load.
 
+local Boosts = if script then require(script.Parent.Boosts) else require("./Boosts")
 local Rewards = if script then require(script.Parent.Rewards) else require("./Rewards")
 
 local Profile = {}
@@ -37,6 +38,7 @@ export type Data = {
 	zonesCleared: number,
 	purchases: Purchases,
 	rewards: Rewards.State, -- playtime gifts
+	boosts: Boosts.State, -- timed boosts from gifts
 }
 
 Profile.MAX_RECEIPTS = 50
@@ -64,6 +66,7 @@ function Profile.default(startingTrained: number, firstMoldId: string): Data
 			receipts = {},
 		},
 		rewards = Rewards.newState(),
+		boosts = {},
 	}
 end
 

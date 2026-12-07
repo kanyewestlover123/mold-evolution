@@ -39,7 +39,12 @@ local COLUMNS = 6
 local CARD_W, CARD_H, GAP = 102, 120, 10
 local LEFT, TOP = 14, 108
 
-type Info = { playStart: number, resetAt: number, claimed: { [string]: boolean } }
+type Info = {
+	playStart: number,
+	resetAt: number,
+	claimed: { [string]: boolean },
+	boosts: HudController.Boosts,
+}
 type Card = {
 	frame: Frame,
 	art: GuiObject,
@@ -64,6 +69,9 @@ local function prizeText(gift: Rewards.Gift): string
 		return if gift.variant == "normal"
 			then `{rarity}\nSPORE`
 			else `{string.upper(gift.variant :: string)}\n{rarity}`
+	end
+	if gift.kind == "boost" then
+		return `{gift.amount}x {string.upper(gift.boost :: string)}\n{gift.boostMinutes} MIN`
 	end
 	local state = ClientState.data
 	if not state then
@@ -110,7 +118,7 @@ local function buildCard(gift: Rewards.Gift): Card
 	local claim = Ui.button(frame, "Claim", "CLAIM", size(7, 87), size(88, 26), function()
 		Net.send("ClaimReward", gift.index)
 		-- Spores get the hatch animation, so clear the way for it.
-		if gift.kind ~= "coins" then
+		if gift.kind == "egg" or gift.kind == "spore" then
 			panel.Visible = false
 		end
 	end, color.green, 14)
@@ -157,6 +165,7 @@ local function render()
 		then Rewards.remaining(nextGift, played)
 		else math.max(0, current.resetAt - now)
 	HudController.setRewards(ready, Format.clock(wait))
+	HudController.setBoosts(current.boosts, now)
 	if not panel.Visible then
 		return
 	end

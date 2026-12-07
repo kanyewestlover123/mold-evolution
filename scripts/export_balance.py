@@ -411,9 +411,16 @@ def build(sheets, manifest):
                 raise ExportError(f"{w}: unknown rarity {entry['rarity']!r}")
             if entry["variant"] not in ("normal", "gold", "rainbow"):
                 raise ExportError(f"{w}: variant must be normal, gold or rainbow")
+        elif kind == "boost":
+            entry["boost"] = need(r, "Boost", w)
+            entry["boostMinutes"] = num(r, "Boost minutes", w)
+            if entry["boost"] not in ("training", "coins", "xp"):
+                raise ExportError(f"{w}: boost must be training, coins or xp")
+            if entry["amount"] <= 1 or entry["boostMinutes"] <= 0:
+                raise ExportError(f"{w}: a boost needs an amount over 1 and some minutes")
         elif kind != "coins":
-            raise ExportError(f"{w}: kind must be coins, egg or spore (got {kind!r})")
-        if kind != "coins" and entry["amount"] not in range(1, MAX_REWARD_SPORES + 1):
+            raise ExportError(f"{w}: kind must be coins, boost, egg or spore (got {kind!r})")
+        if kind in ("egg", "spore") and entry["amount"] not in range(1, MAX_REWARD_SPORES + 1):
             raise ExportError(f"{w}: amount must be 1 to {MAX_REWARD_SPORES} for {kind}")
         rewards.append(entry)
 

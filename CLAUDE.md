@@ -52,7 +52,7 @@ Everything numeric below is a placeholder to tune in `balance/balance.xlsx`. Nev
 ```
 Strength (IS) = Trained
 Multiplier    = MoldMultiplier x (1 + SporePower) x (1 + 0.02 x Rebirths) x VIP
-Gain per rep  = pad tier x training boost x Multiplier
+Gain per rep  = pad tier x training boost x timed boost x Multiplier
 ```
 
 - `Trained` grows while standing on an unlocked pad. Each second grants four training reps. Click or tap to add one rep at a time, up to two per second. A rep scales with pad tier, training boost and the multiplier. **Only training raises strength.** Molds, spores, rebirths and VIP never add strength directly; they raise the multiplier, so each rep is worth more. Strength and the multiplier are shown to the player.
@@ -100,7 +100,8 @@ Gain per rep  = pad tier x training boost x Multiplier
 
 Design note: `Roblox/Design/UI library/Playtime gifts (Mold Evolution).md`. Numbers: the `Rewards` tab.
 
-- 12 free gifts for time played, from 5 minutes to 3.5 hours, each better than the last of its kind. They give coins (a number of cash-outs of the player's best cleared zone), free egg hatches or guaranteed spores. Never strength.
+- 12 free gifts for time played, from 5 minutes to 3.5 hours, each better than the last of its kind. They give timed boosts, coins (a number of cash-outs of the player's best cleared zone), free egg hatches or guaranteed spores. Never strength directly.
+- **Timed boosts** (2x or 3x training speed, 2x coins, 2x XP for some minutes) run down only while the player is in the game, and multiply on top of paid boosts and VIP. The same boost again adds minutes; a weaker one waits for the stronger one (`Core/Boosts`).
 - The server counts play time and saves it. A new set starts `rewardResetHours` (placeholder 20) after the current one started. Ready gifts that were not opened are added first, so none are lost.
 - Gifts open in the hub only. Rules: `Core/Rewards`, `RewardService`. Menu: `RewardsController`.
 
@@ -192,6 +193,7 @@ Use safe persistence: retry with backoff, session locking, autosave, save on lea
 - `spores` (counts by spore ID and variant: normal, gold, rainbow), `equippedSpores` (up to the slot cap)
 - `zonesCleared` (highest cleared zone across all runs)
 - `rewards` (playtime gifts: seconds played in this set, when it started, gifts opened)
+- `boosts` (timed boosts: seconds left by kind and multiplier)
 - purchases: VIP, boost steps owned, hatch passes, slot count
 - `schemaVersion`
 

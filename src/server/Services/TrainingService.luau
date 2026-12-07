@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared.Config.Balance)
 local GameConfig = require(Shared.Config.GameConfig)
 local Net = require(Shared.Net)
+local Boosts = require(Shared.Core.Boosts)
 local Progression = require(Shared.Core.Progression)
 local Economy = require(Shared.Core.Economy)
 
@@ -66,6 +67,7 @@ local function update(player: Player, now: number, tapped: boolean)
 	end
 
 	local boost = Economy.boostMultiplier(data.purchases.trainingBoostSteps)
+		* Boosts.multiplier(data.boosts, "training")
 	local rep = Progression.gainPerRep(
 		tier.perRep,
 		Balance.params.baseGainPerRep,

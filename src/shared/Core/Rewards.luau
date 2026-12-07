@@ -14,11 +14,13 @@ local Rewards = {}
 export type Gift = {
 	index: number,
 	minutes: number,
-	kind: string, -- "coins" | "egg" | "spore"
+	kind: string, -- "coins" | "boost" | "egg" | "spore"
 	amount: number,
 	egg: number?,
 	rarity: string?,
 	variant: string?,
+	boost: string?, -- Boosts.Kind; `amount` is the multiplier
+	boostMinutes: number?,
 }
 
 export type State = {

@@ -39,7 +39,7 @@ export type EventName =
 	| "FightEvent" -- (kind, data) infected / hit / disinfected / cleared
 	| "FightEnd" -- ()
 	| "Hatched" -- (results[], eggIndex, giftIndex?) giftIndex: guaranteed spores from a playtime gift
-	| "Rewards" -- (info) playtime gifts: playStart, resetAt (server time), claimed
+	| "Rewards" -- (info) playtime gifts: playStart, resetAt (server time), claimed, boosts
 	| "AutoHatch" -- (eggIndex: number | nil) auto-hatch is running on that egg, or stopped
 	| "Notify" -- (text) short message for the player
 	| "Sfx" -- (soundId) a sound only this player hears (purchase, rebirth)

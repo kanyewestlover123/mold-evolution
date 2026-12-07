@@ -4,6 +4,7 @@ local Input = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Format = require(Shared.Format)
 local Net = require(Shared.Net)
 local Progression = require(Shared.Core.Progression)
 local Strength = require(Shared.Core.Strength)
@@ -19,6 +20,10 @@ local screens: { [string]: { open: () -> (), panel: GuiObject } } = {}
 local at, size = UDim2.new, UDim2.fromOffset
 local color = Ui.colors
 
+-- Timed boosts running now, by kind. endsAt is a server time.
+export type Boosts = { [string]: { multiplier: number, endsAt: number } }
+
+local boostChips: { [string]: { frame: Frame, label: TextLabel, name: string } } = {}
 local refreshActions: (() -> ())? = nil
 local showRewards: ((ready: number, countdown: string) -> ())? = nil
 
@@ -26,6 +31,22 @@ local showRewards: ((ready: number, countdown: string) -> ())? = nil
 function HudController.setRewards(ready: number, countdown: string)
 	if showRewards then
 		showRewards(ready, countdown)
+	end
+end
+
+--- RewardsController: the timed boosts and their countdowns.
+function HudController.setBoosts(boosts: Boosts, now: number)
+	for kind, chip in boostChips do
+		local boost = boosts[kind]
+		local running = boost ~= nil and boost.endsAt > now
+		if running then
+			chip.label.Text = `{boost.multiplier}x {chip.name} {Format.clock(boost.endsAt - now)}`
+		end
+		if running and not chip.frame.Visible then
+			chip.frame.Visible = true
+			StudMotion.pop(chip.frame, 0.7)
+		end
+		chip.frame.Visible = running
 	end
 end
 
@@ -281,6 +302,24 @@ function HudController.start()
 		end
 		giftBadge.Visible = readyGifts > 0
 	end
+
+	-- Timed boosts from gifts, stacked beside the strength plate while they run.
+	local chips = Ui.layer(root, "TimedBoosts", size(248, 12), size(132, 90))
+	local chipList = Instance.new("UIListLayout")
+	chipList.Padding = UDim.new(0, 6)
+	chipList.SortOrder = Enum.SortOrder.LayoutOrder
+	chipList.Parent = chips
+	local function boostChip(kind: string, name: string, variant: string, order: number)
+		local frame = View.plate(chips, kind, variant, UDim2.new(), size(132, 26))
+		frame.LayoutOrder = order
+		frame.Visible = false
+		local label = View.label(frame, "Time", "", size(5, 1), size(122, 19), 13)
+		label.ZIndex = 4
+		boostChips[kind] = { frame = frame, label = label, name = name }
+	end
+	boostChip("training", "TRAIN", "Blue", 1)
+	boostChip("coins", "COINS", "Gold", 2)
+	boostChip("xp", "XP", "Purple", 3)
 
 	local boosts = Ui.layer(root, "Boosts", size(12, 140), size(224, 44))
 	local function boost(kind: string, name: string, x: number, tint: Color3)

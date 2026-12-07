@@ -33,12 +33,18 @@ return {
 		assert(gifts[#gifts].minutes == 210)
 	end,
 
-	["every coin gift and every spore gift beats the one before it"] = function()
+	["every gift beats the one before it of its kind"] = function()
 		local coins, spores = 0, 0
+		local boosts: { [string]: number } = {}
 		for _, gift in gifts do
 			if gift.kind == "coins" then
 				assert(gift.amount > coins, `gift {gift.index} is not better`)
 				coins = gift.amount
+			elseif gift.kind == "boost" then
+				local kind = gift.boost :: string
+				local worth = (gift.amount - 1) * gift.boostMinutes :: number
+				assert(worth > (boosts[kind] or 0), `gift {gift.index} is not better`)
+				boosts[kind] = worth
 			else
 				local worth = expectedPower(gift)
 				assert(worth > spores, `gift {gift.index} is not better`)
@@ -91,10 +97,11 @@ return {
 
 	["coin gifts follow the best zone, and new players get Zone 1's"] = function()
 		local zones = { { coinsPerClear = 170 }, { coinsPerClear = 467.5 } }
-		assert(Rewards.coins(gifts[1], 0, zones, 1, 1) == 340)
-		assert(Rewards.coins(gifts[1], 2, zones, 1, 1) == 934)
-		assert(Rewards.coins(gifts[1], 0, zones, 3, 1) == 1020)
-		assert(Rewards.coins(gifts[1], 99, zones, 1, 1) == 934)
+		local gift: Rewards.Gift = { index = 1, minutes = 5, kind = "coins", amount = 2 }
+		assert(Rewards.coins(gift, 0, zones, 1, 1) == 340)
+		assert(Rewards.coins(gift, 2, zones, 1, 1) == 934)
+		assert(Rewards.coins(gift, 0, zones, 3, 1) == 1020)
+		assert(Rewards.coins(gift, 99, zones, 1, 1) == 934)
 	end,
 
 	["saves from before the gifts load with an empty set, newer ones keep it"] = function()

@@ -15,6 +15,7 @@
 --   game.ServerStorage.DevCommand:Invoke("mold", 3)       -- own and wear mold 3
 --   game.ServerStorage.DevCommand:Invoke("world", 2)      -- go to World 2's hub (no unlock check)
 --   game.ServerStorage.DevCommand:Invoke("playtime", 60)  -- 60 more minutes toward the playtime gifts
+--   game.ServerStorage.DevCommand:Invoke("skipboosts", 4) -- run timed boosts down by 4 minutes
 --   game.ServerStorage.DevCommand:Invoke("newgifts")      -- replace the gift set as if its 20 hours were up
 --   game.ServerStorage.DevCommand:Invoke("dump")          -- returns a summary
 --
@@ -68,6 +69,8 @@ local function handle(cmd: string, amount: number?): any
 		PlayerService.refreshAppearance(player)
 	elseif cmd == "playtime" then
 		RewardService.devAddPlaytime(player, n * 60)
+	elseif cmd == "skipboosts" then
+		RewardService.devSkipBoosts(player, n * 60)
 	elseif cmd == "newgifts" then
 		RewardService.devExpire(player)
 	elseif cmd ~= "dump" then
