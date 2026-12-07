@@ -736,36 +736,6 @@ function MoldEffectsController.start()
 		end
 	end)
 
-	player:GetAttributeChangedSignal("TrainingPulse"):Connect(function()
-		local character = player.Character
-		if not character or not character.PrimaryPart then
-			return
-		end
-		local tint = Effects.tint(character)
-		local firstRoot = character.PrimaryPart
-		local gather = Vector3.new(firstRoot.Position.X, FLOOR + 0.16, firstRoot.Position.Z)
-		Effects.wave(gather, tint, 3.1, folder, true)
-		task.delay(0.17, function()
-			local root = character.PrimaryPart
-			if player.Character ~= character or not root then
-				return
-			end
-			local center = Vector3.new(root.Position.X, FLOOR + 0.22, root.Position.Z)
-			for _, side in { -1, 1 } do
-				local outward = root.CFrame.RightVector * side
-				Effects.burst(
-					center + outward * 0.8 + Vector3.yAxis * 0.55,
-					tint,
-					8,
-					5,
-					folder,
-					outward
-				)
-			end
-			Effects.wave(center, tint, 5.6, folder)
-		end)
-	end)
-
 	local function strandPoint(
 		center: Vector3,
 		radius: number,

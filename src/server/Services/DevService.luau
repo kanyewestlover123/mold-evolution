@@ -9,6 +9,7 @@
 --   game.ServerStorage.DevCommand:Invoke("coins", 100000)
 --   game.ServerStorage.DevCommand:Invoke("xp", 99999)     -- jumps to Level 100
 --   game.ServerStorage.DevCommand:Invoke("trained", 5000)
+--   game.ServerStorage.DevCommand:Invoke("rebirths", 500) -- opens every training tier
 --   game.ServerStorage.DevCommand:Invoke("clear", 5)      -- zonesCleared = 5
 --   game.ServerStorage.DevCommand:Invoke("zone", 5)       -- start a run in Zone 5
 --   game.ServerStorage.DevCommand:Invoke("mold", 3)       -- own and wear mold 3
@@ -45,6 +46,8 @@ local function handle(cmd: string, amount: number?): any
 		PlayerService.addXp(player, n)
 	elseif cmd == "trained" then
 		d.trainedIS += n
+	elseif cmd == "rebirths" then
+		d.rebirths = math.max(0, math.floor(n)) -- opens training tiers
 	elseif cmd == "clear" then
 		d.zonesCleared = math.clamp(math.floor(n), 0, #Balance.zones)
 	elseif cmd == "zone" then

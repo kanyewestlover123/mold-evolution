@@ -22,15 +22,15 @@ local config = GameConfig.training
 type Session = { pad: string, character: Model, nextGain: number }
 local sessions: { [Player]: Session } = {}
 
-local function currentPad(player: Player): (string?, Model?)
+local function currentPad(player: Player): (string?, Model?, Model?)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character.PrimaryPart
 	if not character or not root or not humanoid or humanoid.Health <= 0 then
-		return nil, nil
+		return nil, nil, nil
 	end
 	if math.abs(root.Position.Y - GameConfig.world.groundY) > 5 then
-		return nil, nil
+		return nil, nil, nil
 	end
 	-- Every hub has the same pads (D6); a pad's key is its tier ("1".."10", "vip").
 	for _, entry in WorldService.trainingPads do
@@ -39,15 +39,15 @@ local function currentPad(player: Player): (string?, Model?)
 			math.abs(offset.X) <= entry.pad.Size.X / 2
 			and math.abs(offset.Z) <= entry.pad.Size.Z / 2
 		then
-			return entry.key, character
+			return entry.key, character, entry.display
 		end
 	end
-	return nil, nil
+	return nil, nil, nil
 end
 
 local function update(player: Player, now: number, tapped: boolean)
 	local data = DataService.get(player)
-	local key, character = currentPad(player)
+	local key, character, display = currentPad(player)
 	local tier = if key == "vip" then Balance.vipTraining else Balance.training[tonumber(key) or 0]
 	if not data or not key or not character or not tier then
 		sessions[player] = nil
@@ -87,13 +87,11 @@ local function update(player: Player, now: number, tapped: boolean)
 		session.nextGain = math.max(session.nextGain + 1, now + 0.1)
 		timed = passive
 	end
-	if bonus + timed > 0 then
-		data.trainedIS += bonus
-		if timed > 0 then
-			-- Display only: the client pops "+N" over the character once a second.
-			data.trainedIS += timed
-			Net.server("TrainingGain"):FireClient(player, timed)
-		end
+	local gained = bonus + timed
+	if gained > 0 then
+		data.trainedIS += gained
+		-- Display only: the client plays one absorb wave and one "+N" per confirmed gain.
+		Net.server("TrainingGain"):FireClient(player, gained, key, display)
 		player:SetAttribute("TrainingPulse", workspace:GetServerTimeNow())
 		DataService.changed(player)
 	end
