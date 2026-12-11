@@ -110,12 +110,20 @@ def speckles(th, n, seed, z=5, t=0.86, rmax=9):
     return out
 
 
+MAX_KEYPOINTS = 20  # Roblox's limit for one ColorSequence
+
+
 def stripes(name, pos, size, c1, c2, n=9, rot=45, z=5, t=0.0, radius=4):
-    keys, tk = [], []
+    # Each hard-edged band takes 2 keypoints, so at most 10 bands fit. Asking for
+    # more used to cut the list at 20, which stopped the gradient short of 1.0 (an
+    # error in Roblox) and left the rest of the bar one flat colour.
+    n = min(n, MAX_KEYPOINTS // 2)
+    keys = []
     for i in range(n):
         a, b = i / n, (i + 1) / n
-        keys += [(a, c1 if i % 2 == 0 else c2), (b - 1e-3 if b < 1 else 1, c1 if i % 2 == 0 else c2)]
-    keys = keys[:20]
+        col = c1 if i % 2 == 0 else c2
+        keys += [(a, col), (b - 1e-3 if i < n - 1 else 1, col)]
+    assert len(keys) <= MAX_KEYPOINTS and keys[0][0] == 0 and keys[-1][0] == 1, name
     f = frame(name, pos, size, (0, 0), "#FFFFFF", t, z)
     f.add(corner(0, radius), grad(keys, rot))
     return f
@@ -511,8 +519,9 @@ local JUICE = [==[
 
 local function build(spec)
 	local inst = Instance.new(spec[1])
+	local target: any = inst
 	for k, v in spec[2] do
-		(inst :: any)[k] = v
+		target[k] = v
 	end
 	if spec.attrs then
 		for k, v in spec.attrs do

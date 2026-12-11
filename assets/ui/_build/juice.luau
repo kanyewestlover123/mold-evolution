@@ -113,26 +113,32 @@ conn = RunService.RenderStepped:Connect(function(dt)
 	for _, it in items do
 		local inst = it.inst
 		if it.kind == "spin" then
-			(inst :: GuiObject).Rotation = (it.base :: number) + t * it.a
+			local target = inst :: GuiObject
+			target.Rotation = (it.base :: number) + t * it.a
 		elseif it.kind == "gspin" then
-			(inst :: UIGradient).Rotation = ((it.base :: number) + t * it.a) % 360
+			local target = inst :: UIGradient
+			target.Rotation = ((it.base :: number) + t * it.a) % 360
 		elseif it.kind == "shine" then
 			local period = math.max(it.a, 0.5)
 			local k = (t % period) / period -- sweep during the first 40%, rest after
 			local x = if k < 0.4 then -1.2 + (k / 0.4) * 2.4 else 1.2
-			(inst :: UIGradient).Offset = Vector2.new(x, 0)
+			local target = inst :: UIGradient
+			target.Offset = Vector2.new(x, 0)
 		elseif it.kind == "pulse" then
 			local w = 0.5 + 0.5 * math.sin(t * it.a * math.pi * 2)
-			(inst :: GuiObject).BackgroundTransparency = it.b + (it.c - it.b) * w
+			local target = inst :: GuiObject
+			target.BackgroundTransparency = it.b + (it.c - it.b) * w
 		elseif it.kind == "breathe" then
 			local base = it.base :: UDim2
 			local k = 1 + 0.12 * math.sin((t + it.b) * it.a * math.pi * 2)
-			(inst :: GuiObject).Size =
+			local target = inst :: GuiObject
+			target.Size =
 				UDim2.new(base.X.Scale * k, base.X.Offset * k, base.Y.Scale * k, base.Y.Offset * k)
 		elseif it.kind == "bob" then
 			local base = it.base :: UDim2
 			local dy = math.sin((t + it.b) * 1.6) * it.a
-			(inst :: GuiObject).Position = UDim2.new(base.X.Scale, base.X.Offset, base.Y.Scale, base.Y.Offset + dy)
+			local target = inst :: GuiObject
+			target.Position = UDim2.new(base.X.Scale, base.X.Offset, base.Y.Scale, base.Y.Offset + dy)
 		end
 	end
 end)

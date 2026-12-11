@@ -128,26 +128,32 @@ conn = RunService.RenderStepped:Connect(function(dt)
 	for _, it in items do
 		local inst = it.inst
 		if it.kind == "spin" then
-			(inst :: GuiObject).Rotation = (it.base :: number) + t * it.a
+			local target = inst :: GuiObject
+			target.Rotation = (it.base :: number) + t * it.a
 		elseif it.kind == "gspin" then
-			(inst :: UIGradient).Rotation = ((it.base :: number) + t * it.a) % 360
+			local target = inst :: UIGradient
+			target.Rotation = ((it.base :: number) + t * it.a) % 360
 		elseif it.kind == "shine" then
 			local period = math.max(it.a, 0.5)
 			local k = (t % period) / period -- sweep during the first 40%, rest after
 			local x = if k < 0.4 then -1.2 + (k / 0.4) * 2.4 else 1.2
-			(inst :: UIGradient).Offset = Vector2.new(x, 0)
+			local target = inst :: UIGradient
+			target.Offset = Vector2.new(x, 0)
 		elseif it.kind == "pulse" then
 			local w = 0.5 + 0.5 * math.sin(t * it.a * math.pi * 2)
-			(inst :: GuiObject).BackgroundTransparency = it.b + (it.c - it.b) * w
+			local target = inst :: GuiObject
+			target.BackgroundTransparency = it.b + (it.c - it.b) * w
 		elseif it.kind == "breathe" then
 			local base = it.base :: UDim2
 			local k = 1 + 0.12 * math.sin((t + it.b) * it.a * math.pi * 2)
-			(inst :: GuiObject).Size =
+			local target = inst :: GuiObject
+			target.Size =
 				UDim2.new(base.X.Scale * k, base.X.Offset * k, base.Y.Scale * k, base.Y.Offset * k)
 		elseif it.kind == "bob" then
 			local base = it.base :: UDim2
 			local dy = math.sin((t + it.b) * 1.6) * it.a
-			(inst :: GuiObject).Position = UDim2.new(base.X.Scale, base.X.Offset, base.Y.Scale, base.Y.Offset + dy)
+			local target = inst :: GuiObject
+			target.Position = UDim2.new(base.X.Scale, base.X.Offset, base.Y.Scale, base.Y.Offset + dy)
 		end
 	end
 end)
@@ -155,8 +161,9 @@ end)
 
 local function build(spec)
 	local inst = Instance.new(spec[1])
+	local target: any = inst
 	for k, v in spec[2] do
-		(inst :: any)[k] = v
+		target[k] = v
 	end
 	if spec.attrs then
 		for k, v in spec.attrs do
@@ -861,11 +868,11 @@ local SHELLS = {
 			} },
 			{ "Frame", { Name = "HazardTop", Position = UDim2.new(0, 10, 0, 7), Size = UDim2.new(1, -20, 0, 9), AnchorPoint = Vector2.new(0, 0), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.0, BorderSizePixel = 0, ZIndex = 6, Rotation = 0.0 }, kids = {
 				{ "UICorner", { CornerRadius = UDim.new(0, 4) } },
-				{ "UIGradient", { Color = ColorSequence.new({ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.0516, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.0526, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.1043, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.1053, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.1569, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.1579, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.2095, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.2105, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.2622, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.2632, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.3148, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.3158, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.3674, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.3684, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.4201, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.4211, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.4727, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.4737, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.5253, Color3.fromRGB(17, 17, 17))}), Rotation = 60, Offset = Vector2.new(0, 0) } },
+				{ "UIGradient", { Color = ColorSequence.new({ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.099, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.1, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.199, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.299, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.3, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.399, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.499, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.599, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.699, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.7, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.799, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.8, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.899, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.9, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 17, 17))}), Rotation = 60, Offset = Vector2.new(0, 0) } },
 			} },
 			{ "Frame", { Name = "HazardBottom", Position = UDim2.new(0, 10, 1, -16), Size = UDim2.new(1, -20, 0, 9), AnchorPoint = Vector2.new(0, 0), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.0, BorderSizePixel = 0, ZIndex = 6, Rotation = 0.0 }, kids = {
 				{ "UICorner", { CornerRadius = UDim.new(0, 4) } },
-				{ "UIGradient", { Color = ColorSequence.new({ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.0516, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.0526, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.1043, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.1053, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.1569, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.1579, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.2095, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.2105, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.2622, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.2632, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.3148, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.3158, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.3674, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.3684, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.4201, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.4211, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.4727, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.4737, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.5253, Color3.fromRGB(17, 17, 17))}), Rotation = 60, Offset = Vector2.new(0, 0) } },
+				{ "UIGradient", { Color = ColorSequence.new({ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.099, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.1, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.199, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.299, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.3, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.399, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.499, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.599, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.699, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.7, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.799, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(0.8, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.899, Color3.fromRGB(255, 214, 0)), ColorSequenceKeypoint.new(0.9, Color3.fromRGB(17, 17, 17)), ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 17, 17))}), Rotation = 60, Offset = Vector2.new(0, 0) } },
 			} },
 		} },
 		{ "Frame", { Name = "Front", Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(1, 0, 1, 0), AnchorPoint = Vector2.new(0, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2, Rotation = 0.0 }, kids = {
@@ -2465,7 +2472,7 @@ local SHELLS = {
 			} },
 			{ "Frame", { Name = "HeaderStripes", Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 32), AnchorPoint = Vector2.new(0, 0), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 5, Rotation = 0.0 }, kids = {
 				{ "UICorner", { CornerRadius = UDim.new(0, 10) } },
-				{ "UIGradient", { Color = ColorSequence.new({ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.0704, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.0714, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.1419, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.1429, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.2133, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.2143, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.2847, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.2857, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.3561, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.3571, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.4276, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.4286, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.499, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.5704, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.5714, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.6419, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.6429, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.7133, Color3.fromRGB(194, 24, 91))}), Rotation = 60, Offset = Vector2.new(0, 0) } },
+				{ "UIGradient", { Color = ColorSequence.new({ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.099, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.1, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.199, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.299, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.3, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.399, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.499, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.599, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.699, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.7, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.799, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(0.8, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.899, Color3.fromRGB(255, 64, 129)), ColorSequenceKeypoint.new(0.9, Color3.fromRGB(194, 24, 91)), ColorSequenceKeypoint.new(1, Color3.fromRGB(194, 24, 91))}), Rotation = 60, Offset = Vector2.new(0, 0) } },
 			} },
 			{ "Frame", { Name = "Spore0", Position = UDim2.new(0.6746, 0, 0.6262, 0), Size = UDim2.new(0, 3.9897, 0, 3.9897), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(255, 193, 227), BackgroundTransparency = 0.86, BorderSizePixel = 0, ZIndex = 5, Rotation = 0.0 }, kids = {
 				{ "UICorner", { CornerRadius = UDim.new(0.5, 0.0) } },
