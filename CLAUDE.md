@@ -199,4 +199,5 @@ Use safe persistence: retry with backoff, session locking, autosave, save on lea
 
 ## Still open (ask Lord, do not guess)
 
-- Egg prices, spore base power, and all Robux prices are placeholders, to be decided late.
+- All Robux prices are placeholders, to be decided late.
+- Economy pass (11 December 2026): coins have their own curve (`Coins per clear (zone 1)` x `Coin growth per zone`), World 2 health grows by its own Params row, and mold prices, egg prices (one price in both hubs), spore power and the teleport factor (0.5) are set. They are still placeholders: after any change run `lune run sim` (report) and `python scripts/check.py` (gates in `tests/Progression.spec.luau`). Coins are capped at 2^53 - 1 (`Economy.addCoins`).

@@ -83,10 +83,12 @@ Everything below this section is history. This section is what you need now.
 
 ### What is left for the game (not yours)
 
-- **Lord: balance.**
-  - World 2's coin payouts and mold prices are placeholders, and far apart: one Zone 21 clear buys the whole World 2 shop.
-  - From Zone 33 on, payouts are too big to count coins exactly.
-  - Egg prices and spore power are still to be decided.
+- **Lord: balance (economy pass done 11 December, needs a playtest).**
+  - Coins follow their own curve: 40 for Zone 1, x1.6 per zone, 3.65B for Zone 40. Mold k costs about 5 clears of zone 2k-3 (mold 20: 4.5B). A plain Zone 21 clear (485K) no longer buys even mold 11 (940K).
+  - Unit health grows x1.75 per zone in World 1 and x1.5 per zone in World 2. Zone 40's total health is about 2.3e11, far below 2^53.
+  - Eggs cost 160, 18K and 5.1M, the same in both hubs. Spore power per rarity: 0.25, 0.5, 1, 2, 4, 10, 25 (Gold x2, Rainbow x4). Teleport price factor 0.5.
+  - Coins are whole numbers capped at 2^53 - 1, and broken saved numbers are repaired on load.
+  - `lune run sim` plays a free player through all 40 zones: World 1 in about 1 hour, all 40 in about 6.5 hours, early rebirths every 4-10 minutes. `tests/Progression.spec.luau` fails the checks if a sheet change breaks that.
 - **Lord: Robux.** Every product and gamepass ID in `Monetization.luau` is still 0, and the prices are placeholders.
 - **Both of you, once the place is published:** a multiplayer test and a test that progress saves.
 - **Later:** sound, then a publish.
