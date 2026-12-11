@@ -198,7 +198,9 @@ GameConfig.interactDistance = 14
 -- previous zone the player has cleared before are open. Price of zone N =
 -- priceFactor x the base clear payout of zone N-1 (see Economy.teleportPrice).
 GameConfig.teleport = {
-	priceFactor = 1, -- placeholder, Lord to tune
+	-- A teleport to your frontier costs about a third of that zone's payout
+	-- (coins grow x1.6 per zone), so it saves time without eating the run.
+	priceFactor = 0.5, -- placeholder, tuned 11 December 2026 with the progression sim
 }
 
 -- Spore slots (design contract: start 3, VIP +1, cap 6)
