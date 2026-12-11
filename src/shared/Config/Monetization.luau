@@ -11,8 +11,8 @@ local Monetization = {}
 -- Game passes (one-time)
 Monetization.passes = {
 	vip = { id = 0, price = 599 },
-	hatch3x = { id = 0, price = 0 }, -- price to be set
-	autoHatch = { id = 0, price = 0 }, -- price to be set
+	hatch3x = { id = 0, price = 149 }, -- placeholder price (Lord, 11 December 2026)
+	autoHatch = { id = 0, price = 249 }, -- placeholder price (Lord, 11 December 2026)
 }
 
 -- VIP effects (x1.25 IS is the sheet's Params "VIP IS multiplier")

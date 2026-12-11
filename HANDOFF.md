@@ -89,7 +89,8 @@ Everything below this section is history. This section is what you need now.
   - Eggs cost 160, 18K and 5.1M, the same in both hubs. Spore power per rarity: 0.25, 0.5, 1, 2, 4, 10, 25 (Gold x2, Rainbow x4). Teleport price factor 0.5.
   - Coins are whole numbers capped at 2^53 - 1, and broken saved numbers are repaired on load.
   - `lune run sim` plays a free player through all 40 zones: World 1 in about 1 hour, all 40 in about 6.5 hours, early rebirths every 4-10 minutes. `tests/Progression.spec.luau` fails the checks if a sheet change breaks that.
-- **Lord: Robux.** Every product and gamepass ID in `Monetization.luau` is still 0, and the prices are placeholders.
+- **Lord: Robux.** Prices set 11 December (placeholders): 3x Hatch 149, Auto Hatch 249, slot packs 199 / 299 / 399 (299 kept for VIPs missing 2 slots). Every ID in `Monetization.luau` is still 0: passes and products can only be created once the place is published, then paste their IDs there.
+- **UI shells (11 December):** the Juice motion script parses again, and the hazard stripes fit Roblox's 20 keypoints and end at 1.0 (fixed in `assets/ui/_build`, `install_ui.luau` regenerated). Note: the live menus use the built-in stud look (`Theme.panel`) and never load the `ui_*` shells, so a `ui_teleport` shell would not show in game.
 - **Both of you, once the place is published:** a multiplayer test and a test that progress saves.
 - **Later:** sound, then a publish.
 
