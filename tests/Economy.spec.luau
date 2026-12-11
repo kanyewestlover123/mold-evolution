@@ -82,7 +82,7 @@ return {
 		assert(Economy.unitXp(1, "small", Balance.params, 1.25) == 6.25, "VIP XP multiplier")
 	end,
 
-	["every zone: unit XP adds up to the sheet's XP per clear, coins to health x coins/health"] = function()
+	["every zone: unit XP adds up to the sheet's XP per clear, coins follow their own curve"] = function()
 		local p = Balance.params
 		local function near(a: number, b: number): boolean
 			return math.abs(a - b) <= 1e-9 * math.max(1, math.abs(b))
@@ -92,8 +92,20 @@ return {
 				+ Economy.unitXp(i, "medium", p, 1) * p.mediumPerZone
 				+ Economy.unitXp(i, "boss", p, 1) * p.bossPerZone
 			assert(near(xp, z.xpPerClear), `zone {i}: xp {xp} vs {z.xpPerClear}`)
-			local coins = z.totalHealth * p.coinsPerHealth
+			local coins = math.floor(p.coinsZone1 * p.coinGrowthPerZone ^ (i - 1) + 0.5)
 			assert(near(coins, z.coinsPerClear), `zone {i}: coins {coins} vs {z.coinsPerClear}`)
 		end
+	end,
+
+	["coins stay a safe whole number: rounded down, never negative or past 2^53"] = function()
+		assert(Economy.addCoins(10, 2.9) == 12)
+		assert(Economy.addCoins(10, -5) == 10)
+		assert(Economy.addCoins(10, 0 / 0) == 10)
+		assert(Economy.addCoins(Economy.MAX_COINS - 1, 1e30) == Economy.MAX_COINS)
+		assert(Economy.cleanCoins(0 / 0) == 0)
+		assert(Economy.cleanCoins(math.huge) == Economy.MAX_COINS)
+		assert(Economy.cleanCoins(-3) == 0)
+		assert(Economy.cleanCoins("12") == 0)
+		assert(Economy.cleanCoins(7.5) == 7)
 	end,
 }

@@ -46,4 +46,15 @@ return {
 		assert(Profile.hasReceipt(d, tostring(Profile.MAX_RECEIPTS + 10)))
 		assert(not Profile.hasReceipt(d, "1"))
 	end,
+
+	["broken saved numbers are repaired on load"] = function()
+		local d =
+			assert(Profile.load({ schemaVersion = 1, coins = 1e300, trainedIS = 0 / 0 }, 10, "m1"))
+		assert(d.coins == 2 ^ 53 - 1, "coins are capped at 2^53 - 1")
+		assert(d.trainedIS == 10, "NaN strength resets to the starting strength")
+		d = assert(
+			Profile.load({ schemaVersion = 1, coins = 12.7, trainedIS = math.huge }, 10, "m1")
+		)
+		assert(d.coins == 12 and d.trainedIS == 10)
+	end,
 }

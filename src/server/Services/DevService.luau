@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Balance = require(ReplicatedStorage:WaitForChild("Shared").Config.Balance)
 local Molds = require(ReplicatedStorage:WaitForChild("Shared").Core.Molds)
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared").Core.Worlds)
+local Economy = require(ReplicatedStorage:WaitForChild("Shared").Core.Economy)
 
 local DataService = require(script.Parent.DataService)
 local PlayerService = require(script.Parent.PlayerService)
@@ -45,7 +46,7 @@ local function handle(cmd: string, amount: number?): any
 	end
 	local n = amount or 0
 	if cmd == "coins" then
-		d.coins += n
+		d.coins = Economy.cleanCoins(d.coins + n)
 	elseif cmd == "xp" then
 		PlayerService.addXp(player, n)
 	elseif cmd == "trained" then

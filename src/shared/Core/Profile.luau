@@ -7,6 +7,7 @@
 
 local Boosts = if script then require(script.Parent.Boosts) else require("./Boosts")
 local Rewards = if script then require(script.Parent.Rewards) else require("./Rewards")
+local Economy = if script then require(script.Parent.Economy) else require("./Economy")
 
 local Profile = {}
 
@@ -109,6 +110,12 @@ function Profile.load(raw: unknown, startingTrained: number, firstMoldId: string
 	fillMissing(data, defaults)
 	fillMissing(data.purchases, defaults.purchases)
 	fillMissing(data.rewards, defaults.rewards)
+	-- Numbers that came back broken (NaN, infinity, past 2^53) would spread to
+	-- every later save. Coins become a safe whole number; strength must be finite.
+	data.coins = Economy.cleanCoins(data.coins)
+	if data.trainedIS ~= data.trainedIS or data.trainedIS == math.huge or data.trainedIS < 0 then
+		data.trainedIS = startingTrained
+	end
 	if next(data.ownedMolds) == nil then
 		data.ownedMolds[firstMoldId] = true
 	end

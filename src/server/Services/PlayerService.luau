@@ -111,7 +111,7 @@ function PlayerService.addCoins(player: Player, amount: number)
 	if not d or amount <= 0 then
 		return
 	end
-	d.coins += math.floor(amount)
+	d.coins = Economy.addCoins(d.coins, amount)
 	DataService.changed(player)
 end
 

@@ -3,6 +3,31 @@
 
 local Economy = {}
 
+-- Coins are saved and compared as whole numbers. A Luau number (a double) holds
+-- every whole number exactly only up to 2^53 - 1, so balances never go past it.
+-- The sheet keeps every payout and price far below this (tests/Balance.spec.luau).
+Economy.MAX_COINS = 2 ^ 53 - 1
+
+--- A coin balance made safe to store: a finite whole number from 0 to MAX_COINS.
+--- Anything else (NaN, infinity, a fraction, a string) becomes the nearest safe value.
+function Economy.cleanCoins(coins: unknown): number
+	if typeof(coins) ~= "number" or coins ~= coins then
+		return 0
+	end
+	return math.clamp(math.floor(coins), 0, Economy.MAX_COINS)
+end
+
+--- Balance after earning `amount` coins: rounded down, never above MAX_COINS.
+--- A negative or broken amount earns nothing.
+function Economy.addCoins(coins: number, amount: number): number
+	if amount ~= amount or amount <= 0 then
+		return Economy.cleanCoins(coins)
+	end
+	return Economy.cleanCoins(
+		Economy.cleanCoins(coins) + math.floor(math.min(amount, Economy.MAX_COINS))
+	)
+end
+
 export type SlotRules = { start: number, vipBonus: number, cap: number }
 
 --- Mold price after the VIP discount, rounded down to whole coins.
